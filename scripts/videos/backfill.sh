@@ -18,13 +18,20 @@ Claude-Session: https://claude.ai/code/session_01QCQTZQwaRoP6MKJazTrZ9G"
   git pull -q --rebase --autostash && git push -q && echo "$(date '+%F %T') запушено: $1" >> "$LOG"
 }
 
-while true; do
+pass() {  # один проход разметки; код 3 — пауза на лимите
   node scripts/videos/speeches.mjs --jobs 3 >> "$LOG" 2>&1
-  if [ $? -eq 3 ]; then save "пауза — лимит подписки"; echo "$(date '+%F %T') ПАУЗА" >> "$LOG"; exit 3; fi
-  if ! pgrep -f "scripts/videos/map.mjs" > /dev/null; then
-    node scripts/videos/speeches.mjs --jobs 3 >> "$LOG" 2>&1
-    if [ $? -eq 3 ]; then save "пауза — лимит подписки"; echo "$(date '+%F %T') ПАУЗА" >> "$LOG"; exit 3; fi
-    save "архив разобран"; echo "$(date '+%F %T') ГОТОВО" >> "$LOG"; exit 0
-  fi
-  sleep 300
+  local rc=$?
+  if [ $rc -eq 3 ]; then save "пауза — лимит подписки"; echo "$(date '+%F %T') ПАУЗА" >> "$LOG"; exit 3; fi
+  return $rc
+}
+
+# Пока идёт нарезка — проход каждые 5 минут.
+while pgrep -f "scripts/videos/map.mjs" > /dev/null; do pass; sleep 300; done
+# Нарезка закончена — проходы, пока они что-то размечают (оставшиеся ошибки — игры без субтитров и т. п.).
+while true; do
+  pass
+  done_n=$(grep -E "^Готово: [0-9]+" "$LOG" | tail -1 | sed -E 's/^Готово: ([0-9]+).*/\1/')
+  [ "${done_n:-0}" -eq 0 ] && break
+  save "промежуточный прогресс"
 done
+save "речи размечены"; echo "$(date '+%F %T') ГОТОВО" >> "$LOG"
