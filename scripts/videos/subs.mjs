@@ -28,31 +28,41 @@ export function getSubs(id, opts) {
   return inflight.get(id);
 }
 
-async function fetchSubs(id, { retries = 4 } = {}) {
+async function fetchSubs(id, { retries = 3 } = {}) {
   const dir = join(CACHE, id);
   const file = join(dir, 'subs.json');
   const cached = readJSON(file, null);
   if (cached) return cached;
   mkdirSync(dir, { recursive: true });
-  for (let k = 0; k <= retries; k++) {
-    try {
-      await run('yt-dlp', ['--no-update', '--sleep-requests', '3', '--sleep-subtitles', '10', '--skip-download', '--write-auto-subs', '--write-subs', '--sub-langs', LANGS.join(','),
-        '--sub-format', 'vtt', '-o', join(dir, 'subs.%(ext)s'), `https://youtu.be/${id}`], { maxBuffer: 16 << 20 });
-    } catch (e) {
-      if (/429|Too Many/i.test(String(e.stderr || e.message)) && k < retries) {
-        await new Promise((r) => setTimeout(r, 5 * 60000 * (k + 1))); // 429 — ждём 5, 10, 15… минут
-        continue;
-      }
-    }
+  // Уже скачанный файл не качаем заново (например, если прошлый запуск получил 429 на другом языке).
+  const take = () => {
     const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.vtt')) : [];
     const pick = LANGS.map((l) => files.find((f) => f === `subs.${l}.vtt`)).find(Boolean);
-    if (pick) {
-      const lines = parseVtt(readFileSync(join(dir, pick), 'utf8'));
-      for (const f of files) rmSync(join(dir, f));
-      writeJSON(file, lines);
-      return lines;
+    if (!pick) return null;
+    const lines = parseVtt(readFileSync(join(dir, pick), 'utf8'));
+    for (const f of files) rmSync(join(dir, f));
+    writeJSON(file, lines);
+    return lines;
+  };
+  // Сначала только оригинальные автосубтитры (один-два запроса), переводные — только если их нет.
+  const sets = [LANGS.filter((l) => l.endsWith('-orig')), LANGS.filter((l) => !l.endsWith('-orig'))];
+  for (let k = 0, set = 0; k <= retries && set < sets.length; k++) {
+    let busy = false;
+    const got = take();
+    if (got) return got;
+    try {
+      await run('yt-dlp', ['--no-update', '--sleep-requests', '3', '--sleep-subtitles', '10', '--skip-download', '--write-auto-subs', '--write-subs', '--sub-langs', sets[set].join(','),
+        '--sub-format', 'vtt', '-o', join(dir, 'subs.%(ext)s'), `https://youtu.be/${id}`], { maxBuffer: 16 << 20 });
+    } catch (e) {
+      busy = /429|Too Many|not a bot|Sign in/i.test(String(e.stderr || e.message));
     }
-    if (k < retries) await new Promise((r) => setTimeout(r, 120000));
+    const lines = take();
+    if (lines) return lines;
+    if (busy) {
+      const min = 15 * 2 ** k; // YouTube просит притормозить — ждём 15, 30, 60 минут, ничего не запрашивая
+      console.log(`  субтитры ${id}: YouTube ограничил запросы (429), жду ${min} мин`);
+      await new Promise((r) => setTimeout(r, min * 60000));
+    } else set++; // запрос прошёл, но таких субтитров нет — пробуем переводные
   }
   return null;
 }
