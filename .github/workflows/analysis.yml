@@ -1,7 +1,8 @@
 name: Разбор игр по видео
 
 # Ноутбук размечает речи (YouTube не отдаёт субтитры серверам GitHub) и кладёт расшифровку игры
-# в data/analysis-queue/. Здесь Claude API делает разбор, пишет data/analysis.json и убирает игру из очереди.
+# в data/analysis-queue/. Здесь Claude API делает разбор, пишет data/analysis.json, сохраняет расшифровку
+# в data/transcripts/ и убирает игру из очереди.
 # Нужен секрет репозитория ANTHROPIC_API_KEY. Модель — переменная ANALYSIS_MODEL (по умолчанию claude-opus-5-5).
 on:
   push:
@@ -58,7 +59,7 @@ jobs:
           if git diff --quiet -- data/ && [ -z "$(git status --porcelain data/)" ]; then echo "Ничего не изменилось"; exit 0; fi
           git config user.name "mafia-stats bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data/analysis.json data/analysis-queue
+          git add -A data/analysis.json data/analysis-queue data/transcripts
           git commit -m "Разбор игр по видео: $(date -u +%Y-%m-%d)"
           git pull --rebase
           git push

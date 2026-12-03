@@ -94,6 +94,8 @@ export function transcribe(id, clips) {
   const file = join(CACHE, id, `whisper-${key}.json`);
   const cached = readJSON(file, null);
   if (cached) return Promise.resolve(cached);
+  // Только из кэша (сохранение расшифровок): не качать звук и не запускать Whisper.
+  if (process.env.VIDEOS_CACHE_ONLY) return Promise.reject(new Error('нет расшифровки Whisper в кэше'));
   return serial(async () => {
     const audio = await audioFile(id);
     const { stdout } = await run(PY, [join(HERE, 'whisper_clips.py'), audio, MODEL, PROMPT, spec], { maxBuffer: 64 << 20, timeout: 3 * 3600e3 });

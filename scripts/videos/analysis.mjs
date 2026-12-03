@@ -5,13 +5,24 @@
 // Локально: node scripts/videos/analysis.mjs [--game ID] [--limit N] [--jobs 2] [--force] [--model opus|sonnet] — подписка, `claude -p`.
 // GitHub Actions: --api (ANTHROPIC_API_KEY) — разбирает только игры из очереди, субтитры не качает.
 // --queue — ничего не разбирать, только положить в очередь неразобранные игры (чтобы их разобрал GitHub).
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
-import { ROOT, readJSON, writeJSON, bestSegments, speechesFor, fmtTime, parseTime } from './lib.mjs';
+import { ROOT, readJSON, writeJSON, bestSegments, speechesFor, fmtTime, parseTime, sliceSubs } from './lib.mjs';
 import { transcriptFor, queued, queueGame, dropQueued } from './queue.mjs';
+import { gameWindow } from './transcript.mjs';
+import { getSubs } from './subs.mjs';
 import { askCli, askApi, LIMIT_RE } from './speeches.mjs';
 
 const OUT = join(ROOT, 'data', 'analysis.json');
+const TR = join(ROOT, 'data', 'transcripts');
+
+/** Расшифровка игры навсегда в репозитории: data/transcripts/<id>.txt.gz, первая строка — откуда она. */
+export function saveTranscript(gid, seg, w, text) {
+  mkdirSync(TR, { recursive: true });
+  const head = `# ${gid} · видео ${seg.v} · ${fmtTime(seg.a)}–${fmtTime(seg.b)} · ${w ? 'субтитры YouTube + Whisper' : 'субтитры YouTube'}\n`;
+  writeFileSync(join(TR, `${gid}.txt.gz`), gzipSync(head + text + '\n', { level: 9 }));
+}
 const PROMPT = readFileSync(join(ROOT, 'scripts/videos/analysis-prompt.md'), 'utf8');
 const ROLE = { 1: 'мирный', 2: 'шериф', 3: 'мафия', 4: 'дон' };
 
@@ -60,10 +71,11 @@ export function validateAnalysis(raw, a, b) {
   return { sum, key, tl, pl };
 }
 
-export async function analyseGame(gid, seg, g, speeches, { model, api }) {
+export async function analyseGame(gid, seg, g, speeches, { model, api }, onTranscript = () => {}) {
   let transcript = queued(gid, seg) ?? '';
   if (!api && transcript.length < 500) transcript = await transcriptFor(seg); // в очереди мог остаться неполный вариант
   if (transcript.length < 500) throw new Error('пустая расшифровка');
+  onTranscript(transcript);
   const prompt = buildPrompt(g, speeches, transcript);
   let lastErr;
   for (let k = 0; k < 2; k++) {
@@ -86,6 +98,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (api && !process.env.ANTHROPIC_API_KEY) throw new Error('--api требует ANTHROPIC_API_KEY');
   const model = opt('--model') || 'opus';
   const toQueue = args.includes('--queue');
+  if (args.includes('--save-transcripts')) { await saveAll(); process.exit(0); }
   const limit = Number(opt('--limit')) || Infinity;
   const videos = readJSON(join(ROOT, 'data', 'videos.json'), { videos: {} }).videos;
   const sp = readJSON(join(ROOT, 'data', 'speeches.json'), {});
@@ -109,7 +122,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       const t0 = Date.now();
       try {
         if (toQueue) { await queueGame(gid, seg); console.log(`[${++k}] ${gid} → в очередь`); continue; }
-        db[gid] = { v: seg.v, a: seg.a, ...(w ? { w } : {}), ...(await analyseGame(gid, seg, roles.get(gid), s, { model, api })) };
+        let text = '';
+        db[gid] = { v: seg.v, a: seg.a, ...(w ? { w } : {}), ...(await analyseGame(gid, seg, roles.get(gid), s, { model, api }, (t) => (text = t))) };
+        saveTranscript(gid, seg, w, text);
         writeJSON(OUT, db);
         dropQueued(gid);
         console.log(`[${++k}] ${gid} → ${db[gid].tl.length} событий, ${db[gid].pl.length} игроков [${Math.round((Date.now() - t0) / 1000)} с]`);
@@ -124,4 +139,27 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   console.log(`Готово: ${k}, ошибок: ${fails}, всего разобрано: ${Object.keys(db).length}`);
   if (stop) { console.log(`ПАУЗА: ${stop}`); process.exit(3); }
   if (fails && !k) process.exit(1); // ни одной игры не разобрали — пусть workflow покажет ошибку
+}
+
+/** Расшифровки уже разобранных игр → data/transcripts/ только из кэша ноутбука (YouTube и Whisper не трогаем). */
+async function saveAll() {
+  process.env.VIDEOS_CACHE_ONLY = '1';
+  const videos = readJSON(join(ROOT, 'data', 'videos.json'), { videos: {} }).videos;
+  const sp = readJSON(join(ROOT, 'data', 'speeches.json'), {});
+  let ok = 0, skip = 0;
+  for (const [gid, seg] of bestSegments(videos)) {
+    if (!speechesFor(sp[gid], seg)) continue;
+    if (existsSync(join(TR, `${gid}.txt.gz`))) { skip++; continue; }
+    const w = sp[gid]?.w || 0;
+    let text = queued(gid, seg) || '';
+    if (text.length < 500) text = await transcriptFor(seg).catch(() => '');
+    if (text.length < 500 && !w) { // речи размечены по одним субтитрам — их и сохраняем
+      const subs = await getSubs(seg.v).catch(() => null);
+      const [from, to] = gameWindow(seg);
+      if (subs) text = sliceSubs(subs, from, to);
+    }
+    if (text.length < 500) { console.log(`  ${gid}: расшифровки нет в кэше`); continue; }
+    saveTranscript(gid, seg, w, text); ok++;
+  }
+  console.log(`Сохранено расшифровок: ${ok}, уже были: ${skip}`);
 }
