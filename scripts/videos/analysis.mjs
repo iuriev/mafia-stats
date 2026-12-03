@@ -61,7 +61,8 @@ export function validateAnalysis(raw, a, b) {
 }
 
 export async function analyseGame(gid, seg, g, speeches, { model, api }) {
-  const transcript = queued(gid, seg) ?? (api ? '' : await transcriptFor(seg));
+  let transcript = queued(gid, seg) ?? '';
+  if (!api && transcript.length < 500) transcript = await transcriptFor(seg); // в очереди мог остаться неполный вариант
   if (transcript.length < 500) throw new Error('пустая расшифровка');
   const prompt = buildPrompt(g, speeches, transcript);
   let lastErr;
