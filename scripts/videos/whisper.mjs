@@ -11,7 +11,7 @@ import { existsSync, readdirSync, rmSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
-import { CACHE, readJSON, writeJSON } from './lib.mjs';
+import { ROOT, CACHE, readJSON, writeJSON } from './lib.mjs';
 
 const run = promisify(execFile);
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -75,7 +75,14 @@ async function audioFile(id) {
   const dir = join(CACHE, id);
   mkdirSync(dir, { recursive: true });
   const have = () => readdirSync(dir).find((f) => /^audio\.(m4a|webm|opus|mp3)$/.test(f));
-  if (have()) return join(dir, have());
+  // Скачивание могло оборваться (процесс остановили) — неполный файл качаем заново.
+  if (have()) {
+    const want = readJSON(join(ROOT, 'data', 'videos.json'), { videos: {} }).videos[id]?.dur || 0;
+    const { stdout } = await run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', join(dir, have())]).catch(() => ({ stdout: '0' }));
+    if (!want || Number(stdout) >= want - 120) return join(dir, have());
+    console.log(`  звук ${id}: файл неполный (${Math.round(Number(stdout) / 60)} из ${Math.round(want / 60)} мин), качаю заново`);
+    rmSync(join(dir, have()), { force: true });
+  }
   for (let k = 0; k < 3; k++) {
     const wait = lastAudio + AUDIO_PAUSE - Date.now();
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
