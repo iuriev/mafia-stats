@@ -45,6 +45,14 @@ export function buildPrompt(g, speeches, transcript) {
   return PROMPT.replace('{{SEATS}}', seats).replace('{{RESULT}}', result).replace('{{SPEECHES}}', sp).replace('{{TRANSCRIPT}}', transcript);
 }
 
+/** Расшифровка в основном из мусора Whisper («Thank you.», «Продолжение следует.») или повторов — разбирать нельзя. */
+export function isJunk(transcript) {
+  const lines = transcript.split('\n').map((l) => l.replace(/^\[[\d:]+\]\s*/, '').trim()).filter(Boolean);
+  if (lines.length < 20) return true;
+  const junk = lines.filter((l) => /^(thank you\.?|thanks for watching!?|продолжение следует\.?|дякую за перегляд!?|субтитр.*)$/i.test(l)).length;
+  return junk / lines.length > 0.3 || new Set(lines).size / lines.length < 0.4;
+}
+
 export function parseObject(text) {
   const a = text.indexOf('{'), b = text.lastIndexOf('}');
   if (a < 0 || b < a) throw new Error('в ответе нет JSON-объекта');
@@ -75,6 +83,7 @@ export async function analyseGame(gid, seg, g, speeches, { model, api }, onTrans
   let transcript = queued(gid, seg) ?? '';
   if (!api && transcript.length < 500) transcript = await transcriptFor(seg); // в очереди мог остаться неполный вариант
   if (transcript.length < 500) throw new Error('пустая расшифровка');
+  if (isJunk(transcript)) throw Object.assign(new Error('расшифровка — мусор Whisper, разбор не трогаю'), { skip: true });
   onTranscript(transcript);
   const prompt = buildPrompt(g, speeches, transcript);
   let lastErr;
@@ -109,7 +118,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (opt('--game') && gid !== opt('--game')) continue;
     const s = speechesFor(sp[gid], seg);
     const w = sp[gid]?.w || 0; // версия расшифровки речей: переразметили с Whisper — разбираем заново
-    if (!s || !roles.has(gid)) continue;
+    if (!s || !s.length || !roles.has(gid)) continue; // нет речей (в том числе неудачная переразметка) — прежний разбор не трогаем
     if (!args.includes('--force') && db[gid]?.v === seg.v && db[gid]?.a === seg.a && (db[gid].w || 0) === w) { dropQueued(gid); continue; }
     if (api && !queued(gid, seg)) continue; // на GitHub субтитров нет — только очередь
     if (todo.length < limit) todo.push([gid, seg, s, w]);
@@ -129,6 +138,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         dropQueued(gid);
         console.log(`[${++k}] ${gid} → ${db[gid].tl.length} событий, ${db[gid].pl.length} игроков [${Math.round((Date.now() - t0) / 1000)} с]`);
       } catch (e) {
+        if (e.skip) { console.log(`  ${gid} пропуск: ${e.message}`); continue; }
         fails++;
         if (e.limit) stop = 'лимит: ' + e.message.split('\n')[0].slice(0, 200);
         console.log(`  ${gid} ошибка: ${e.message.split('\n')[0]}`);
@@ -158,7 +168,7 @@ async function saveAll() {
       const [from, to] = gameWindow(seg);
       if (subs) text = sliceSubs(subs, from, to);
     }
-    if (text.length < 500) { console.log(`  ${gid}: расшифровки нет в кэше`); continue; }
+    if (text.length < 500 || isJunk(text)) { console.log(`  ${gid}: расшифровки нет в кэше`); continue; }
     saveTranscript(gid, seg, w, text); ok++;
   }
   console.log(`Сохранено расшифровок: ${ok}, уже были: ${skip}`);
