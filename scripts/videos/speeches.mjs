@@ -1,6 +1,7 @@
 // Речи игроков по играм с видео → data/speeches.json: { gameId: {v: videoId, a: начало игры, s: [[slot, start, end, kind, summary], …]} }.
-// Запуск: node scripts/videos/speeches.mjs [--video ID] [--game ID] [--limit N] [--jobs 3] [--force]
-// Модель: при ANTHROPIC_API_KEY — Claude API, иначе локальный `claude -p` (подписка).
+// Запуск: node scripts/videos/speeches.mjs [--video ID] [--game ID] [--limit N] [--jobs 3] [--force] [--api]
+// Модель: по умолчанию локальный `claude -p` — лимиты подписки, API-ключ не используется никогда.
+// Claude API (ANTHROPIC_API_KEY) — только с явным флагом --api (для GitHub Actions).
 // Упёрлись в лимит (или 3 ошибки модели подряд) — останавливаемся с кодом 3, готовое уже сохранено.
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -14,16 +15,26 @@ const OUT = join(ROOT, 'data', 'speeches.json');
 const VIDEOS = join(ROOT, 'data', 'videos.json');
 const PROMPT = readFileSync(join(ROOT, 'scripts/videos/prompt.md'), 'utf8');
 const API_MODEL = process.env.SPEECH_MODEL || 'claude-sonnet-5-5';
+const USE_API = process.argv.includes('--api');
+if (USE_API && !process.env.ANTHROPIC_API_KEY) throw new Error('--api требует ANTHROPIC_API_KEY');
 
 export function buildPrompt(nicks, transcript) {
   const seats = nicks.map((n, i) => `${i + 1} — ${n || '?'}`).join('\n');
   return PROMPT.replace('{{SEATS}}', seats).replace('{{TRANSCRIPT}}', transcript);
 }
 
+// Без API-ключей в окружении: claude -p работает только по подписке.
+function noKeyEnv() {
+  const env = { ...process.env };
+  delete env.ANTHROPIC_API_KEY;
+  delete env.ANTHROPIC_AUTH_TOKEN;
+  return env;
+}
+
 function askCli(prompt) {
   return new Promise((resolve, reject) => {
     const p = spawn('claude', ['-p', '--model', 'sonnet', '--tools', '', '--safe-mode', '--no-session-persistence',
-      '--system-prompt', 'Ты аккуратный аналитик расшифровок. Отвечаешь только JSON.'], { cwd: tmpdir(), stdio: ['pipe', 'pipe', 'pipe'] });
+      '--system-prompt', 'Ты аккуратный аналитик расшифровок. Отвечаешь только JSON.'], { cwd: tmpdir(), stdio: ['pipe', 'pipe', 'pipe'], env: noKeyEnv() });
     let out = '', err = '';
     p.stdout.on('data', (d) => (out += d));
     p.stderr.on('data', (d) => (err += d));
@@ -58,7 +69,7 @@ export async function gameSpeeches(seg, game) {
   const transcript = sliceSubs(subs, from, to);
   if (transcript.length < 500) throw new Error('пустая расшифровка');
   const prompt = buildPrompt(game.nicks, transcript);
-  const ask = process.env.ANTHROPIC_API_KEY ? askApi : askCli;
+  const ask = USE_API ? askApi : askCli;
   let lastErr;
   for (let k = 0; k < 2; k++) {
     try {
