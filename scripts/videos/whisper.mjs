@@ -87,7 +87,7 @@ const serial = (fn) => { const p = queue.then(fn); queue = p.catch(() => {}); re
 
 /** Расшифровка кусков [[a, b], …] видео → [{t, text}] с абсолютным временем видео. */
 export function transcribe(id, clips) {
-  clips = clips.map(([a, b]) => [Math.floor(a), Math.ceil(b)]).filter(([a, b]) => b - a >= 2);
+  clips = clips.map(([a, b]) => [Math.max(0, Math.floor(a)), Math.ceil(b)]).filter(([a, b]) => b - a >= 2);
   if (!clips.length) return Promise.resolve([]);
   const spec = clips.map(([a, b]) => `${a}-${b}`).join(',');
   const key = createHash('sha1').update(`${MODEL}|auto|v2|${spec}`).digest('hex').slice(0, 12);
