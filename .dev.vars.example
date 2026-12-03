@@ -1,0 +1,3 @@
+# Скопируй в .dev.vars для локального запуска (npm run dev). Файл .dev.vars в git не попадает.
+OWNER_PASSWORD=придумай-пароль
+# ANTHROPIC_API_KEY=sk-ant-...
