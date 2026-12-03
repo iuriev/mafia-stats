@@ -1,10 +1,10 @@
 // Видео канала → игры сайта с таймкодами начала и конца. Пишет data/videos.json.
-// Запуск: node scripts/videos/map.mjs [--video ID] [--limit N] [--jobs 3] [--force]
+// Запуск: node scripts/videos/map.mjs [--video ID] [--limit N] [--jobs 3] [--force] [--all — вместе с архивом fiim]
 // Готовые видео пропускаются; запись с "manual": true не трогается никогда (ручные исправления).
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { join } from 'node:path';
-import { CACHE, ROOT, readJSON, writeJSON } from './lib.mjs';
+import { CACHE, ROOT, FROM, readJSON, writeJSON } from './lib.mjs';
 import { matchSegments, labelSample } from './match.mjs';
 import { sampleFrames } from './frames.mjs';
 
@@ -13,13 +13,13 @@ const OUT = join(ROOT, 'data', 'videos.json');
 const STEP = 150;      // шаг грубой выборки кадров, с
 const PRECISION = 20;  // точность границы игры, с
 
-/** Все игры сайта: {id, no, date, nicks[10]}. */
-export function loadGames() {
+/** Игры сайта: {id, no, date, nicks[10]}. По умолчанию только imafia; fiim — с all=true. */
+export function loadGames({ all = false } = {}) {
   const f = readJSON(join(ROOT, 'data', 'fiim.json'));
   const im = readJSON(join(ROOT, 'data', 'imafia.json'));
   const nick = (v) => (v < 0 ? f.nicks[-v - 1] : im.players[v]) ?? '';
   const games = [];
-  for (const g of f.games) games.push({ id: g.id, no: null, date: g.date, nicks: g.seats.map((s) => nick(s[0])) });
+  if (all) for (const g of f.games) games.push({ id: g.id, no: null, date: g.date, nicks: g.seats.map((s) => nick(s[0])) });
   for (const g of im.games) games.push({ id: g.id, no: g.kind === 'c' ? g.no : null, date: g.date, nicks: g.seats.map((s) => nick(s[0])) });
   return games;
 }
@@ -72,17 +72,19 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
   const force = args.includes('--force');
+  const all = args.includes('--all');
   const limit = Number(opt('--limit')) || Infinity;
   const only = opt('--video');
   const channel = readJSON(join(CACHE, 'channel.json'));
   if (!channel) { console.error('Нет списка видео: сначала node scripts/videos/list.mjs'); process.exit(1); }
   const db = readJSON(OUT, { updated: null, videos: {} });
-  const games = loadGames();
+  const games = loadGames({ all });
   const todo = [];
   for (const v of channel) {
     if (only && v.id !== only) continue;
     const old = db.videos[v.id];
     if (old?.manual || (old && !force)) continue;
+    if (v.date && v.date < FROM && !all) continue; // архив fiim не разбираем
     if (!v.date || v.dur < 600) { db.videos[v.id] = { title: v.title, date: v.date, dur: v.dur, embed: true, games: [], note: v.date ? 'короткое видео' : 'нет даты в названии' }; continue; }
     if (todo.length < limit) todo.push(v);
   }
@@ -105,6 +107,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   };
   await Promise.all(Array.from({ length: Number(opt('--jobs')) || 3 }, worker));
   writeJSON(OUT, db, true);
-  const all = Object.values(db.videos);
-  console.log(`Итого видео: ${all.length}, с играми: ${all.filter((x) => x.games.length).length}, игр: ${all.reduce((a, x) => a + x.games.length, 0)}`);
+  const rows = Object.values(db.videos);
+  console.log(`Итого видео: ${rows.length}, с играми: ${rows.filter((x) => x.games.length).length}, игр: ${rows.reduce((a, x) => a + x.games.length, 0)}`);
 }

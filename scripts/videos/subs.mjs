@@ -8,7 +8,14 @@ import { CACHE, readJSON, writeJSON, parseVtt } from './lib.mjs';
 const run = promisify(execFile);
 const LANGS = ['uk-orig', 'ru-orig', 'uk', 'ru'];
 
-export async function getSubs(id, { retries = 4 } = {}) {
+// Несколько игр одного видео размечаются параллельно — субтитры качаем один раз на видео.
+const inflight = new Map();
+export function getSubs(id, opts) {
+  if (!inflight.has(id)) inflight.set(id, fetchSubs(id, opts).finally(() => inflight.delete(id)));
+  return inflight.get(id);
+}
+
+async function fetchSubs(id, { retries = 4 } = {}) {
   const dir = join(CACHE, id);
   const file = join(dir, 'subs.json');
   const cached = readJSON(file, null);

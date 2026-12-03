@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { ROOT, readJSON, writeJSON, sliceSubs, validateSpeeches, bestSegments, speechesFor } from './lib.mjs';
 import { getSubs } from './subs.mjs';
+import { queueGame } from './queue.mjs';
 import { loadGames } from './map.mjs';
 
 const OUT = join(ROOT, 'data', 'speeches.json');
@@ -31,10 +32,12 @@ function noKeyEnv() {
   return env;
 }
 
-function askCli(prompt) {
+const SYSTEM = 'Ты аккуратный аналитик расшифровок. Отвечаешь только JSON.';
+
+export function askCli(prompt, model = 'sonnet') {
   return new Promise((resolve, reject) => {
-    const p = spawn('claude', ['-p', '--model', 'sonnet', '--tools', '', '--safe-mode', '--no-session-persistence',
-      '--system-prompt', 'Ты аккуратный аналитик расшифровок. Отвечаешь только JSON.'], { cwd: tmpdir(), stdio: ['pipe', 'pipe', 'pipe'], env: noKeyEnv() });
+    const p = spawn('claude', ['-p', '--model', model, '--tools', '', '--safe-mode', '--no-session-persistence',
+      '--system-prompt', SYSTEM], { cwd: tmpdir(), stdio: ['pipe', 'pipe', 'pipe'], env: noKeyEnv() });
     let out = '', err = '';
     p.stdout.on('data', (d) => (out += d));
     p.stderr.on('data', (d) => (err += d));
@@ -43,11 +46,11 @@ function askCli(prompt) {
   });
 }
 
-async function askApi(prompt) {
+export async function askApi(prompt, model = API_MODEL, maxTokens = 8000) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: API_MODEL, max_tokens: 8000, messages: [{ role: 'user', content: prompt }] }),
+    body: JSON.stringify({ model, max_tokens: maxTokens, messages: [{ role: 'user', content: prompt }] }),
   });
   if (!r.ok) throw new Error(`API ${r.status}: ${(await r.text()).slice(0, 300)}`);
   const j = await r.json();
@@ -90,11 +93,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const limit = Number(opt('--limit')) || Infinity;
   const videos = readJSON(VIDEOS, { videos: {} }).videos;
   const db = readJSON(OUT, {});
-  const games = new Map(loadGames().map((g) => [g.id, g]));
+  const games = new Map(loadGames({ all: args.includes('--all') }).map((g) => [g.id, g]));
   const todo = [];
   for (const [gid, seg] of bestSegments(videos)) {
     if (opt('--video') && seg.v !== opt('--video')) continue;
     if (opt('--game') && gid !== opt('--game')) continue;
+    if (!games.has(gid)) continue; // игра fiim без --all
     if (speechesFor(db[gid], seg) && !force) continue;
     if (todo.length < limit) todo.push([gid, seg]);
   }
@@ -108,6 +112,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         const sp = await gameSpeeches(seg, games.get(gid));
         db[gid] = { v: seg.v, a: seg.a, s: sp };
         writeJSON(OUT, db);
+        await queueGame(gid, seg).catch((e) => console.log(`  ${gid}: не положил в очередь разбора: ${e.message}`)); // разбор сделает GitHub
         row = 0;
         console.log(`[${++k}] ${gid} (${seg.v}) → ${sp.length} речей [${Math.round((Date.now() - t0) / 1000)} с]`);
       } catch (e) {

@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const CACHE = join(ROOT, '.cache', 'videos');
+/** С какой даты разбираем видео: игры imafia (архив fiim не разбираем). */
+export const FROM = '2026-08-14';
 export const CHANNEL = 'https://www.youtube.com/@CappuccinoMafiaClub/streams';
 
 export const readJSON = (p, def) => (existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : def);
