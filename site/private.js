@@ -267,10 +267,10 @@ window.addEventListener('resize',()=>fpClose());
 document.addEventListener('scroll',e=>{if(FP&&!FP.el.contains(e.target))fpClose()},true);
 
 /* ---- видео с играми ---- */
-const VD={st:'idle',V:{},G:{},pair:null,lim:30};
+const VD={st:'idle',V:{},G:{},pair:null,lim:30,here:()=>/^#(videos|analysis)/.test(location.hash)};
 function vdLoad(){if(VD.st!=='idle')return;VD.st='loading';
-  fetch('/api/videos').then(r=>r.ok?r.json():Promise.reject(new Error('HTTP '+r.status))).then(j=>{VD.V=j.V||{};VD.G=j.G||{};VD.st='ok';if(location.hash.startsWith('#videos'))render()})
-    .catch(()=>{VD.st='err';if(location.hash.startsWith('#videos'))render()})}
+  fetch('/api/videos').then(r=>r.ok?r.json():Promise.reject(new Error('HTTP '+r.status))).then(j=>{VD.V=j.V||{};VD.G=j.G||{};VD.st='ok';if(VD.here())render()})
+    .catch(()=>{VD.st='err';if(VD.here())render()})}
 function vdGame(id){if(!VD.pair){VD.pair=new Map();D.G.forEach(g=>{if(g[7]){VD.pair.set(g[0],g[7]);VD.pair.set(g[7],g[0])}})}
   return VD.G[id]||VD.G[VD.pair.get(id)]||null}
 const vdKind=k=>k==='last'?TL('последнее слово','останнє слово'):k==='other'?TL('на голосовании','на голосуванні'):'';
@@ -290,9 +290,38 @@ function videos(){
       :sp.length?`<ul class="vdl">${sp.map(s=>`<li><button type="button" class="vdt" data-vt="${esc(v[0])}" data-vs="${s[1]}">${fmtT(s[1])}</button><span data-notr>${vdKind(s[3])?`<b>${vdKind(s[3])}.</b> `:''}${esc(s[4])}</span></li>`).join('')}</ul>`
       :`<p class="mut vdn">${TL('Речей не нашлось — возможно, убит в первую ночь.','Промов не знайшлося — можливо, вбитий першої ночі.')}</p>`;
     return `<article class="gc vdc" style="border-top-color:${c}"><h3><span>${gtitle(g)} · ${TL('слот','слот')} ${si+1}</span><span class="mut">${fd(g.date)} · ${RN[me.r]} · ${won?TL('победа','перемога'):TL('поражение','поразка')}</span></h3>
-      <div class="vdh"><button type="button" class="btn ghost sm" data-vt="${esc(v[0])}" data-vs="${v[1]}">▶ ${TL('Игра с начала','Гра з початку')} · ${fmtT(v[1])}</button><span class="mut vdv" data-notr>${esc(VD.V[v[0]]?.[0]||'')}</span></div>${list}</article>`}).join('');
+      <div class="vdh"><button type="button" class="btn ghost sm" data-vt="${esc(v[0])}" data-vs="${v[1]}">▶ ${TL('Игра с начала','Гра з початку')} · ${fmtT(v[1])}</button><span class="mut vdv" data-notr>${esc(VD.V[v[0]]?.[0]||'')}</span>${v[4]?`<a class="btn sm vda" href="#analysis.${esc(g.id in VD.G?g.id:VD.pair.get(g.id))}-${code(ME)}">${TL('Разбор игры','Розбір гри')} →</a>`:''}</div>${list}</article>`}).join('');
   const more=L.length>VD.lim?`<div class="full" style="text-align:center"><button type="button" class="btn ghost" id="vdMore">${TL('Показать ещё','Показати ще')} (${L.length-VD.lim})</button></div>`:'';
   return `<div class="grid">${head}<div class="vdcards full">${cards}</div>${more}</div>`;
+}
+/* ---- разбор одной игры: #analysis.<id игры>-<игрок> ---- */
+function analysis(){
+  vdLoad();
+  if(VD.st==='loading'||VD.st==='idle')return `<div class="loading">${TL('Загружаю разбор…','Завантажую розбір…')}</div>`;
+  const back=`<a class="btn ghost sm" href="#videos-${code(ME)}">← ${TL('К видео с играми','До відео з іграми')}</a>`;
+  const id=HARG,v=VD.G[id],raw=D.G.find(x=>x[0]===id),A=v&&v[4];
+  if(VD.st==='err'||!A||!raw)return `<div class="grid"><div class="pan full">${back}<p class="empty">${VD.st==='err'?TL('Не удалось загрузить базу видео. Обнови страницу.','Не вдалося завантажити базу відео. Онови сторінку.'):TL('Разбора этой игры пока нет.','Розбору цієї гри поки немає.')}</p></div></div>`;
+  const g={id:raw[0],src:raw[1],kind:raw[2],no:raw[3],date:raw[4],win:raw[5],seats:raw[6].map(s=>({k:KEY(s[0]),r:s[1],ex:s[3]||0,fk:s[4]}))};
+  const vid=v[0],tb=(t,cls='vdt')=>t==null?'':`<button type="button" class="${cls}" data-vt="${esc(vid)}" data-vs="${t}">${fmtT(t)}</button>`;
+  const col=r=>r>=3?'var(--blk)':(r===2?'var(--gold)':'var(--red)');
+  const res=g.win===1?TL('Победа города','Перемога міста'):g.win===2?TL('Победа мафии','Перемога мафії'):TL('Ничья','Нічия');
+  const mafia=g.seats.map((s,i)=>s.r>=3?i+1:0).filter(Boolean).join(', ');
+  const head=`<div class="pan full anh">${back}
+    <h2>${gtitle(g)} · ${fd(g.date)}</h2>
+    <p class="anres"><b style="color:${g.win===2?'var(--blk)':'var(--red)'}">${res}</b> <span class="mut">· ${TL('мафия','мафія')}: ${mafia}</span></p>
+    <div class="vdh"><button type="button" class="btn ghost sm" data-vt="${esc(vid)}" data-vs="${v[1]}">▶ ${TL('Игра с начала','Гра з початку')} · ${fmtT(v[1])}</button><span class="mut vdv" data-notr>${esc(VD.V[vid]?.[0]||'')}</span></div>
+    <p class="ansum" data-notr>${esc(A.sum)}</p>
+    ${A.key?`<p class="ankey"><b>${TL('Решающий момент','Вирішальний момент')}:</b> ${tb(A.key[0])} <span data-notr>${esc(A.key[1])}</span></p>`:''}</div>`;
+  const GR={1:['▲',TL('помог своей команде','допоміг своїй команді'),'up'],'-1':['▼',TL('навредил своей команде','зашкодив своїй команді'),'dn'],0:['•',TL('без заметного влияния','без помітного впливу'),'mid']};
+  const sp=v[3]||[];
+  const pls=A.pl.map(([slot,gr,text])=>{const s=g.seats[slot-1];if(!s)return '';const G=GR[gr]||GR[0];const mine=s.k===ME;
+    const times=sp.filter(x=>x[0]===slot).map(x=>tb(x[1],'vdt sm')).join('');
+    return `<li class="anp${mine?' me':''}" style="border-left-color:${col(s.r)}"><div class="anph"><span class="ans">${slot}</span><b data-notr>${esc(name(s.k))}</b><span class="anr" style="color:${col(s.r)}">${RN[s.r]}</span>${s.ex?`<span class="mut">${s.ex>0?'+':''}${s.ex}</span>`:''}<span class="ang ${G[2]}" title="${G[1]}" aria-label="${G[1]}">${G[0]}</span></div>
+      <p data-notr>${esc(text)}</p>${times?`<div class="ant"><span class="mut">${TL('Речи','Промови')}:</span>${times}</div>`:''}</li>`}).join('');
+  const tl=A.tl.map(([t,st,text])=>`<li>${t!=null?tb(t):'<span class="vdt nt"></span>'}<span data-notr>${st?`<b>${esc(st)}.</b> `:''}${esc(text)}</span></li>`).join('');
+  return `<div class="grid">${head}
+    <div class="pan full"><h2>${TL('Игроки','Гравці')}</h2><p class="mut ann">${TL('▲ помог своей команде · ▼ навредил · ✓/✗ — верно или ошибочно прочитал стол. Разбор сделан автоматически по субтитрам и настоящим ролям и может ошибаться.','▲ допоміг своїй команді · ▼ зашкодив · ✓/✗ — правильно чи помилково прочитав стіл. Розбір зроблено автоматично за субтитрами та справжніми ролями, він може помилятися.')}</p><ul class="anpl">${pls}</ul></div>
+    <div class="pan full"><h2>${TL('Ход игры','Перебіг гри')}</h2><ul class="vdl">${tl}</ul></div></div>`;
 }
 const fmtT=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60,p=n=>String(n).padStart(2,'0');return h?`${h}:${p(m)}:${p(x)}`:`${m}:${p(x)}`};
 function vdOpen(id,t){
@@ -317,7 +346,16 @@ document.addEventListener('click',e=>{
 .vdh{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px}.vdv{font-size:12px;min-width:0;overflow-wrap:anywhere}
 .vdl{list-style:none;margin:0;padding:0;display:grid;gap:8px}.vdl li{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4}
 .vdt{flex:none;font:inherit;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:3px 8px;cursor:pointer;min-width:64px}
-.vdt:hover,.vdt:focus-visible{border-color:var(--ink)}.vdn{margin:4px 0 0;font-size:14px}
+.vdt:hover,.vdt:focus-visible{border-color:var(--ink)}.vdt.sm{min-width:0;font-size:12px;padding:1px 6px}.vdt.nt{visibility:hidden}
+.vda{margin-left:auto}.vda,.anh>a.btn{text-decoration:none}
+.anh h2{margin:12px 0 4px}.anres{margin:0 0 10px}.ansum{margin:10px 0 0;line-height:1.5}.ankey{margin:10px 0 0;line-height:1.5;display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
+.ann{margin:-4px 0 12px;font-size:13px}
+.anpl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:10px}
+.anp{background:var(--bg);border:1px solid var(--line);border-left:4px solid;border-radius:10px;padding:10px 12px}.anp.me{outline:2px solid var(--ink);outline-offset:-1px}
+.anp p{margin:6px 0 0;font-size:14px;line-height:1.45}.anph{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.ans{flex:none;width:24px;height:24px;border-radius:50%;background:var(--side);display:grid;place-items:center;font-weight:700;font-size:13px}
+.anr{font-size:13px;font-weight:700}.ang{margin-left:auto;font-size:14px;font-weight:700}.ang.up{color:#1f9d55}.ang.dn{color:var(--red)}.ang.mid{color:var(--mut)}
+.ant{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:8px;font-size:12px}.vdn{margin:4px 0 0;font-size:14px}
 #vidDlg{border:0;border-radius:14px;background:var(--pan);color:var(--ink);padding:10px;width:min(960px,calc(100vw - 16px),calc((100dvh - 80px) * 16 / 9 + 20px));max-width:none}
 #vidDlg::backdrop{background:rgb(0 0 0/.7)}.vdbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
 .vdframe{position:relative;aspect-ratio:16/9;background:#000;border-radius:8px;overflow:hidden}.vdframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}`;document.head.appendChild(st)}

@@ -1,0 +1,125 @@
+// Разбор игры по расшифровке и настоящим ролям → data/analysis.json:
+// { gameId: {v: videoId, a: начало игры, sum, key: [t, текст] | null, tl: [[t, этап, текст]], pl: [[slot, оценка -1|0|1, текст]]} }.
+// Нужны уже размеченные речи (speeches.mjs). Готовые игры пропускаются.
+// Расшифровка — из очереди data/analysis-queue/ (см. queue.mjs) или из субтитров в .cache; после разбора файл очереди удаляется.
+// Локально: node scripts/videos/analysis.mjs [--game ID] [--limit N] [--jobs 2] [--force] [--model opus|sonnet] — подписка, `claude -p`.
+// GitHub Actions: --api (ANTHROPIC_API_KEY) — разбирает только игры из очереди, субтитры не качает.
+// --queue — ничего не разбирать, только положить в очередь неразобранные игры (чтобы их разобрал GitHub).
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { ROOT, readJSON, writeJSON, bestSegments, speechesFor, fmtTime, parseTime } from './lib.mjs';
+import { transcriptFor, queued, queueGame, dropQueued } from './queue.mjs';
+import { askCli, askApi, LIMIT_RE } from './speeches.mjs';
+
+const OUT = join(ROOT, 'data', 'analysis.json');
+const PROMPT = readFileSync(join(ROOT, 'scripts/videos/analysis-prompt.md'), 'utf8');
+const ROLE = { 1: 'мирный', 2: 'шериф', 3: 'мафия', 4: 'дон' };
+
+/** Игры с ролями: id → {nicks, seats: [[роль, доп, убит первым]], win}. */
+export function loadRoles() {
+  const f = readJSON(join(ROOT, 'data', 'fiim.json'));
+  const im = readJSON(join(ROOT, 'data', 'imafia.json'));
+  const nick = (v) => (v < 0 ? f.nicks[-v - 1] : im.players[v]) ?? '?';
+  const m = new Map();
+  for (const g of [...f.games, ...im.games]) {
+    m.set(g.id, { win: g.win, nicks: g.seats.map((s) => nick(s[0])), seats: g.seats.map((s) => [s[1], s[3] || 0, s[4] ? 1 : 0]) });
+  }
+  return m;
+}
+
+export function buildPrompt(g, speeches, transcript) {
+  const seats = g.seats.map(([r, ex, fk], i) => `${i + 1} — ${g.nicks[i]} — ${ROLE[r] || '?'} — ${ex > 0 ? '+' : ''}${ex}${fk ? ' — убит первым' : ''}`).join('\n');
+  const result = g.win === 1 ? 'победа города (красных)' : g.win === 2 ? 'победа мафии (чёрных)' : 'ничья';
+  const sp = speeches.map(([s, a, b, k, t]) => `${s}: ${fmtTime(a)}–${fmtTime(b)} ${k} — ${t}`).join('\n');
+  return PROMPT.replace('{{SEATS}}', seats).replace('{{RESULT}}', result).replace('{{SPEECHES}}', sp).replace('{{TRANSCRIPT}}', transcript);
+}
+
+export function parseObject(text) {
+  const a = text.indexOf('{'), b = text.lastIndexOf('}');
+  if (a < 0 || b < a) throw new Error('в ответе нет JSON-объекта');
+  return JSON.parse(text.slice(a, b + 1));
+}
+
+const str = (x) => String(x ?? '').trim();
+/** Таймкод в секунды; вне игры (с запасом) — null. */
+const sec = (t, a, b) => { const s = typeof t === 'number' ? t : parseTime(t); return Number.isFinite(s) && s >= a - 60 && s <= b + 120 ? Math.round(s) : null; };
+
+/** Проверка ответа модели: всё лишнее отбрасывается, без сводки и игроков разбор не принимается. */
+export function validateAnalysis(raw, a, b) {
+  if (!raw || typeof raw !== 'object') throw new Error('ответ не объект');
+  const sum = str(raw.summary);
+  const tl = (Array.isArray(raw.timeline) ? raw.timeline : [])
+    .filter((x) => x && str(x.text)).map((x) => [sec(x.t, a, b), str(x.stage), str(x.text)]);
+  const seen = new Set();
+  const pl = (Array.isArray(raw.players) ? raw.players : [])
+    .map((x) => [Number(x?.slot), [-1, 0, 1].includes(Number(x?.grade)) ? Number(x.grade) : 0, str(x?.text)])
+    .filter(([s, , t]) => Number.isInteger(s) && s >= 1 && s <= 10 && t && !seen.has(s) && seen.add(s))
+    .sort((p, q) => p[0] - q[0]);
+  if (!sum || pl.length < 8) throw new Error(`неполный разбор: сводка ${sum ? 'есть' : 'нет'}, игроков ${pl.length}`);
+  const key = raw.key && str(raw.key.text) ? [sec(raw.key.t, a, b), str(raw.key.text)] : null;
+  return { sum, key, tl, pl };
+}
+
+export async function analyseGame(gid, seg, g, speeches, { model, api }) {
+  const transcript = queued(gid, seg) ?? (api ? '' : await transcriptFor(seg));
+  if (transcript.length < 500) throw new Error('пустая расшифровка');
+  const prompt = buildPrompt(g, speeches, transcript);
+  let lastErr;
+  for (let k = 0; k < 2; k++) {
+    try {
+      const text = api ? await askApi(prompt, process.env.ANALYSIS_MODEL || 'claude-opus-5-5', 16000) : await askCli(prompt, model);
+      return validateAnalysis(parseObject(text), seg.a, seg.b);
+    } catch (e) {
+      lastErr = e;
+      if (LIMIT_RE.test(e.message)) throw Object.assign(e, { limit: true });
+      await new Promise((r) => setTimeout(r, 30000));
+    }
+  }
+  throw lastErr;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const args = process.argv.slice(2);
+  const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
+  const api = args.includes('--api');
+  if (api && !process.env.ANTHROPIC_API_KEY) throw new Error('--api требует ANTHROPIC_API_KEY');
+  const model = opt('--model') || 'opus';
+  const toQueue = args.includes('--queue');
+  const limit = Number(opt('--limit')) || Infinity;
+  const videos = readJSON(join(ROOT, 'data', 'videos.json'), { videos: {} }).videos;
+  const sp = readJSON(join(ROOT, 'data', 'speeches.json'), {});
+  const db = readJSON(OUT, {});
+  const roles = loadRoles();
+  const todo = [];
+  for (const [gid, seg] of bestSegments(videos)) {
+    if (opt('--game') && gid !== opt('--game')) continue;
+    const s = speechesFor(sp[gid], seg);
+    if (!s || !roles.has(gid)) continue;
+    if (!args.includes('--force') && db[gid]?.v === seg.v && db[gid]?.a === seg.a) { dropQueued(gid); continue; }
+    if (api && !queued(gid, seg)) continue; // на GitHub субтитров нет — только очередь
+    if (todo.length < limit) todo.push([gid, seg, s]);
+  }
+  console.log(toQueue ? `В очередь: ${todo.length} игр` : `К разбору: ${todo.length} игр (модель ${api ? 'API' : model})`);
+  let k = 0, fails = 0, stop = '';
+  const worker = async () => {
+    for (let job; !stop && (job = todo.shift()); ) {
+      const [gid, seg, s] = job;
+      const t0 = Date.now();
+      try {
+        if (toQueue) { await queueGame(gid, seg); console.log(`[${++k}] ${gid} → в очередь`); continue; }
+        db[gid] = { v: seg.v, a: seg.a, ...(await analyseGame(gid, seg, roles.get(gid), s, { model, api })) };
+        writeJSON(OUT, db);
+        dropQueued(gid);
+        console.log(`[${++k}] ${gid} → ${db[gid].tl.length} событий, ${db[gid].pl.length} игроков [${Math.round((Date.now() - t0) / 1000)} с]`);
+      } catch (e) {
+        fails++;
+        if (e.limit) stop = 'лимит: ' + e.message.split('\n')[0].slice(0, 200);
+        console.log(`  ${gid} ошибка: ${e.message.split('\n')[0]}`);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Number(opt('--jobs')) || 2 }, worker));
+  console.log(`Готово: ${k}, ошибок: ${fails}, всего разобрано: ${Object.keys(db).length}`);
+  if (stop) { console.log(`ПАУЗА: ${stop}`); process.exit(3); }
+  if (fails && !k) process.exit(1); // ни одной игры не разобрали — пусть workflow покажет ошибку
+}

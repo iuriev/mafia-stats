@@ -21,9 +21,9 @@ const vids = await buildVideos();
 await writeFile(resolve(dist, '_routes.json'), JSON.stringify({ version: 1, include: ['/', '/index.html', '/private/*', '/api/*'], exclude: [] }, null, 2));
 await writeFile(resolve(dist, '.assetsignore'), '_routes.json\n');
 await writeFile(resolve(dist, '_headers'), '/data.json\n  Cache-Control: public, max-age=300\n');
-console.log(`dist/ готов: ${r.games} игр (imafia ${r.imafia}, fiim ${r.fiim}, дублей ${r.dups}); видео ${vids.videos}, игр с видео ${vids.games}, с речами ${vids.speeches}`);
+console.log(`dist/ готов: ${r.games} игр (imafia ${r.imafia}, fiim ${r.fiim}, дублей ${r.dups}); видео ${vids.videos}, игр с видео ${vids.games}, с речами ${vids.speeches}, с разбором ${vids.analysis}`);
 
-/** dist/private/videos.json: { V: {videoId: [название, дата, встраивание 1|0]}, G: {gameId: [videoId, начало, конец, речи]} }. */
+/** dist/private/videos.json: { V: {videoId: [название, дата, встраивание 1|0]}, G: {gameId: [videoId, начало, конец, речи, разбор]} }. */
 async function buildVideos() {
   const read = async (f, def) => {
     let txt;
@@ -32,12 +32,14 @@ async function buildVideos() {
   };
   const { videos = {} } = await read('data/videos.json', {});
   const sp = await read('data/speeches.json', {});
+  const an = await read('data/analysis.json', {});
   const V = {}, G = {};
   for (const [gid, seg] of bestSegments(videos)) {
     const v = videos[seg.v];
     V[seg.v] = [v.title, v.date, v.embed === false ? 0 : 1];
-    G[gid] = [seg.v, seg.a, seg.b, speechesFor(sp[gid], seg)];
+    const a = an[gid]?.v === seg.v && an[gid]?.a === seg.a ? an[gid] : null; // разбор по тому же отрезку видео
+    G[gid] = [seg.v, seg.a, seg.b, speechesFor(sp[gid], seg), a && { sum: a.sum, key: a.key, tl: a.tl, pl: a.pl }];
   }
   await writeFile(resolve(dist, 'private/videos.json'), JSON.stringify({ V, G }));
-  return { videos: Object.keys(V).length, games: Object.keys(G).length, speeches: Object.values(G).filter((g) => g[3]).length };
+  return { videos: Object.keys(V).length, games: Object.keys(G).length, speeches: Object.values(G).filter((g) => g[3]).length, analysis: Object.values(G).filter((g) => g[4]).length };
 }
