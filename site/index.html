@@ -3,7 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Мафия: моя статистика</title>
+<title>Мафия: статистика · Cappuccino Mafia Club</title>
+<meta name="description" content="Статистика игр Cappuccino Mafia Club с imafia.org и fiim.world: роли, первая ночь, рассадка, соперники и партнёры.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#141416">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Мафия: статистика · Cappuccino Mafia Club">
+<meta property="og:description" content="Игры с imafia.org и fiim.world: роли, рассадка, соперники, прогнозы.">
+<meta property="og:image" content="https://mafia-stats.ivan-iuriev.workers.dev/og.png">
+<meta property="og:url" content="https://mafia-stats.ivan-iuriev.workers.dev/">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -869,7 +883,7 @@ let TROBS=null;
 function trStart(){document.documentElement.lang='uk';document.title=trS(document.title);trNode(document.body);
   TROBS=new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')trNode(m.target);else if(m.type==='attributes')trNode(m.target);else m.addedNodes.forEach(trNode)}});
   TROBS.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:TRA})}
-function trStop(){TROBS?.disconnect();TROBS=null;document.documentElement.lang='ru';document.title='Мафия: моя статистика';
+function trStop(){TROBS?.disconnect();TROBS=null;document.documentElement.lang='ru';document.title='Мафия: статистика · Cappuccino Mafia Club';
   const w=document.createTreeWalker(document.body,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);let c;while((c=w.nextNode())){if(c.nodeType===3){if(c.__o!==undefined){c.nodeValue=c.__o;delete c.__o;delete c.__t}}else if(c.__oa){for(const a in c.__oa)c.setAttribute(a,c.__oa[a]);delete c.__oa}}}
 function setLang(l){if(l===LANG)return;LANG=l;try{localStorage.setItem('mafLang',l)}catch(e){}
   document.querySelectorAll('#langSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===LANG));
