@@ -1,6 +1,7 @@
 // Речи игроков по играм с видео → data/speeches.json: { gameId: {v: videoId, a: начало игры, s: [[slot, start, end, kind, summary], …]} }.
 // Запуск: node scripts/videos/speeches.mjs [--video ID] [--game ID] [--limit N] [--jobs 3] [--force]
 // Модель: при ANTHROPIC_API_KEY — Claude API, иначе локальный `claude -p` (подписка).
+// Упёрлись в лимит (или 3 ошибки модели подряд) — останавливаемся с кодом 3, готовое уже сохранено.
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -48,6 +49,8 @@ export function parseAnswer(text) {
   return JSON.parse(text.slice(a, b + 1));
 }
 
+export const LIMIT_RE = /usage limit|limit reached|rate.?limit|429|quota|credit balance|out of (?:extra )?usage/i;
+
 export async function gameSpeeches(seg, game) {
   const subs = await getSubs(seg.v);
   if (!subs) throw new Error('нет субтитров');
@@ -60,7 +63,11 @@ export async function gameSpeeches(seg, game) {
   for (let k = 0; k < 2; k++) {
     try {
       return validateSpeeches(parseAnswer(await ask(prompt)), from, to);
-    } catch (e) { lastErr = e; await new Promise((r) => setTimeout(r, 30000)); }
+    } catch (e) {
+      lastErr = e;
+      if (LIMIT_RE.test(e.message)) throw Object.assign(e, { limit: true });
+      await new Promise((r) => setTimeout(r, 30000));
+    }
   }
   throw lastErr;
 }
@@ -81,22 +88,27 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (todo.length < limit) todo.push([gid, seg]);
   }
   console.log(`К разметке: ${todo.length} игр`);
-  let k = 0, fails = 0;
+  let k = 0, fails = 0, row = 0, stop = '';
   const worker = async () => {
-    for (let job; (job = todo.shift()); ) {
+    for (let job; !stop && (job = todo.shift()); ) {
       const [gid, seg] = job;
       const t0 = Date.now();
       try {
         const sp = await gameSpeeches(seg, games.get(gid));
         db[gid] = { v: seg.v, a: seg.a, s: sp };
         writeJSON(OUT, db);
+        row = 0;
         console.log(`[${++k}] ${gid} (${seg.v}) → ${sp.length} речей [${Math.round((Date.now() - t0) / 1000)} с]`);
       } catch (e) {
         fails++;
+        const model = !/субтитр|расшифровк/.test(e.message);
+        if (e.limit) stop = 'лимит подписки: ' + e.message.split('\n')[0].slice(0, 200);
+        else if (model && ++row >= 3) stop = 'три ошибки модели подряд';
         console.log(`  ${gid} (${seg.v}) ошибка: ${e.message.split('\n')[0]}`);
       }
     }
   };
   await Promise.all(Array.from({ length: Number(opt('--jobs')) || 3 }, worker));
   console.log(`Готово: ${k}, ошибок: ${fails}, всего игр с речами: ${Object.keys(db).length}`);
+  if (stop) { console.log(`ПАУЗА: ${stop}`); process.exit(3); }
 }
