@@ -68,3 +68,14 @@ test('matchSegments: прерванная игра не растягиваетс
   const s = [1, 1, 1, 2, 2, 2, 1, 1].map((no, i) => ({ t: i * 100, no }));
   assert.deepEqual(matchSegments(s, C), [['a', 0, 200], ['b', 300, 500]]);
 });
+
+import { coverage } from './whisper.mjs';
+
+test('coverage: обрывающиеся субтитры видны как неполное покрытие', () => {
+  const lines = [];
+  for (let t = 0; t < 7818; t += 5) lines.push({ t, text: 'x' });
+  assert.equal(coverage(lines, 0, 3000), 1);
+  assert.ok(coverage(lines, 7842, 11404) === 0);
+  assert.ok(coverage(lines, 6000, 9000) < 0.85);
+  assert.equal(coverage(null, 0, 600), 0);
+});

@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { ROOT, readJSON, writeJSON, sliceSubs, validateSpeeches, bestSegments, speechesFor } from './lib.mjs';
 import { getSubs } from './subs.mjs';
+import { coverage, transcribe } from './whisper.mjs';
 import { queueGame } from './queue.mjs';
 import { loadGames } from './map.mjs';
 
@@ -66,9 +67,14 @@ export function parseAnswer(text) {
 export const LIMIT_RE = /usage limit|limit reached|rate.?limit|429|quota|credit balance|out of (?:extra )?usage/i;
 
 export async function gameSpeeches(seg, game) {
-  const subs = await getSubs(seg.v);
-  if (!subs) throw new Error('нет субтитров');
+  let subs = null;
+  try { subs = await getSubs(seg.v); } catch { /* нет субтитров — расшифруем звук */ }
   const from = Math.max(seg.prevEnd, seg.a - 30), to = Math.min(seg.nextStart, seg.b + 90);
+  // Субтитры YouTube не покрывают игру (их нет, обрываются, начинаются поздно) — своя расшифровка через Whisper.
+  if (coverage(subs, from, to) < 0.85) {
+    console.log(`  ${seg.v} ${Math.round(from / 60)}–${Math.round(to / 60)} мин: субтитров мало, расшифровываю звук (Whisper)`);
+    subs = await transcribe(seg.v, from, to);
+  }
   const transcript = sliceSubs(subs, from, to);
   if (transcript.length < 500) throw new Error('пустая расшифровка');
   const prompt = buildPrompt(game.nicks, transcript);
@@ -110,14 +116,16 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       const t0 = Date.now();
       try {
         const sp = await gameSpeeches(seg, games.get(gid));
-        db[gid] = { v: seg.v, a: seg.a, s: sp };
-        writeJSON(OUT, db);
+        // Перечитываем файл перед записью: другой запуск мог дописать свои игры.
+        const cur = readJSON(OUT, {});
+        cur[gid] = db[gid] = { v: seg.v, a: seg.a, s: sp };
+        writeJSON(OUT, cur);
         await queueGame(gid, seg).catch((e) => console.log(`  ${gid}: не положил в очередь разбора: ${e.message}`)); // разбор сделает GitHub
         row = 0;
         console.log(`[${++k}] ${gid} (${seg.v}) → ${sp.length} речей [${Math.round((Date.now() - t0) / 1000)} с]`);
       } catch (e) {
         fails++;
-        const model = !/субтитр|расшифровк/.test(e.message);
+        const model = !/субтитр|расшифровк|звук|whisper|ffmpeg/i.test(e.message);
         if (e.limit) stop = 'лимит подписки: ' + e.message.split('\n')[0].slice(0, 200);
         else if (model && ++row >= 3) stop = 'три ошибки модели подряд';
         console.log(`  ${gid} (${seg.v}) ошибка: ${e.message.split('\n')[0]}`);
