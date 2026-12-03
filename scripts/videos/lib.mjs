@@ -89,7 +89,8 @@ export function parseTime(str) {
   return p.reduce((a, n) => a * 60 + n, 0);
 }
 
-const KINDS = new Set(['day', 'last', 'other']);
+const KINDS = new Set(['day', 'split', 'last', 'other']);
+const WHY = new Set(['night', 'vote', 'other']);
 
 /** Проверка ответа модели: оставляет речи со слотом 1–10 и временем внутри игры. */
 export function validateSpeeches(raw, gameStart, gameEnd) {
@@ -105,7 +106,12 @@ export function validateSpeeches(raw, gameStart, gameEnd) {
     if (!Number.isFinite(end) || end < start) end = start + 60;
     const text = String(r.text || '').trim();
     if (!text) continue;
-    out.push([slot, Math.round(start), Math.round(Math.min(end, gameEnd + 5)), KINDS.has(r.kind) ? r.kind : 'other', text]);
+    const kind = KINDS.has(r.kind) ? r.kind : 'other';
+    const alive = Number(r.alive);
+    const row = [slot, Math.round(start), Math.round(Math.min(end, gameEnd + 5)), kind, text];
+    // Этап: сколько игроков за столом (10 — «в 0», первый день), для последнего слова — почему ушёл.
+    if (Number.isInteger(alive) && alive >= 2 && alive <= 10) row.push(alive, kind === 'last' && WHY.has(r.why) ? r.why : '');
+    out.push(row);
   }
   return out.sort((a, b) => a[1] - b[1]);
 }

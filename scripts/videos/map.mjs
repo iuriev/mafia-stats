@@ -20,7 +20,7 @@ export function loadGames({ all = false } = {}) {
   const nick = (v) => (v < 0 ? f.nicks[-v - 1] : im.players[v]) ?? '';
   const games = [];
   if (all) for (const g of f.games) games.push({ id: g.id, no: null, date: g.date, nicks: g.seats.map((s) => nick(s[0])) });
-  for (const g of im.games) games.push({ id: g.id, no: g.kind === 'c' || g.kind === 't' ? g.no : null, date: g.date, nicks: g.seats.map((s) => nick(s[0])) });
+  for (const g of im.games) games.push({ id: g.id, no: g.kind === 'c' || g.kind === 't' ? g.no : null, date: g.date, nicks: g.seats.map((s) => nick(s[0])), fk: g.seats.map((s) => !!s[4]) });
   return games;
 }
 

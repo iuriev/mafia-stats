@@ -95,3 +95,20 @@ test('dedupe: зацикливание Whisper схлопывается', () => 
   assert.equal(dedupe('вийшло, вийшло, вийшло, вийшло'), 'вийшло');
   assert.equal(dedupe('1-2, 1-2'), '1-2, 1-2'); // два раза — это ещё речь
 });
+
+test('validateSpeeches: этап речи — число игроков, попил, причина ухода', () => {
+  const out = validateSpeeches([
+    { slot: 1, start: '1:00', end: '2:00', kind: 'day', alive: 10, text: 'в 0' },
+    { slot: 3, start: '3:00', end: '3:40', kind: 'last', alive: 9, why: 'night', text: 'ПУ' },
+    { slot: 4, start: '4:00', end: '4:30', kind: 'split', alive: 8, text: 'попил' },
+    { slot: 5, start: '5:00', end: '5:30', kind: 'day', alive: 15, text: 'без этапа' },
+  ], 0, 600);
+  assert.deepEqual(out.map((r) => r.slice(3)), [['day', 'в 0', 10, ''], ['last', 'ПУ', 9, 'night'], ['split', 'попил', 8, ''], ['day', 'без этапа']]);
+});
+
+import { clean } from './whisper.mjs';
+
+test('clean: мусор Whisper на тишине убирается', () => {
+  const out = clean([{ t: 1, text: 'Thank you.' }, { t: 2, text: 'Продолжение следует...' }, { t: 3, text: 'Выставляю 7.' }, { t: 4, text: 'Выставляю 7.' }, { t: 5, text: '...' }, { t: 6, text: 'Субтитры сделал DimaTorzok' }, { t: 6.5, text: 'Ммммммммммммммм' }, { t: 7, text: 'Дякую, пані Кобра.' }]);
+  assert.deepEqual(out.map((l) => l.t), [3, 7]);
+});

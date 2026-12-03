@@ -38,7 +38,8 @@ async function buildVideos() {
     const v = videos[seg.v];
     V[seg.v] = [v.title, v.date, v.embed === false ? 0 : 1];
     const a = an[gid]?.v === seg.v && an[gid]?.a === seg.a ? an[gid] : null; // разбор по тому же отрезку видео
-    G[gid] = [seg.v, seg.a, seg.b, speechesFor(sp[gid], seg), a && { sum: a.sum, key: a.key, tl: a.tl, pl: a.pl }];
+    const s = speechesFor(sp[gid], seg);
+    G[gid] = [seg.v, seg.a, seg.b, s, a && { sum: a.sum, key: a.key, tl: a.tl, pl: a.pl }, (s && sp[gid].end) || ''];
   }
   await writeFile(resolve(dist, 'private/videos.json'), JSON.stringify({ V, G }));
   return { videos: Object.keys(V).length, games: Object.keys(G).length, speeches: Object.values(G).filter((g) => g[3]).length, analysis: Object.values(G).filter((g) => g[4]).length };

@@ -50,6 +50,21 @@ export function dedupe(text) {
   return s.trim();
 }
 
+// Галлюцинации Whisper на тишине и шуме: титры, «спасибо за просмотр», подписи субтитровщиков.
+const JUNK = /^(?:thank you|thanks for watching|продолжение следует|спасибо за (?:внимание|просмотр)|дякую за (?:увагу|перегляд)|підписуйтесь|подписывайтесь|субтитры (?:сделал|создавал|делал)|редактор субтитров|корректор|dimatorzok|amara\.org)/iu;
+
+/** Убирает мусор Whisper: титры-галлюцинации, строки без букв, ту же строку подряд. */
+export function clean(lines) {
+  const out = [];
+  for (const l of lines) {
+    const text = dedupe(l.text);
+    if (!/\p{L}{2}/u.test(text) || /(\p{L})\1{5,}/u.test(text.toLowerCase()) || JUNK.test(text.replace(/^[\s.,!?…-]+/, ''))) continue;
+    if (out.length && out.at(-1).text === text) continue;
+    out.push({ t: l.t, text });
+  }
+  return out;
+}
+
 /** Субтитры YouTube + строки Whisper в дырах (по времени). */
 export function merge(subs, extra) {
   return [...(subs || []), ...extra].sort((a, b) => a.t - b.t);
@@ -93,13 +108,13 @@ export function transcribe(id, clips) {
   const key = createHash('sha1').update(`${MODEL}|auto|v2|${spec}`).digest('hex').slice(0, 12);
   const file = join(CACHE, id, `whisper-${key}.json`);
   const cached = readJSON(file, null);
-  if (cached) return Promise.resolve(cached);
+  if (cached) return Promise.resolve(clean(cached));
   // Только из кэша (сохранение расшифровок): не качать звук и не запускать Whisper.
   if (process.env.VIDEOS_CACHE_ONLY) return Promise.reject(new Error('нет расшифровки Whisper в кэше'));
   return serial(async () => {
     const audio = await audioFile(id);
     const { stdout } = await run(PY, [join(HERE, 'whisper_clips.py'), audio, MODEL, PROMPT, spec], { maxBuffer: 64 << 20, timeout: 3 * 3600e3 });
-    const lines = JSON.parse(stdout).map((l) => ({ t: l.t, text: dedupe(l.text) })).filter((l) => l.text);
+    const lines = clean(JSON.parse(stdout));
     writeJSON(file, lines);
     return lines;
   });

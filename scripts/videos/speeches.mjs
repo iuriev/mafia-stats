@@ -8,8 +8,8 @@ import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ROOT, readJSON, writeJSON, sliceSubs, validateSpeeches, bestSegments, speechesFor } from './lib.mjs';
-import { coverage, dropAudio } from './whisper.mjs';
-import { gameTranscript, gameWindow, holeSeconds, MIN_HOLES } from './transcript.mjs';
+import { dropAudio } from './whisper.mjs';
+import { gameTranscript, gameWindow } from './transcript.mjs';
 import { queueGame } from './queue.mjs';
 import { loadGames } from './map.mjs';
 
@@ -20,8 +20,8 @@ const API_MODEL = process.env.SPEECH_MODEL || 'claude-sonnet-5-5';
 const USE_API = process.argv.includes('--api');
 if (USE_API && !process.env.ANTHROPIC_API_KEY) throw new Error('--api требует ANTHROPIC_API_KEY');
 
-export function buildPrompt(nicks, transcript) {
-  const seats = nicks.map((n, i) => `${i + 1} — ${n || '?'}`).join('\n');
+export function buildPrompt(nicks, transcript, fk = []) {
+  const seats = nicks.map((n, i) => `${i + 1} — ${n || '?'}${fk[i] ? ' (убит в первую ночь)' : ''}`).join('\n');
   return PROMPT.replace('{{SEATS}}', seats).replace('{{TRANSCRIPT}}', transcript);
 }
 
@@ -35,7 +35,7 @@ function noKeyEnv() {
 
 const SYSTEM = 'Ты аккуратный аналитик расшифровок. Отвечаешь только JSON.';
 
-export function askCli(prompt, model = 'sonnet') {
+export function askCli(prompt, model = process.env.SPEECH_CLI_MODEL || 'opus') {
   return new Promise((resolve, reject) => {
     const p = spawn('claude', ['-p', '--model', model, '--tools', '', '--safe-mode', '--no-session-persistence',
       '--system-prompt', SYSTEM], { cwd: tmpdir(), stdio: ['pipe', 'pipe', 'pipe'], env: noKeyEnv() });
@@ -66,29 +66,37 @@ export function parseAnswer(text) {
 
 export const LIMIT_RE = /usage limit|limit reached|rate.?limit|429|quota|credit balance|out of (?:extra )?usage/i;
 
-/** Игра размечена до Whisper в дырах (нет пометки w: 2), а в её субтитрах дыры — переразметить. */
-function needsWhisper(seg) {
-  const subs = readJSON(join(ROOT, '.cache/videos', seg.v, 'subs.json'), null);
-  const [from, to] = gameWindow(seg);
-  return coverage(subs, from, to) < 0.85 || holeSeconds(subs, from, to) >= MIN_HOLES;
-}
+// Версия разметки: 2 — Whisper в дырах субтитров; 3 — у речи есть этап (сколько игроков за столом, попил,
+// почему последнее слово) и как кончилась игра (end). Игры с версией ниже переразмечаются.
+const VER = 3;
+// Как кончилась игра: город вывел всю мафию; мафия сравнялась с городом 3 в 3 / 2 в 2 / 1 в 1; угадайка.
+const FINISH = new Set(['city', '3x3', '2x2', '1x1', 'guess', 'other']);
 
-export async function gameSpeeches(seg, game) {
+/** prev — сколько речей было в прошлой разметке: если стало заметно меньше — вторая попытка, сохраняем лучшую. */
+export async function gameSpeeches(seg, game, prev = 0) {
   const transcript = await gameTranscript(seg, console.log);
   const [from, to] = gameWindow(seg);
   if (transcript.length < 500) throw new Error('пустая расшифровка');
-  const prompt = buildPrompt(game.nicks, transcript);
+  const prompt = buildPrompt(game.nicks, transcript, game.fk);
   const ask = USE_API ? askApi : askCli;
-  let lastErr;
+  let lastErr, best = null;
   for (let k = 0; k < 2; k++) {
     try {
-      return validateSpeeches(parseAnswer(await ask(prompt)), from, to);
+      const raw = parseAnswer(await ask(prompt));
+      const fin = raw.find((x) => x && typeof x === 'object' && 'finish' in x)?.finish;
+      const got = { sp: validateSpeeches(raw, from, to), end: FINISH.has(fin) ? fin : '' };
+      if (!best || got.sp.length > best.sp.length) best = got;
+      if (got.sp.length >= prev * 0.8) return got;
+      console.log(`  ${seg.v}: речей ${got.sp.length}, а было ${prev} — размечаю ещё раз`);
+      if (k === 1) break;
     } catch (e) {
       lastErr = e;
       if (LIMIT_RE.test(e.message)) throw Object.assign(e, { limit: true });
       await new Promise((r) => setTimeout(r, 30000));
     }
   }
+  if (best && best.sp.length >= prev * 0.8) return best;
+  if (best) throw new Error(`речей ${best.sp.length}, а было ${prev} — оставляю прошлую разметку`);
   throw lastErr;
 }
 
@@ -105,7 +113,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (opt('--video') && seg.v !== opt('--video')) continue;
     if (opt('--game') && gid !== opt('--game')) continue;
     if (!games.has(gid)) continue; // игра fiim без --all
-    if (speechesFor(db[gid], seg) && !force && (db[gid].w === 2 || !needsWhisper(seg))) continue;
+    if (speechesFor(db[gid], seg) && !force && (db[gid].w >= VER)) continue;
     if (todo.length < limit) todo.push([gid, seg]);
   }
   console.log(`К разметке: ${todo.length} игр`);
@@ -115,17 +123,26 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       const [gid, seg] = job;
       const t0 = Date.now();
       try {
-        const sp = await gameSpeeches(seg, games.get(gid));
+        const old = speechesFor(db[gid], seg);
+        const { sp, end } = await gameSpeeches(seg, games.get(gid), old ? old.length : 0);
         // Перечитываем файл перед записью: другой запуск мог дописать свои игры.
         const cur = readJSON(OUT, {});
-        cur[gid] = db[gid] = { v: seg.v, a: seg.a, w: 2, s: sp };
+        cur[gid] = db[gid] = { v: seg.v, a: seg.a, w: VER, s: sp, ...(end && { end }) };
         writeJSON(OUT, cur);
         await queueGame(gid, seg).catch((e) => console.log(`  ${gid}: не положил в очередь разбора: ${e.message}`)); // разбор сделает GitHub
         row = 0;
         console.log(`[${++k}] ${gid} (${seg.v}) → ${sp.length} речей [${Math.round((Date.now() - t0) / 1000)} с]`);
       } catch (e) {
+        if (/оставляю прошлую/.test(e.message)) {
+          // Новая разметка дважды хуже старой: оставляем старую и больше её не трогаем (пометка keep).
+          const cur = readJSON(OUT, {});
+          cur[gid] = db[gid] = { ...db[gid], w: VER, keep: 1 };
+          writeJSON(OUT, cur);
+          console.log(`  ${gid} (${seg.v}): ${e.message}`);
+          continue;
+        }
         fails++;
-        const model = !/субтитр|расшифровк|звук|whisper|ffmpeg/i.test(e.message);
+        const model = !/субтитр|расшифровк|звук|whisper|ffmpeg|речей/i.test(e.message);
         if (e.limit) stop = 'лимит подписки: ' + e.message.split('\n')[0].slice(0, 200);
         else if (model && ++row >= 3) stop = 'три ошибки модели подряд';
         console.log(`  ${gid} (${seg.v}) ошибка: ${e.message.split('\n')[0]}`);
@@ -136,7 +153,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   console.log(`Готово: ${k}, ошибок: ${fails}, всего игр с речами: ${Object.keys(db).length}`);
   // Звук (~200 МБ на видео) больше не нужен, когда все игры видео размечены по новой расшифровке.
   const left = new Set();
-  for (const [gid, seg] of bestSegments(videos)) if (games.has(gid) && !(db[gid] && (db[gid].w === 2 || !needsWhisper(seg)))) left.add(seg.v);
+  for (const [gid, seg] of bestSegments(videos)) if (games.has(gid) && !(db[gid] && (db[gid].w >= VER))) left.add(seg.v);
   for (const v of Object.keys(videos)) if (!left.has(v)) dropAudio(v);
   if (stop) { console.log(`ПАУЗА: ${stop}`); process.exit(3); }
 }
