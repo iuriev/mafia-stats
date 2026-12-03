@@ -8,9 +8,12 @@
     "build": "node scripts/build-site.mjs",
     "data:update": "node scripts/update-imafia.mjs",
     "data:check": "node scripts/update-imafia.mjs --dry",
-    "dev": "npm run build && wrangler pages dev dist --port 8788"
+    "dev": "npm run build && wrangler dev --port 8788",
+    "deploy": "npm run build && wrangler deploy"
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "node-html-parser": "^7.0.1"
   },

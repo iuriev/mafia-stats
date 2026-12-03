@@ -14,5 +14,6 @@ await copyFile(resolve(root, 'site/private.js'), resolve(dist, 'private/app.js')
 const r = await buildData({ out: 'dist/data.json' });
 // Функции запускаются только для страницы и /api — статика (data.json) отдаётся напрямую.
 await writeFile(resolve(dist, '_routes.json'), JSON.stringify({ version: 1, include: ['/', '/index.html', '/private/*', '/api/*'], exclude: [] }, null, 2));
+await writeFile(resolve(dist, '.assetsignore'), '_routes.json\n');
 await writeFile(resolve(dist, '_headers'), '/data.json\n  Cache-Control: public, max-age=300\n');
 console.log(`dist/ готов: ${r.games} игр (imafia ${r.imafia}, fiim ${r.fiim}, дублей ${r.dups})`);

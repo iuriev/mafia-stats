@@ -1,0 +1,17 @@
+// Настройки Cloudflare Worker. Деплой: npm run build && npx wrangler deploy
+// (Workers Builds делает это сам на каждый push в main).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "mafia-stats",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // Worker запускается только для страницы и API; data.json и прочая статика — напрямую.
+    "run_worker_first": ["/", "/index.html", "/private/*", "/api/*"]
+  },
+  "observability": { "enabled": true }
+  // Правки ников на сервере (необязательно): создай KV namespace и раскомментируй, вписав его id.
+  // ,"kv_namespaces": [{ "binding": "NICKMAP", "id": "<id из панели Cloudflare>" }]
+}

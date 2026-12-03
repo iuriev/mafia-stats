@@ -18,34 +18,38 @@ data/nick-overrides.json  ручные правки связей «ник fiim �
 scripts/update-imafia.mjs скачивает новые игры клуба с imafia.org
 scripts/build-data.mjs    склеивает data/*.json в dist/data.json и находит дубли fiim/imafia
 scripts/build-site.mjs    собирает сайт в dist/
-functions/             серверные функции Cloudflare Pages: вход, приватный код, прокси к Claude
+worker/index.js        Cloudflare Worker: вход, приватный код, прокси к Claude (использует модули из functions/)
+wrangler.jsonc         настройки Worker
+functions/             те же серверные функции в формате Cloudflare Pages
 .github/workflows/     ежедневное обновление данных и проверка сборки
 ```
 
-**Вход владельца.** Пароль хранится в секрете `OWNER_PASSWORD` на Cloudflare. После входа браузер получает подписанную cookie на 90 дней. Функция `functions/_middleware.js` вставляет приватный код в страницу только при этой cookie. Остальные получают страницу без приватных разделов, а `/private/*` для них отвечает 404. Смена пароля сразу завершает все старые сессии.
+**Вход владельца.** Пароль хранится в секрете `OWNER_PASSWORD` на Cloudflare. После входа браузер получает подписанную cookie на 90 дней. Worker (`worker/index.js`) вставляет приватный код в страницу только при этой cookie. Остальные получают страницу без приватных разделов, а `/private/*` для них отвечает 404. Смена пароля сразу завершает все старые сессии.
 
 > Репозиторий публичный, поэтому исходники приватных разделов видны на GitHub. Защищено то, что на сайте: приватные разделы, запросы к Claude (а значит, твои токены) и изменение связей ников. Сами данные и так публичные — с imafia.org и fiim.world.
 
 **Обновление данных.** Workflow «Обновление данных с imafia» каждый день в 03:17 UTC скачивает страницы клуба. Если появились новые игры, он коммитит `data/imafia.json`, и Cloudflare сам пересобирает сайт. Запустить вручную: вкладка Actions → workflow → Run workflow. С галочкой «Только проверить» он ничего не коммитит, а только показывает, что нашёл.
 
-## Настройка Cloudflare Pages (один раз)
+## Настройка Cloudflare (один раз)
 
-1. Панель Cloudflare → слева **Compute** → **Workers & Pages** → **Create application**. Переключись на вкладку **Pages** (или нажми ссылку «Get started» рядом с «Looking to deploy Pages?») → **Import an existing Git repository** → выбери `iuriev/mafia-stats`.
-2. Настройки сборки:
-   - Framework preset: **None**
+Сайт работает как Cloudflare Worker со статическими файлами. Настройки лежат в `wrangler.jsonc`, код — в `worker/index.js`.
+
+1. Панель Cloudflare → **Compute** → **Workers & Pages** → **Create application** → **Import a repository** → `iuriev/mafia-stats`.
+2. Поля на шаге «Set up your application»:
+   - Project name: `mafia-stats`
    - Build command: `npm run build`
-   - Build output directory: `dist`
-   - Environment variables → добавь `NODE_VERSION` = `22`
-3. **Save and Deploy.** Сайт появится по адресу вида `mafia-stats.pages.dev`.
-4. Проект → **Settings → Variables and Secrets** → добавь (тип **Secret**, окружение **Production**):
+   - Deploy command: `npx wrangler deploy`
+   - Preview command: `npx wrangler versions upload` (или оставить как есть)
+3. **Deploy.** Сайт появится по адресу вида `mafia-stats.<аккаунт>.workers.dev`. Дальше каждый push в `main` пересобирает его сам, в том числе ежедневное обновление данных.
+4. Worker → **Settings → Variables and Secrets** → **Add** (тип **Secret**):
    - `OWNER_PASSWORD` — пароль для входа;
    - `ANTHROPIC_API_KEY` — ключ с [console.anthropic.com](https://console.anthropic.com/settings/keys), нужен только для «Спросить»;
-   - (необязательно) `ANTHROPIC_MODEL` — модель, по умолчанию `claude-sonnet-5-5`.
+   - (необязательно) `ANTHROPIC_MODEL`, по умолчанию `claude-sonnet-5-5`.
 
-   После добавления секретов пересобери сайт: **Deployments** → последний деплой → **Retry deployment**.
-5. (Необязательно) Хранилище правок ников, чтобы правки из вкладки «Ники» сохранялись на сервере, а не только в браузере:
-   - **Storage & databases → Workers KV → Create namespace** `mafia-stats-nickmap`;
-   - проект → **Settings → Bindings → Add → KV namespace**: имя переменной `NICKMAP`, пространство `mafia-stats-nickmap`.
+   Секреты начинают работать сразу, пересобирать не нужно.
+5. (Необязательно) Хранить правки ников на сервере: **Storage & databases → Workers KV → Create** `mafia-stats-nickmap`, скопируй его ID и раскомментируй блок `kv_namespaces` в `wrangler.jsonc`.
+
+Папка `functions/` — тот же сервер в формате Cloudflare Pages: если проект создан как Pages, он работает без изменений. Сборка: `npm run build`, папка `dist`.
 
 ## Локальный запуск
 
@@ -53,6 +57,7 @@ functions/             серверные функции Cloudflare Pages: вх�
 npm install
 cp .dev.vars.example .dev.vars   # впиши пароль (и ключ Anthropic, если нужен «Спросить»)
 npm run dev                      # http://localhost:8788
+npm run deploy                   # собрать и задеплоить вручную (нужен npx wrangler login)
 ```
 
 - `npm run data:check` — проверить, что нового на imafia, ничего не записывая.
