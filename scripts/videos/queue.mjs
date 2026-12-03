@@ -3,28 +3,14 @@
 // analysis.yml разбирает её через Claude API и удаляет файл. Расшифровки в git не копятся.
 import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { ROOT, CACHE, readJSON, writeJSON, sliceSubs } from './lib.mjs';
-import { getSubs } from './subs.mjs';
-import { coverage } from './whisper.mjs';
+import { ROOT, readJSON, writeJSON } from './lib.mjs';
+import { gameTranscript } from './transcript.mjs';
 
 export const QUEUE = join(ROOT, 'data', 'analysis-queue');
 const file = (gid) => join(QUEUE, `${gid}.json`);
 
-/**
- * Расшифровка отрезка игры (с запасом, но без соседних игр) — та же, по которой размечены речи:
- * субтитры YouTube, а если они почти не покрывают игру — готовая расшифровка Whisper из кэша (звук заново не качаем).
- */
-export async function transcriptFor(seg) {
-  let subs = null;
-  try { subs = await getSubs(seg.v); } catch { /* нет субтитров */ }
-  const from = Math.max(seg.prevEnd, seg.a - 30), to = Math.min(seg.nextStart, seg.b + 90);
-  if (coverage(subs, from, to) < 0.85) {
-    const w = readJSON(join(CACHE, seg.v, `whisper-${Math.floor(from)}-${Math.ceil(to)}.json`), null);
-    if (w) subs = w;
-  }
-  if (!subs) throw new Error('нет субтитров и расшифровки Whisper');
-  return sliceSubs(subs, from, to);
-}
+/** Расшифровка игры — та же, по которой размечены речи (субтитры YouTube + Whisper в дырах, из кэша). */
+export const transcriptFor = (seg) => gameTranscript(seg);
 
 /** Расшифровка из очереди, если она для того же отрезка видео; иначе null. */
 export function queued(gid, seg) {

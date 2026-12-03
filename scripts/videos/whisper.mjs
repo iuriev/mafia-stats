@@ -1,33 +1,70 @@
-// Своя расшифровка звука, когда субтитров YouTube нет или они не покрывают игру (обрываются, начинаются поздно).
-// Звук видео скачивается один раз (только аудиодорожка, с паузами yt-dlp), отрезок игры расшифровывается
-// локально через mlx_whisper (Apple Silicon). Кэш: .cache/videos/<id>/audio.*, whisper-<from>-<to>.json.
+// Своя расшифровка звука там, где субтитры YouTube молчат. Автосубтитры YouTube пропускают целые речи
+// (16.10–18.11.2026: минута речи без единой строки, вместо неё «[сміх]»), поэтому:
+//  - находим дыры в субтитрах по секундам (служебные строки вроде «[сміх]» речью не считаются);
+//  - звук видео скачиваем один раз (только аудиодорожка, с паузой между видео, как для субтитров);
+//  - дыры расшифровываем локально Whisper'ом (mlx, Apple Silicon), язык — свой для каждого куска;
+//  - вставляем строки Whisper только в дыры: где YouTube расшифровал, его текст точнее.
+// Кэш: .cache/videos/<id>/audio.*, whisper-<ключ>.json.
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { existsSync, readdirSync, rmSync, readFileSync, mkdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, rmSync, mkdirSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 import { CACHE, readJSON, writeJSON } from './lib.mjs';
 
 const run = promisify(execFile);
+const HERE = dirname(fileURLToPath(import.meta.url));
 const MODEL = 'mlx-community/whisper-large-v3-turbo';
-const PROMPT = 'Спортивна мафія, клуб Cappuccino. Час. Доброго ранку, місто. Виставляю гравця номер сім. Голосування. Шериф, дон, червоні, чорні.';
+const PROMPT = 'Спортивная мафия, клуб Cappuccino. Час. Доброго ранку, місто. Выставляю игрока номер семь. Голосування. Шериф, дон, красные, черные.';
+const PY = join(process.env.HOME, '.local/share/uv/tools/mlx-whisper/bin/python');
+const GAP = 12;          // секунд без строк речи — дыра
+const AUDIO_PAUSE = 60e3; // между скачиваниями звука разных видео
 
-// По одной тяжёлой операции за раз: скачивание звука и расшифровка не идут параллельно.
-let queue = Promise.resolve();
-const serial = (fn) => { const p = queue.then(fn); queue = p.catch(() => {}); return p; };
+/** Строка — не речь, а пометка автосубтитров: «[сміх]», «[оплески]», «>> [сопіння]». */
+export const isNoise = (text) => !String(text).replace(/>>/g, '').replace(/\[[^\]]*\]/g, '').trim();
 
-/** Доля минут отрезка [from, to], в которых есть хотя бы одна строка субтитров (0..1). */
+/** Доля минут отрезка [from, to], в которых есть хотя бы одна строка речи (0..1). */
 export function coverage(lines, from, to) {
   const bins = Math.max(1, Math.ceil((to - from) / 60));
-  const hit = new Set((lines || []).filter((l) => l.t >= from && l.t < to).map((l) => Math.floor((l.t - from) / 60)));
+  const hit = new Set((lines || []).filter((l) => l.t >= from && l.t < to && !isNoise(l.text)).map((l) => Math.floor((l.t - from) / 60)));
   return hit.size / bins;
 }
 
+/** Дыры в речи: отрезки [a, b] длиннее GAP секунд внутри [from, to], где нет ни одной строки речи. */
+export function gaps(lines, from, to, min = GAP) {
+  const ts = (lines || []).filter((l) => l.t >= from && l.t <= to && !isNoise(l.text)).map((l) => l.t).sort((a, b) => a - b);
+  const pts = [from - 3, ...ts, to]; // −3: строка у начала окна покрывает и пару секунд до себя
+  const out = [];
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1] + 3, b = pts[i]; // строка субтитров звучит ~3 с после своего времени
+    if (b - a >= min) out.push([Math.max(from, a), b]);
+  }
+  return out;
+}
+
+/** Убирает зацикливание Whisper: «я б що згорел, ну я б що згорел, ну я б що згорел…» → один раз. */
+export function dedupe(text) {
+  let s = String(text);
+  for (let k = 0; k < 3; k++) s = s.replace(/(.{3,60}?)(?:[\s,.;…-]*\1){2,}/gu, '$1');
+  return s.trim();
+}
+
+/** Субтитры YouTube + строки Whisper в дырах (по времени). */
+export function merge(subs, extra) {
+  return [...(subs || []), ...extra].sort((a, b) => a.t - b.t);
+}
+
+let lastAudio = 0;
 async function audioFile(id) {
   const dir = join(CACHE, id);
   mkdirSync(dir, { recursive: true });
   const have = () => readdirSync(dir).find((f) => /^audio\.(m4a|webm|opus|mp3)$/.test(f));
   if (have()) return join(dir, have());
   for (let k = 0; k < 3; k++) {
+    const wait = lastAudio + AUDIO_PAUSE - Date.now();
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    lastAudio = Date.now();
     try {
       await run('yt-dlp', ['--no-update', '--sleep-requests', '3', '-f', 'bestaudio[ext=m4a]/bestaudio', '-o', join(dir, 'audio.%(ext)s'), `https://youtu.be/${id}`], { maxBuffer: 16 << 20 });
     } catch (e) {
@@ -44,29 +81,25 @@ async function audioFile(id) {
   throw new Error('не удалось скачать звук');
 }
 
-/** Расшифровка отрезка [from, to] видео → [{t, text}] с абсолютным временем видео. */
-export function transcribe(id, from, to) {
-  from = Math.floor(from); to = Math.ceil(to);
-  const dir = join(CACHE, id);
-  const file = join(dir, `whisper-${from}-${to}.json`);
+// По одной тяжёлой операции за раз: скачивание звука и расшифровка не идут параллельно.
+let queue = Promise.resolve();
+const serial = (fn) => { const p = queue.then(fn); queue = p.catch(() => {}); return p; };
+
+/** Расшифровка кусков [[a, b], …] видео → [{t, text}] с абсолютным временем видео. */
+export function transcribe(id, clips) {
+  clips = clips.map(([a, b]) => [Math.floor(a), Math.ceil(b)]).filter(([a, b]) => b - a >= 2);
+  if (!clips.length) return Promise.resolve([]);
+  const spec = clips.map(([a, b]) => `${a}-${b}`).join(',');
+  const key = createHash('sha1').update(`${MODEL}|auto|v2|${spec}`).digest('hex').slice(0, 12);
+  const file = join(CACHE, id, `whisper-${key}.json`);
   const cached = readJSON(file, null);
   if (cached) return Promise.resolve(cached);
   return serial(async () => {
     const audio = await audioFile(id);
-    const wav = join(dir, `seg-${from}.wav`);
-    await run('ffmpeg', ['-loglevel', 'error', '-y', '-ss', String(from), '-to', String(to), '-i', audio, '-ac', '1', '-ar', '16000', wav]);
-    const name = `w-${from}`;
-    try {
-      await run('mlx_whisper', [wav, '--model', MODEL, '--language', 'uk', '--output-format', 'json', '--output-dir', dir, '--output-name', name,
-        '--condition-on-previous-text', 'False', '--initial-prompt', PROMPT, '--verbose', 'False'], { maxBuffer: 64 << 20, timeout: 3 * 3600e3 });
-      const j = JSON.parse(readFileSync(join(dir, name + '.json'), 'utf8'));
-      const lines = (j.segments || []).map((s) => ({ t: Math.round(from + s.start), text: String(s.text || '').trim() })).filter((l) => l.text);
-      writeJSON(file, lines);
-      return lines;
-    } finally {
-      rmSync(wav, { force: true });
-      rmSync(join(dir, name + '.json'), { force: true });
-    }
+    const { stdout } = await run(PY, [join(HERE, 'whisper_clips.py'), audio, MODEL, PROMPT, spec], { maxBuffer: 64 << 20, timeout: 3 * 3600e3 });
+    const lines = JSON.parse(stdout).map((l) => ({ t: l.t, text: dedupe(l.text) })).filter((l) => l.text);
+    writeJSON(file, lines);
+    return lines;
   });
 }
 

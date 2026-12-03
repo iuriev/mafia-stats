@@ -5,11 +5,11 @@
 // Упёрлись в лимит (или 3 ошибки модели подряд) — останавливаемся с кодом 3, готовое уже сохранено.
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { ROOT, readJSON, writeJSON, sliceSubs, validateSpeeches, bestSegments, speechesFor } from './lib.mjs';
-import { getSubs } from './subs.mjs';
-import { coverage, transcribe } from './whisper.mjs';
+import { coverage, dropAudio } from './whisper.mjs';
+import { gameTranscript, gameWindow, holeSeconds, MIN_HOLES } from './transcript.mjs';
 import { queueGame } from './queue.mjs';
 import { loadGames } from './map.mjs';
 
@@ -66,16 +66,16 @@ export function parseAnswer(text) {
 
 export const LIMIT_RE = /usage limit|limit reached|rate.?limit|429|quota|credit balance|out of (?:extra )?usage/i;
 
+/** Игра размечена до Whisper в дырах (нет пометки w: 2), а в её субтитрах дыры — переразметить. */
+function needsWhisper(seg) {
+  const subs = readJSON(join(ROOT, '.cache/videos', seg.v, 'subs.json'), null);
+  const [from, to] = gameWindow(seg);
+  return coverage(subs, from, to) < 0.85 || holeSeconds(subs, from, to) >= MIN_HOLES;
+}
+
 export async function gameSpeeches(seg, game) {
-  let subs = null;
-  try { subs = await getSubs(seg.v); } catch { /* нет субтитров — расшифруем звук */ }
-  const from = Math.max(seg.prevEnd, seg.a - 30), to = Math.min(seg.nextStart, seg.b + 90);
-  // Субтитры YouTube не покрывают игру (их нет, обрываются, начинаются поздно) — своя расшифровка через Whisper.
-  if (coverage(subs, from, to) < 0.85) {
-    console.log(`  ${seg.v} ${Math.round(from / 60)}–${Math.round(to / 60)} мин: субтитров мало, расшифровываю звук (Whisper)`);
-    subs = await transcribe(seg.v, from, to);
-  }
-  const transcript = sliceSubs(subs, from, to);
+  const transcript = await gameTranscript(seg, console.log);
+  const [from, to] = gameWindow(seg);
   if (transcript.length < 500) throw new Error('пустая расшифровка');
   const prompt = buildPrompt(game.nicks, transcript);
   const ask = USE_API ? askApi : askCli;
@@ -105,7 +105,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (opt('--video') && seg.v !== opt('--video')) continue;
     if (opt('--game') && gid !== opt('--game')) continue;
     if (!games.has(gid)) continue; // игра fiim без --all
-    if (speechesFor(db[gid], seg) && !force) continue;
+    if (speechesFor(db[gid], seg) && !force && (db[gid].w === 2 || !needsWhisper(seg))) continue;
     if (todo.length < limit) todo.push([gid, seg]);
   }
   console.log(`К разметке: ${todo.length} игр`);
@@ -118,7 +118,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         const sp = await gameSpeeches(seg, games.get(gid));
         // Перечитываем файл перед записью: другой запуск мог дописать свои игры.
         const cur = readJSON(OUT, {});
-        cur[gid] = db[gid] = { v: seg.v, a: seg.a, s: sp };
+        cur[gid] = db[gid] = { v: seg.v, a: seg.a, w: 2, s: sp };
         writeJSON(OUT, cur);
         await queueGame(gid, seg).catch((e) => console.log(`  ${gid}: не положил в очередь разбора: ${e.message}`)); // разбор сделает GitHub
         row = 0;
@@ -134,5 +134,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   };
   await Promise.all(Array.from({ length: Number(opt('--jobs')) || 3 }, worker));
   console.log(`Готово: ${k}, ошибок: ${fails}, всего игр с речами: ${Object.keys(db).length}`);
+  // Звук (~200 МБ на видео) больше не нужен, когда все игры видео размечены по новой расшифровке.
+  const left = new Set();
+  for (const [gid, seg] of bestSegments(videos)) if (games.has(gid) && !(db[gid] && (db[gid].w === 2 || !needsWhisper(seg)))) left.add(seg.v);
+  for (const v of Object.keys(videos)) if (!left.has(v)) dropAudio(v);
   if (stop) { console.log(`ПАУЗА: ${stop}`); process.exit(3); }
 }
