@@ -113,7 +113,7 @@ function forecast(){
   const gOpts=[1,2,3,4,5,6,7,8,9,10,12].map(v=>`<option value="${v}"${v===S.fgn?' selected':''}>${v}</option>`).join('');
   const inp=`<div class="pan full"><h2>Кто сегодня играет</h2>
    <div class="fc-in"><div><textarea id="fq" spellcheck="false" placeholder="Вставь список игроков — по одному в строке или через запятую.&#10;Номера, точки и лишние пробелы уберу сам.&#10;&#10;1. KHARKIV&#10;2. Sarmat&#10;3. Білка…">${esc(S.fq||'')}</textarea>
-   <div class="fc-ctl"><button class="btn" id="fgo" type="button">Составить прогноз</button><label for="fgn">Игр за вечер <select id="fgn">${gOpts}</select></label><button class="btn ghost sm" id="fclr" type="button">Очистить</button></div></div>
+   <div class="fc-ctl"><button class="btn" id="fgo" type="button">Составить прогноз</button><label for="fgn">Игр за вечер <select id="fgn">${gOpts}</select></label><button class="btn ghost sm" id="fclr" type="button">Очистить</button></div><p class="mut" style="font-size:13px;margin:8px 0 0">Список запоминается в этом браузере — при следующем заходе он будет на месте. Чтобы ввести новый состав, нажми «Очистить».</p></div>
    <div><h3 style="margin:0 0 10px">Кого я узнал ${lines.length?`<span class="mut" style="font-weight:600">· ${keys.length} из ${lines.length}</span>`:''}</h3>${lines.length?`<div class="fcm">${rows.map(r=>{
       const cn=r.k!=null?(roster().list.find(([k])=>k===r.k)||[0,0])[1]:0;
       const lab=r.dup?'<span class="fst no">повтор</span>':r.st==='ok'?'<span class="fst ok">узнал</span>':r.st==='mb'?'<span class="fst mb">проверь</span>':r.st==='new'?'<span class="fst mb">новичок</span>':'<span class="fst no">не нашёл</span>';
