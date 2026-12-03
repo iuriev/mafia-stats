@@ -6,10 +6,12 @@
   "description": "Статистика клубной спортивной мафии: imafia.org + fiim.world",
   "scripts": {
     "build": "node scripts/build-site.mjs",
-    "data:update": "node scripts/update-imafia.mjs",
-    "data:check": "node scripts/update-imafia.mjs --dry",
+    "check": "npm run build && node scripts/check-site.mjs && node scripts/check-i18n.mjs",
+    "smoke": "node scripts/smoke.mjs",
     "dev": "npm run build && wrangler dev --port 8788",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy",
+    "data:update": "node scripts/update-imafia.mjs",
+    "data:check": "node scripts/update-imafia.mjs --dry"
   },
   "engines": {
     "node": ">=20"

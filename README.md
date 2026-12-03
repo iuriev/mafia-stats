@@ -60,8 +60,16 @@ npm run dev                      # http://localhost:8788
 npm run deploy                   # собрать и задеплоить вручную (нужен npx wrangler login)
 ```
 
+- `npm run check` — сборка, синтаксис страницы (для посетителя и для владельца) и проверка украинского перевода.
+- `npm run smoke` — проверить запущенный сайт: вход, закрытость приватной части, данные (`node scripts/smoke.mjs <адрес>` — любой адрес, например прод).
 - `npm run data:check` — проверить, что нового на imafia, ничего не записывая.
 - `npm run data:update` — скачать новые игры в `data/imafia.json`.
+
+## Работа с Claude Code и Cursor
+
+- `CLAUDE.md` — правила проекта для Claude Code; `AGENTS.md` — то же для Cursor.
+- `.claude/settings.json` — разрешённые команды проверки; запрещены ручной деплой и чтение `.dev.vars`.
+- Команды: `/check` — полная проверка перед сдачей, `/update-data` — скачать новые игры, `/add-text` — новый текст на двух языках.
 
 ## Дальше (этап 2)
 

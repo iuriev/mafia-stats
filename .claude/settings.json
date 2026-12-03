@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run check)",
+      "Bash(npm run build)",
+      "Bash(npm run dev)",
+      "Bash(npm run smoke)",
+      "Bash(npm run data:check)",
+      "Bash(node scripts/check-i18n.mjs)",
+      "Bash(node scripts/check-site.mjs)",
+      "Bash(node scripts/smoke.mjs *)",
+      "Bash(node scripts/update-imafia.mjs --dry)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)"
+    ],
+    "deny": [
+      "Read(./.dev.vars)",
+      "Bash(npx wrangler deploy*)",
+      "Bash(wrangler deploy*)",
+      "Bash(npm run deploy)",
+      "Bash(npx wrangler secret*)",
+      "Bash(wrangler secret*)"
+    ]
+  }
+}

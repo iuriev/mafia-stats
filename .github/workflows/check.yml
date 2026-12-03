@@ -17,6 +17,8 @@ jobs:
           cache: npm
       - run: npm ci --omit=dev
       - run: node scripts/build-site.mjs
+      - name: Синтаксис страницы и украинский перевод
+        run: node scripts/check-site.mjs && node scripts/check-i18n.mjs
       - name: Синтаксис функций и приложения
         run: |
           for f in worker/index.js functions/_middleware.js functions/_lib/*.js functions/api/*.js scripts/*.mjs; do node --check "$f"; done
