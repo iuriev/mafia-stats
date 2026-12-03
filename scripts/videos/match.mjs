@@ -42,8 +42,26 @@ export function seatScore(nicks, gameNicks) {
  */
 export function labelSample(sample, candidates) {
   if (sample.no != null) {
-    const g = candidates.find((c) => c.no != null && Number(c.no) === sample.no);
-    if (g) return g.id;
+    // Турнир: номер imafia «2.1» = игра 2 за столом 1, на плашке «Стіл 1 | Гра 2».
+    const table = Number(/Ст[іiІI1l]л\s*(\d+)/.exec(sample.top || '')?.[1]) || null;
+    const same = (c) => {
+      if (c.no == null) return false;
+      const [game, tbl] = String(c.no).split('.').map(Number);
+      if (tbl == null || Number.isNaN(tbl)) return game === sample.no;
+      return game === sample.no && (table == null || tbl === table);
+    };
+    const hits = candidates.filter(same);
+    if (hits.length === 1) {
+      // Турнир: номера однозначные, и OCR путает цифры (3 ↔ 5, 3 ↔ 8) — если по рассадке кадр явно
+      // из другой игры, номеру не верим. В клубе номера трёхзначные: ошибка OCR редко даёт номер соседней игры,
+      // а на стыке игр номер на плашке меняется раньше рассадки — там номер важнее.
+      const vs = [sample.nicks, ...(sample.alt || [])].filter(Boolean);
+      const score = (c) => (vs.length ? Math.max(...vs.map((v) => seatScore(v, c.nicks))) : 0);
+      const own = score(hits[0]);
+      const other = candidates.filter((c) => c !== hits[0]).map((c) => [c.id, score(c)]).sort((a, b) => b[1] - a[1])[0];
+      if (String(hits[0].no).includes('.') && other && other[1] >= 2 && other[1] - own >= 2) return other[0];
+      return hits[0].id;
+    }
   }
   const variants = [sample.nicks, ...(sample.alt || [])].filter(Boolean);
   if (!variants.length) return null;

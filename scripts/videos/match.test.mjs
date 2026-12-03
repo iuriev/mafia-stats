@@ -50,3 +50,18 @@ test('fillGaps: обрезанная плашка — начало игры сд
   const out = fillGaps([['club-2', 660, 1950], ['club-3', 2810, 2960]], samples, C, 3000);
   assert.deepEqual(out.map((o) => o[1]), [60, 2310]); // 2810 − 600 = 2210 → ближайший кадр 2310
 });
+
+test('labelSample: турнир — «Стіл 1 | Гра 2» это игра 2.1', () => {
+  const C = [{ id: 'tour-1.1', no: '1.1', nicks: [] }, { id: 'tour-2.1', no: '2.1', nicks: [] }, { id: 'tour-2.2', no: '2.2', nicks: [] }];
+  assert.equal(labelSample({ t: 0, no: 2, top: 'Стіл 1 | Гра 2 Mafia', nicks: [] }, C), 'tour-2.1');
+  assert.equal(labelSample({ t: 0, no: 1, top: '1 СтІл | pa 1 Mafia', nicks: [] }, C), 'tour-1.1');
+  assert.equal(labelSample({ t: 0, no: 2, top: 'Гра 2', nicks: [] }, C), null); // стол не прочитан, а игр 2.x две
+});
+
+test('labelSample: турнир — OCR прочитал «Гра 5», а рассадка игры 3', () => {
+  const S3 = ['Наомі', 'Чесний РІЄЛТОР', 'KHARKIV', 'Тато (Вінниця)', 'Медіаторка', 'FreeSky', 'Вілсон', 'KOBRA', 'Кузя2', 'Шило'];
+  const S5 = ['KHARKIV', 'Шило', 'Кузя2', 'KOBRA', 'FreeSky', 'Наомі', 'Медіаторка', 'Вілсон', 'Тато (Вінниця)', 'Чесний РІЄЛТОР'];
+  const C = [{ id: 't-3.1', no: '3.1', nicks: S3 }, { id: 't-5.1', no: '5.1', nicks: S5 }];
+  assert.equal(labelSample({ t: 0, no: 5, top: 'Стіл 1 | Гра 5', nicks: [null, 'Чесний РІЄ', 'KHARKIV', 'Тато (Вінни', null, null, 'Вілсо', null, null, null] }, C), 't-3.1');
+  assert.equal(labelSample({ t: 0, no: 5, top: 'Стіл 1 | Гра 5', nicks: [] }, C), 't-5.1');
+});

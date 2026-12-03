@@ -830,7 +830,7 @@ if(typeof forecast==='function')Object.assign(V,{forecast,ask,nicks});
 if(typeof videos==='function')Object.assign(V,{videos,analysis});
 function render(){
   if(!D)return;
-  const hm=location.hash.slice(1).match(/^([a-z-]*?)(?:\.([\w-]+?))?(?:-([pf]\d+))?$/)||[];HARG=hm[2]||'';
+  const hm=location.hash.slice(1).match(/^([a-z-]*?)(?:\.([\w.-]+?))?(?:-([pf]\d+))?$/)||[];HARG=hm[2]||'';
   if(hm[3]){const k=fromCode(hm[3]);if(k!=null&&k!==S.me){S.me=k;S.pl=null;S.cp=null;S.gpl='';(typeof CH!=='undefined'&&(CH.log=[]))}}
   resolveMe();
   let tab=V[hm[1]]?hm[1]:'overview';if(tab==='settings'&&!MOB.matches)tab='overview';
@@ -936,7 +936,7 @@ function drawWho(){const q=wq.value.trim().toLowerCase();const R=roster().list;c
   document.getElementById('whoFoot').textContent=q?`Найдено: ${H.length}`:`${R.length} игроков · по числу игр`;}
 function openWho(){wp.hidden=false;wb.setAttribute('aria-expanded','true');wq.value='';wAct=0;drawWho();setTimeout(()=>wq.focus(),0)}
 function closeWho(){wp.hidden=true;wb.setAttribute('aria-expanded','false')}
-function pickWho(i){const it=wItems[i];if(!it)return;const k=it[0];closeWho();if(k!==ME){S.me=k;S.vsel=null;S.vcmp='';S.pl=null;S.cp=null;S.gpl='';S.glim=40;if(typeof CH!=='undefined')CH.log=[];let tb=(location.hash.slice(1).match(/^([a-z-]*?)(?:\.[\w-]+?)?(?:-[pf]\d+)?$/)||[])[1]||'overview';if(tb==='analysis')tb='videos';KEEPNAV=document.body.classList.contains('navopen');location.hash=tb+'-'+code(k)}wb.focus()}
+function pickWho(i){const it=wItems[i];if(!it)return;const k=it[0];closeWho();if(k!==ME){S.me=k;S.vsel=null;S.vcmp='';S.pl=null;S.cp=null;S.gpl='';S.glim=40;if(typeof CH!=='undefined')CH.log=[];let tb=(location.hash.slice(1).match(/^([a-z-]*?)(?:\.[\w.-]+?)?(?:-[pf]\d+)?$/)||[])[1]||'overview';if(tb==='analysis')tb='videos';KEEPNAV=document.body.classList.contains('navopen');location.hash=tb+'-'+code(k)}wb.focus()}
 wb.addEventListener('click',()=>wp.hidden?openWho():closeWho());
 wq.addEventListener('input',()=>{wAct=0;drawWho()});
 wq.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();wAct=Math.min(wItems.length-1,wAct+1);drawWho();wl.querySelector('.act')?.scrollIntoView({block:'nearest'})}else if(e.key==='ArrowUp'){e.preventDefault();wAct=Math.max(0,wAct-1);drawWho();wl.querySelector('.act')?.scrollIntoView({block:'nearest'})}else if(e.key==='Enter'){e.preventDefault();pickWho(wAct)}else if(e.key==='Escape'){closeWho();wb.focus()}});
