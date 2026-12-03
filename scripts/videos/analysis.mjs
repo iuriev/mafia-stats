@@ -95,20 +95,21 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const [gid, seg] of bestSegments(videos)) {
     if (opt('--game') && gid !== opt('--game')) continue;
     const s = speechesFor(sp[gid], seg);
+    const w = sp[gid]?.w || 0; // версия расшифровки речей: переразметили с Whisper — разбираем заново
     if (!s || !roles.has(gid)) continue;
-    if (!args.includes('--force') && db[gid]?.v === seg.v && db[gid]?.a === seg.a) { dropQueued(gid); continue; }
+    if (!args.includes('--force') && db[gid]?.v === seg.v && db[gid]?.a === seg.a && (db[gid].w || 0) === w) { dropQueued(gid); continue; }
     if (api && !queued(gid, seg)) continue; // на GitHub субтитров нет — только очередь
-    if (todo.length < limit) todo.push([gid, seg, s]);
+    if (todo.length < limit) todo.push([gid, seg, s, w]);
   }
   console.log(toQueue ? `В очередь: ${todo.length} игр` : `К разбору: ${todo.length} игр (модель ${api ? 'API' : model})`);
   let k = 0, fails = 0, stop = '';
   const worker = async () => {
     for (let job; !stop && (job = todo.shift()); ) {
-      const [gid, seg, s] = job;
+      const [gid, seg, s, w] = job;
       const t0 = Date.now();
       try {
         if (toQueue) { await queueGame(gid, seg); console.log(`[${++k}] ${gid} → в очередь`); continue; }
-        db[gid] = { v: seg.v, a: seg.a, ...(await analyseGame(gid, seg, roles.get(gid), s, { model, api })) };
+        db[gid] = { v: seg.v, a: seg.a, ...(w ? { w } : {}), ...(await analyseGame(gid, seg, roles.get(gid), s, { model, api })) };
         writeJSON(OUT, db);
         dropQueued(gid);
         console.log(`[${++k}] ${gid} → ${db[gid].tl.length} событий, ${db[gid].pl.length} игроков [${Math.round((Date.now() - t0) / 1000)} с]`);

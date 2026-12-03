@@ -10,7 +10,7 @@ const LANGS = ['uk-orig', 'ru-orig', 'uk', 'ru'];
 
 // Бережно к YouTube: субтитры качаем один раз на видео, строго по одному видео за раз
 // и не чаще раза в GAP мс; yt-dlp ещё и сам делает паузы между запросами.
-const GAP = 180000; // 3 мин + случайная добавка до 2 мин — чтобы не попасть под бан YouTube
+const GAP = 20000; // 20–25 с между видео (случайная добавка до 5 с); при 429 — длинные паузы ниже
 const inflight = new Map();
 let queue = Promise.resolve(), lastAt = 0;
 export function getSubs(id, opts) {
@@ -18,7 +18,7 @@ export function getSubs(id, opts) {
   if (cached) return Promise.resolve(cached);
   if (!inflight.has(id)) {
     const job = queue.then(async () => {
-      const wait = lastAt + GAP + Math.random() * 120000 - Date.now();
+      const wait = lastAt + GAP + Math.random() * 5000 - Date.now();
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       try { return await fetchSubs(id, opts); } finally { lastAt = Date.now(); }
     });
