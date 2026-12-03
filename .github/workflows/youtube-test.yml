@@ -1,0 +1,32 @@
+name: Проверка доступа к YouTube
+
+# Разовая проверка: пускает ли YouTube серверы GitHub за списком трансляций, субтитрами и кадрами.
+# Нужна, чтобы решить, можно ли разбирать новые видео ежедневно здесь, без ноутбука.
+on:
+  workflow_dispatch:
+    inputs:
+      video:
+        description: 'ID видео'
+        default: 'CAJojeAIt5g'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Установить yt-dlp и ffmpeg
+        run: |
+          pip install -U yt-dlp
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          yt-dlp --version
+      - name: Список трансляций канала
+        run: yt-dlp --flat-playlist --playlist-end 5 --print '%(id)s %(title)s' 'https://www.youtube.com/@CappuccinoMafiaClub/streams'
+      - name: Субтитры
+        run: |
+          yt-dlp --skip-download --write-auto-subs --sub-langs 'uk-orig,uk' --sub-format vtt -o 'subs.%(ext)s' "https://youtu.be/${{ inputs.video }}"
+          ls -la subs.* && head -c 600 subs.*.vtt
+      - name: Кадр из потока
+        run: |
+          URL=$(yt-dlp -f 'bv*[height<=720]' -g "https://youtu.be/${{ inputs.video }}")
+          ffmpeg -loglevel error -y -ss 1500 -i "$URL" -frames:v 1 frame.png
+          ls -la frame.png

@@ -1,0 +1,110 @@
+// Видео канала → игры сайта с таймкодами начала и конца. Пишет data/videos.json.
+// Запуск: node scripts/videos/map.mjs [--video ID] [--limit N] [--jobs 3] [--force]
+// Готовые видео пропускаются; запись с "manual": true не трогается никогда (ручные исправления).
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { join } from 'node:path';
+import { CACHE, ROOT, readJSON, writeJSON } from './lib.mjs';
+import { matchSegments, labelSample } from './match.mjs';
+import { sampleFrames } from './frames.mjs';
+
+const run = promisify(execFile);
+const OUT = join(ROOT, 'data', 'videos.json');
+const STEP = 150;      // шаг грубой выборки кадров, с
+const PRECISION = 20;  // точность границы игры, с
+
+/** Все игры сайта: {id, no, date, nicks[10]}. */
+export function loadGames() {
+  const f = readJSON(join(ROOT, 'data', 'fiim.json'));
+  const im = readJSON(join(ROOT, 'data', 'imafia.json'));
+  const nick = (v) => (v < 0 ? f.nicks[-v - 1] : im.players[v]) ?? '';
+  const games = [];
+  for (const g of f.games) games.push({ id: g.id, no: null, date: g.date, nicks: g.seats.map((s) => nick(s[0])) });
+  for (const g of im.games) games.push({ id: g.id, no: g.kind === 'c' ? g.no : null, date: g.date, nicks: g.seats.map((s) => nick(s[0])) });
+  return games;
+}
+
+const shift = (date, d) => new Date(Date.parse(date + 'T12:00:00Z') + d * 864e5).toISOString().slice(0, 10);
+
+async function embeddable(id) {
+  try {
+    const { stdout } = await run('yt-dlp', ['--no-update', '--skip-download', '--print', '%(playable_in_embed)s', `https://youtu.be/${id}`]);
+    return stdout.trim() !== 'False';
+  } catch { return true; }
+}
+
+/** Граница игры gid между кадрами a и b бинарным поиском; inA — кадр a внутри игры (ищем конец), иначе ищем начало. */
+async function edge(id, a, b, gid, cands, inA) {
+  while (b - a > PRECISION) {
+    const mid = Math.round((a + b) / 2);
+    const [x] = await sampleFrames(id, [mid]);
+    if ((labelSample(x, cands) === gid) === inA) a = mid; else b = mid;
+  }
+  return inA ? a : b;
+}
+
+export async function mapVideo(v, games) {
+  const cands = games.filter((g) => g.date >= shift(v.date, -1) && g.date <= shift(v.date, 1));
+  if (!cands.length) return { title: v.title, date: v.date, dur: v.dur, embed: true, games: [], note: 'нет игр на эту дату' };
+  const times = [];
+  for (let t = 60; t < v.dur - 20; t += STEP) times.push(t);
+  // Сначала редкие кадры: если ни один не похож на игру сайта (турнир, другой клуб) — дальше не смотрим.
+  const probe = times.filter((_, i) => i % 4 === 0);
+  if (!(await sampleFrames(v.id, probe)).some((s) => labelSample(s, cands))) {
+    return { title: v.title, date: v.date, dur: v.dur, embed: true, games: [], note: 'на кадрах нет игр сайта' };
+  }
+  const samples = await sampleFrames(v.id, times);
+  const segs = matchSegments(samples, cands);
+  // Уточнить начало и конец каждой игры.
+  const out = [];
+  for (const [gid, s, e] of segs) {
+    const i = times.indexOf(s), j = times.indexOf(e);
+    const prev = i > 0 ? times[i - 1] : Math.max(0, s - STEP);
+    const next = j < times.length - 1 ? times[j + 1] : Math.min(v.dur, e + STEP);
+    const start = await edge(v.id, prev, s, gid, cands, false);
+    const end = await edge(v.id, e, next, gid, cands, true);
+    out.push([gid, start, end]);
+  }
+  return { title: v.title, date: v.date, dur: v.dur, embed: await embeddable(v.id), games: out };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const args = process.argv.slice(2);
+  const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
+  const force = args.includes('--force');
+  const limit = Number(opt('--limit')) || Infinity;
+  const only = opt('--video');
+  const channel = readJSON(join(CACHE, 'channel.json'));
+  if (!channel) { console.error('Нет списка видео: сначала node scripts/videos/list.mjs'); process.exit(1); }
+  const db = readJSON(OUT, { updated: null, videos: {} });
+  const games = loadGames();
+  const todo = [];
+  for (const v of channel) {
+    if (only && v.id !== only) continue;
+    const old = db.videos[v.id];
+    if (old?.manual || (old && !force)) continue;
+    if (!v.date || v.dur < 600) { db.videos[v.id] = { title: v.title, date: v.date, dur: v.dur, embed: true, games: [], note: v.date ? 'короткое видео' : 'нет даты в названии' }; continue; }
+    if (todo.length < limit) todo.push(v);
+  }
+  console.log(`К обработке: ${todo.length} видео`);
+  let k = 0;
+  const worker = async () => {
+    for (let v; (v = todo.shift()); ) {
+      const t0 = Date.now();
+      try {
+        db.videos[v.id] = await mapVideo(v, games);
+      } catch (e) {
+        console.log(`  ${v.id} ошибка: ${e.message.split('\n')[0]}`);
+        continue;
+      }
+      const r = db.videos[v.id];
+      console.log(`[${++k}] ${v.id} ${v.date} «${v.title}» → ${r.games.length} игр${r.note ? ' (' + r.note + ')' : ''}${r.embed ? '' : ', без встраивания'} [${Math.round((Date.now() - t0) / 1000)} с]`);
+      db.updated = new Date().toISOString();
+      writeJSON(OUT, db, true);
+    }
+  };
+  await Promise.all(Array.from({ length: Number(opt('--jobs')) || 3 }, worker));
+  writeJSON(OUT, db, true);
+  const all = Object.values(db.videos);
+  console.log(`Итого видео: ${all.length}, с играми: ${all.filter((x) => x.games.length).length}, игр: ${all.reduce((a, x) => a + x.games.length, 0)}`);
+}
