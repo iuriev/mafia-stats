@@ -63,7 +63,7 @@ function ocrFiles(files) {
 }
 
 /** Кадры в моменты times (секунды) → [{t, no, nicks, alt}]; результат кэшируется в .cache/videos/<id>/ocr.json. */
-export async function sampleFrames(id, times, { parallel = 6 } = {}) {
+export async function sampleFrames(id, times, { parallel = 2 } = {}) {
   ensureOcr();
   const dir = join(CACHE, id);
   const cacheFile = join(dir, 'ocr.json');

@@ -29,3 +29,24 @@ test('matchSegments: отрезки по номерам, одиночный шу
   s.push({ t: 1050, no: 188 });
   assert.deepEqual(matchSegments(s, C), [['club-187', 150, 750], ['club-188', 900, 1050]]);
 });
+
+import { fillGaps } from './map.mjs';
+
+test('fillGaps: игра без плашек перед найденной и сдвиг начала назад', () => {
+  const C = [{ id: 'club-89', no: '89', nicks: [] }, { id: 'club-90', no: '90', nicks: [] }, { id: 'club-91', no: '91', nicks: [] }];
+  const samples = [];
+  for (let t = 60; t < 9000; t += 150) samples.push({ t, no: t >= 4110 && t < 7200 ? 90 : t >= 7260 ? 91 : null });
+  const out = fillGaps([['club-90', 4110, 7150], ['club-91', 7260, 8900]], samples, C, 9000);
+  assert.deepEqual(out.map((o) => o[0]), ['club-89', 'club-90', 'club-91']);
+  assert.equal(out[0][1], 60);
+  assert.equal(out[0][2], 4110);
+  assert.equal(out[1][1], 4110); // перед 90 угаданная 89 — не сдвигаем
+});
+
+test('fillGaps: обрезанная плашка — начало игры сдвигается назад не больше чем на 10 мин', () => {
+  const C = [{ id: 'club-2', no: '2', nicks: [] }, { id: 'club-3', no: '3', nicks: [] }];
+  const samples = [];
+  for (let t = 60; t < 3000; t += 150) samples.push({ t, no: t >= 660 && t < 2000 ? 2 : t >= 2800 ? 3 : null });
+  const out = fillGaps([['club-2', 660, 1950], ['club-3', 2810, 2960]], samples, C, 3000);
+  assert.deepEqual(out.map((o) => o[1]), [60, 2310]); // 2810 − 600 = 2210 → ближайший кадр 2310
+});

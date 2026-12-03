@@ -1,5 +1,5 @@
 // Видео канала → игры сайта с таймкодами начала и конца. Пишет data/videos.json.
-// Запуск: node scripts/videos/map.mjs [--video ID] [--limit N] [--jobs 3] [--force] [--all — вместе с архивом fiim]
+// Запуск: node scripts/videos/map.mjs [--video ID] [--limit N] [--jobs 1] [--force] [--all — вместе с архивом fiim]
 // Готовые видео пропускаются; запись с "manual": true не трогается никогда (ручные исправления).
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -43,7 +43,34 @@ async function edge(id, a, b, gid, cands, inA) {
   return inA ? a : b;
 }
 
-export async function mapVideo(v, games) {
+/**
+ * Дыры, где плашка не читалась (её не было или OCR не справился):
+ *  • начало игры сдвигаем назад до 10 мин, если кадр перед ней — не чужая игра;
+ *  • если до первой игры ≥25 мин нераспознанных кадров, а игра с номером на 1 меньше есть на эту дату
+ *    и не найдена в видео, — считаем, что это она (16.10.2026: игра 89 шла без плашек).
+ *    Только если в этот день одна трансляция: при двух столах номера игр чередуются.
+ */
+export function fillGaps(out, samples, cands, dur, { guess = true } = {}) {
+  const lab = (t) => { const s = samples.find((x) => x.t === t); return s ? labelSample(s, cands) : null; };
+  out.sort((a, b) => a[1] - b[1]);
+  const first = out[0];
+  if (first && guess) {
+    const no = Number(cands.find((c) => c.id === first[0])?.no);
+    const prev = cands.find((c) => c.no != null && Number(c.no) === no - 1);
+    const gap = samples.filter((x) => x.t < first[1]);
+    if (prev && !out.some((o) => o[0] === prev.id) && first[1] >= 1500 && gap.every((x) => !lab(x.t))) {
+      out.unshift([prev.id, Math.min(60, first[1]), first[1]]);
+    }
+  }
+  out.forEach((seg, i) => {
+    const lo = i ? out[i - 1][2] : 0;
+    const before = samples.filter((x) => x.t < seg[1] && x.t >= Math.max(lo, seg[1] - 600));
+    if (before.length && before.every((x) => !lab(x.t))) seg[1] = Math.min(...before.map((x) => x.t));
+  });
+  return out;
+}
+
+export async function mapVideo(v, games, { single = true } = {}) {
   const cands = games.filter((g) => g.date >= shift(v.date, -1) && g.date <= shift(v.date, 1));
   if (!cands.length) return { title: v.title, date: v.date, dur: v.dur, embed: true, games: [], note: 'нет игр на эту дату' };
   const times = [];
@@ -65,6 +92,7 @@ export async function mapVideo(v, games) {
     const end = await edge(v.id, e, next, gid, cands, true);
     out.push([gid, start, end]);
   }
+  fillGaps(out, samples, cands, v.dur, { guess: single });
   return { title: v.title, date: v.date, dur: v.dur, embed: await embeddable(v.id), games: out };
 }
 
@@ -94,7 +122,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     for (let v; (v = todo.shift()); ) {
       const t0 = Date.now();
       try {
-        db.videos[v.id] = await mapVideo(v, games);
+        const single = channel.filter((x) => x.date === v.date && x.dur >= 600).length === 1;
+        db.videos[v.id] = await mapVideo(v, games, { single });
       } catch (e) {
         console.log(`  ${v.id} ошибка: ${e.message.split('\n')[0]}`);
         continue;
@@ -105,7 +134,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       writeJSON(OUT, db, true);
     }
   };
-  await Promise.all(Array.from({ length: Number(opt('--jobs')) || 3 }, worker));
+  await Promise.all(Array.from({ length: Number(opt('--jobs')) || 1 }, worker));
   writeJSON(OUT, db, true);
   const rows = Object.values(db.videos);
   console.log(`Итого видео: ${rows.length}, с играми: ${rows.filter((x) => x.games.length).length}, игр: ${rows.reduce((a, x) => a + x.games.length, 0)}`);
