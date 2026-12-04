@@ -1,6 +1,7 @@
 #!/bin/zsh
 # Разбор новых видео без участия Ивана: запускает /update-videos (сам коммитит и пушит речи и очередь разборов).
-# Запускается планировщиком macOS: ~/Library/LaunchAgents/com.iuriev.mafia-stats-videos.plist (01:30 и 10:00).
+# Запускается планировщиком macOS: ~/Library/LaunchAgents/com.iuriev.mafia-stats-videos.plist — в 01:30, 10:00
+# и при входе после включения (если Mac был выключен, запуск по расписанию пропадает; после сна — догоняется).
 # Логи: ~/Library/Logs/mafia-stats/. При ошибке — уведомление macOS.
 set -u
 cd "${0:A:h}/../.." || exit 1
@@ -25,7 +26,9 @@ trap 'rmdir "$LOCK"' EXIT
 
 {
   echo "== $(date '+%F %T') старт"
-  if ! git pull --rebase --autostash -q origin main; then
+  # Сразу после включения сеть бывает ещё не готова — ждём до 5 минут.
+  for i in {1..10}; do git pull --rebase --autostash -q origin main && break; sleep 30; done
+  if [ $i -eq 10 ] && ! git pull --rebase --autostash -q origin main; then
     echo "git pull не прошёл"
     notify "git pull не прошёл — смотри $LOG"
     exit 1
