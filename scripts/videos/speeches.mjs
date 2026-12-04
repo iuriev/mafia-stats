@@ -1,5 +1,5 @@
 // Речи игроков по играм с видео → data/speeches.json: { gameId: {v: videoId, a: начало игры, s: [[slot, start, end, kind, summary], …]} }.
-// Запуск: node scripts/videos/speeches.mjs [--video ID] [--game ID] [--limit N] [--jobs 3] [--force] [--api]
+// Запуск: node scripts/videos/speeches.mjs [--video ID] [--game ID[,ID…]] [--limit N] [--jobs 3] [--force] [--api]
 // Модель: по умолчанию локальный `claude -p` — лимиты подписки, API-ключ не используется никогда.
 // Claude API (ANTHROPIC_API_KEY) — только с явным флагом --api (для GitHub Actions).
 // Упёрлись в лимит (или 3 ошибки модели подряд) — останавливаемся с кодом 3, готовое уже сохранено.
@@ -111,7 +111,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const todo = [];
   for (const [gid, seg] of bestSegments(videos)) {
     if (opt('--video') && seg.v !== opt('--video')) continue;
-    if (opt('--game') && gid !== opt('--game')) continue;
+    if (opt('--game') && !opt('--game').split(',').includes(gid)) continue;
     if (!games.has(gid)) continue; // игра fiim без --all
     if (speechesFor(db[gid], seg) && !force && (db[gid].w >= VER)) continue;
     if (todo.length < limit) todo.push([gid, seg]);
