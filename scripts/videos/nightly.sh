@@ -8,6 +8,8 @@ cd "${0:A:h}/../.." || exit 1
 
 source "$HOME/.nvm/nvm.sh" >/dev/null 2>&1
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH"
+# Экономим подписку: и сам запуск, и разметка речей (claude -p внутри speeches.mjs) — на Sonnet.
+export SPEECH_CLI_MODEL=sonnet
 
 LOG_DIR="$HOME/Library/Logs/mafia-stats"
 mkdir -p "$LOG_DIR"
@@ -34,7 +36,7 @@ trap 'rmdir "$LOCK"' EXIT
     exit 1
   fi
   # caffeinate: не дать Mac уснуть посреди разбора.
-  caffeinate -i claude -p "/update-videos" --dangerously-skip-permissions
+  caffeinate -i claude -p "/update-videos" --model sonnet --dangerously-skip-permissions
   code=$?
   echo "== $(date '+%F %T') конец, код $code"
   if [ $code -ne 0 ]; then notify "Разбор видео упал (код $code) — смотри $LOG"; fi
