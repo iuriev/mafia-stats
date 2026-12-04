@@ -26,7 +26,7 @@ fiim.world (09.2024–08.2026, заморожен). Интерфейс на ру
 | `data/fiim.json` | архив fiim — не менять без явной просьбы |
 | `data/nick-overrides.json` | ручные связи «ник fiim → uid imafia» (`null` = отвязать) |
 | `scripts/` | `build-site` (dist), `build-data` (data.json, дубли), `update-imafia` (скачивание), проверки |
-| `.github/workflows/` | `update-data.yml` — ежедневно 03:17 UTC; `analysis.yml` — разбор игр из `data/analysis-queue/` через Claude API; `check.yml` — сборка и проверки на push |
+| `.github/workflows/` | `update-data.yml` — ежедневно 21:30, 23:00 и 03:17 UTC; `analysis.yml` — разбор игр из `data/analysis-queue/` через Claude API; `check.yml` — сборка и проверки на push |
 | `data/analysis.json` | разборы игр по видео — пишет только `scripts/videos/analysis.mjs` |
 | `data/transcripts/` | расшифровки игр (`<игра>.txt.gz`, субтитры YouTube + Whisper) — хранятся навсегда, не удалять |
 
