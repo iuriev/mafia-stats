@@ -25,7 +25,7 @@ async function saveOV(){
 }
 /* ---- ask ---- */
 const CH={log:[],busy:false,off:false,ctl:null,status:''};
-const SUG=['Кого я чаще всего убиваю первым, когда я дон?','Кто чаще всего убивает меня первым, когда он дон?','С кем в одной команде я выигрываю чаще всего (минимум 10 игр вместе)?','Против кого мне тяжелее всего играть за город?','Как менялся мой процент побед по месяцам?','Кто в клубе лучший шериф (минимум 15 игр)?','Кто из донов чаще всех стреляет шерифа первой ночью?','Как я играю за мафию в паре с Кайфова?'];
+const SUG=['Кого я чаще всего убиваю первым, когда я дон?','Кто чаще всего убивает меня первым, когда он дон?','С кем в одной команде я выигрываю чаще всего (минимум 10 игр вместе)?','Против кого мне тяжелее всего играть за город?','Как менялся мой процент побед по месяцам?','Кто в клубе лучший шериф (минимум 15 игр)?','Кто из донов чаще всех стреляет шерифа первой ночью?','Как я играю за мафию в паре с Кайфова?','Сколько раз меня заголосовали при 10 и при 9 игроках за столом?'];
 function ask(){
   const {A,M}=data();
   const head=CH.off?`<div class="pan"><p style="margin:0">Вопросы своими словами пока недоступны: на сервере не задан ключ Anthropic API (переменная ANTHROPIC_API_KEY). Остальные вкладки работают.</p></div>`:'';
@@ -39,9 +39,17 @@ function drawLog(){
   CH.log.forEach(m=>{const d=document.createElement('div');d.className='msg '+(m.role==='user'?'q':'a')+(m.err?' err':'');d.textContent=m.content||'…';L.appendChild(d)});
   const b=document.getElementById('ab');if(b)b.disabled=CH.busy;const st=document.getElementById('ast');if(st)st.textContent=CH.busy?CH.status:'';
 }
+/* Речи по видео для «Спросить»: alive в разметке — сколько игроков осталось без уходящего, поэтому за столом было alive+1. */
+function askVideo(g){const v=VD.st==='ok'?vdGame(g.id):null,sp=v&&v[3];if(!sp||!sp.length)return{video:null,speeches:null,outs:null};
+  const who=n=>{const s=g.seats[n-1];return s?{player:String(s.k),nick:name(s.k),role:RE[s.r]}:{}};
+  const url=t=>'https://youtu.be/'+v[0]+'?t='+Math.max(0,Math.round(t));
+  return{video:'https://youtu.be/'+v[0]+'?t='+v[1],
+    speeches:sp.map(x=>({seat:x[0],...who(x[0]),kind:x[3],alive:typeof x[5]==='number'?x[5]:null,why:x[3]==='last'?(x[6]||'other'):null,text:x[4],url:url(x[1])})),
+    outs:sp.filter(x=>x[3]==='last').map((x,i)=>({order:i+1,seat:x[0],...who(x[0]),how:x[6]||'other',atTable:typeof x[5]==='number'?x[5]+1:null,url:url(x[1])}))}}
+function askVideoLoad(){vdLoad();return new Promise(r=>{const t=setInterval(()=>{if(VD.st!=='loading'){clearInterval(t);r()}},100)})}
 function toolData(){
   const {A}=data();
-  return A.map(g=>({id:g.id,source:g.src==='i'?'imafia':'fiim',kind:g.src==='f'?(g.kind==='n'?'unrated':'club'):(g.kind==='t'?'tournament':'club'),date:g.date,winner:g.win===1?'red':g.win===2?'black':'draw',seats:g.seats.map((s,i)=>({seat:i+1,player:String(s.k),nick:name(s.k),role:RE[s.r],team:s.r>=3?'black':'red',extra:s.ex,firstKilled:!!s.fk,bestMove:s.bm}))}));
+  return A.map(g=>({id:g.id,source:g.src==='i'?'imafia':'fiim',kind:g.src==='f'?(g.kind==='n'?'unrated':'club'):(g.kind==='t'?'tournament':'club'),date:g.date,winner:g.win===1?'red':g.win===2?'black':'draw',seats:g.seats.map((s,i)=>({seat:i+1,player:String(s.k),nick:name(s.k),role:RE[s.r],team:s.r>=3?'black':'red',extra:s.ex,firstKilled:!!s.fk,bestMove:s.bm})),...askVideo(g)}));
 }
 function runCode(code,TD){return new Promise((res,rej)=>{let w;try{w=new Worker(URL.createObjectURL(new Blob([`onmessage=e=>{try{const f=new Function('games','ME',e.data.c);const r=f(e.data.g,'${ME}');postMessage({ok:1,r:JSON.stringify(r===undefined?null:r)})}catch(x){postMessage({ok:0,e:String(x)})}}`],{type:'text/javascript'})))}catch(x){rej(new Error('worker unavailable'));return}
   const t=setTimeout(()=>{w.terminate();rej(new Error('timeout 6s'))},6000);
@@ -50,12 +58,18 @@ function runCode(code,TD){return new Promise((res,rej)=>{let w;try{w=new Worker(
 async function send(q){
   q=q.trim();if(!q||CH.busy||!OWNER)return;
   CH.log.push({role:'user',content:q});const a={role:'assistant',content:''};CH.log.push(a);CH.busy=true;CH.status='Думаю…';drawLog();
+  await askVideoLoad();
   const TD=toolData();const cnt=new Map();TD.forEach(g=>g.seats.forEach(s=>cnt.set(s.player,(cnt.get(s.player)||0)+1)));
   const roster=[...cnt].filter(([,n])=>n>=3).sort((x,y)=>y[1]-x[1]).map(([k,n])=>`${k}=${name(isNaN(k)?k:+k)} (${n})`).join('; ');
   const SYS=`Ты — аналитик спортивной мафии (правила ФИИМ, 10 игроков: 6 мирных, шериф, 2 мафии, дон). Вопросы задаются от лица игрока ${name(ME)} (его id "${ME}"): «я», «мои игры» — это он. Данные — игры клуба Cappuccino Mafia Club с двух сайтов: imafia.org (с 14.08.2026) и fiim.world (сентябрь 2024 — август 2026), уже отфильтрованные приложением: источник = ${S.src==='all'?'оба (дубли убраны)':S.src==='i'?'только imafia':'только fiim'}, период = ${document.getElementById('per').selectedOptions[0].textContent}. Всего ${TD.length} игр.
 ${LANG==='uk'?'Отвечай по-украински':'Отвечай по-русски'}, коротко, с точными цифрами. Для любых подсчётов ОБЯЗАТЕЛЬНО вызывай инструмент run_analysis (тело JS-функции с аргументами games и ME, используй return). Не считай в уме. При ошибке исправь код и попробуй ещё (до 3 раз).
-games[i] = {id, source:'imafia'|'fiim', kind:'club'|'tournament'|'unrated', date:'YYYY-MM-DD', winner:'red'|'black'|'draw', seats:[{seat:1..10, player (id-строка; у игроков imafia — число строкой, у тех кто есть только на fiim — 'f:ник'), nick, role:'civilian'|'sheriff'|'mafia'|'don', team:'red'|'black', extra (доп. баллы), firstKilled (убит первой ночью), bestMove (угадано чёрных в лучшем ходе или null)}]}.
-Первую ночь отстреливает мафия, решение обычно за доном. Отстрелов после первой ночи, голосований и проверок в данных нет — так и скажи, если спрашивают.
+games[i] = {id, source:'imafia'|'fiim', kind:'club'|'tournament'|'unrated', date:'YYYY-MM-DD', winner:'red'|'black'|'draw', seats:[{seat:1..10, player (id-строка; у игроков imafia — число строкой, у тех кто есть только на fiim — 'f:ник'), nick, role:'civilian'|'sheriff'|'mafia'|'don', team:'red'|'black', extra (доп. баллы), firstKilled (убит первой ночью), bestMove (угадано чёрных в лучшем ходе или null)}], video, speeches, outs}.
+Первую ночь отстреливает мафия, решение обычно за доном. В протоколах нет ни голосований, ни ночных выстрелов после первой ночи, ни проверок шерифа.
+Часть игр (${TD.filter(g=>g.outs).length} из ${TD.length}) есть на видео, и для них речи размечены моделью по расшифровке (возможны неточности); у остальных video, speeches и outs = null:
+- video — ссылка на начало игры;
+- outs — кто и как выбыл, по порядку последних слов: [{order, seat, player, nick, role, how:'vote' (заголосован)|'night' (убит ночью)|'other' (удалён), atTable (сколько игроков было за столом в момент ухода, включая уходящего), url}]. «Заголосовали при 9 игроках» — how==='vote' && atTable===9. Дожившие до конца в outs не попадают;
+- speeches — все речи: [{seat, player, nick, role, kind:'day' (дневная минута)|'split' (попил)|'last' (последнее слово)|'other', alive (сколько игроков в игре; у last — уже без уходящего), why (у last: как и в outs.how), text (краткий пересказ: кого выставил, кого подозревает), url}].
+На вопросы про голосования, ночные убийства после первой ночи и речи отвечай по играм с video и всегда говори, по скольким играм посчитано (сколько игр игрока с видео из всех его игр). Давай 1–3 ссылки url на конкретные моменты, если они к месту.
 Игроки (id=ник (игр)): ${roster}`;
   const hist=CH.log.slice(0,-1).filter(m=>!m.err).map(m=>({role:m.role,content:m.content}));hist[0]={role:'user',content:SYS+'\n\nВопрос: '+hist[0].content};
   CH.ctl=new AbortController();
