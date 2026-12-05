@@ -35,6 +35,20 @@ trap 'rmdir "$LOCK"' EXIT
     notify "git pull не прошёл — смотри $LOG"
     exit 1
   fi
+  # Сначала игры imafia: нарезка видео ищет игры в data/imafia.json, а расписание GitHub опаздывает на часы.
+  # Пишет данные по-прежнему только workflow — здесь мы его запускаем, ждём и подтягиваем результат.
+  if gh workflow run update-data.yml; then
+    sleep 20
+    run=$(gh run list --workflow update-data.yml --event workflow_dispatch -L 1 --json databaseId -q '.[0].databaseId')
+    if gh run watch "$run" --exit-status --interval 20 >/dev/null; then
+      echo "обновление imafia: готово (run $run)"
+    else
+      echo "обновление imafia не прошло (run $run) — разбираю видео с текущими данными"
+    fi
+    git pull --rebase --autostash -q origin main
+  else
+    echo "не удалось запустить обновление imafia — разбираю видео с текущими данными"
+  fi
   # caffeinate: не дать Mac уснуть посреди разбора.
   caffeinate -i claude -p "/update-videos" --model sonnet --dangerously-skip-permissions
   code=$?
