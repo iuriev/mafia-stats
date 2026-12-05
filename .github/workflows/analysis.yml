@@ -3,7 +3,7 @@ name: Разбор игр по видео
 # Ноутбук размечает речи (YouTube не отдаёт субтитры серверам GitHub) и кладёт расшифровку игры
 # в data/analysis-queue/. Здесь Claude API делает разбор, пишет data/analysis.json, сохраняет расшифровку
 # в data/transcripts/ и убирает игру из очереди.
-# Нужен секрет репозитория ANTHROPIC_API_KEY. Модель — переменная ANALYSIS_MODEL (по умолчанию claude-opus-5-5).
+# Нужен секрет репозитория ANTHROPIC_API_KEY. Модель — переменная ANALYSIS_MODEL (по умолчанию claude-sonnet-5-5).
 on:
   push:
     branches: [main]

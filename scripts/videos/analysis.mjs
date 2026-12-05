@@ -2,7 +2,7 @@
 // { gameId: {v: videoId, a: начало игры, sum, key: [t, текст] | null, tl: [[t, этап, текст]], pl: [[slot, оценка -1|0|1, текст]]} }.
 // Нужны уже размеченные речи (speeches.mjs). Готовые игры пропускаются.
 // Расшифровка — из очереди data/analysis-queue/ (см. queue.mjs) или из субтитров в .cache; после разбора файл очереди удаляется.
-// Локально: node scripts/videos/analysis.mjs [--game ID] [--limit N] [--jobs 2] [--force] [--model opus|sonnet] — подписка, `claude -p`.
+// Локально: node scripts/videos/analysis.mjs [--game ID] [--limit N] [--jobs 2] [--force] [--model sonnet|opus] — подписка, `claude -p`.
 // GitHub Actions: --api (ANTHROPIC_API_KEY) — разбирает только игры из очереди, субтитры не качает.
 // --queue — ничего не разбирать, только положить в очередь неразобранные игры (чтобы их разобрал GitHub).
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
@@ -89,7 +89,7 @@ export async function analyseGame(gid, seg, g, speeches, { model, api }, onTrans
   let lastErr;
   for (let k = 0; k < 2; k++) {
     try {
-      const text = api ? await askApi(prompt, process.env.ANALYSIS_MODEL || 'claude-opus-5-5', 16000) : await askCli(prompt, model);
+      const text = api ? await askApi(prompt, process.env.ANALYSIS_MODEL || 'claude-sonnet-5-5', 16000) : await askCli(prompt, model);
       return validateAnalysis(parseObject(text), seg.a, seg.b);
     } catch (e) {
       lastErr = e;
@@ -105,7 +105,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
   const api = args.includes('--api');
   if (api && !process.env.ANTHROPIC_API_KEY) throw new Error('--api требует ANTHROPIC_API_KEY');
-  const model = opt('--model') || 'opus';
+  const model = opt('--model') || 'sonnet';
   const toQueue = args.includes('--queue');
   if (args.includes('--save-transcripts')) { await saveAll(); process.exit(0); }
   const limit = Number(opt('--limit')) || Infinity;
