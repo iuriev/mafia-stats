@@ -111,8 +111,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const v of channel) {
     if (only && v.id !== only) continue;
     const old = db.videos[v.id];
-    if (old?.manual || (old && !force)) continue;
+    // Повторить: трансляция шла (длина 0) или игр этого вечера ещё не было на сайте — оба случая временные.
+    const retry = old && ((old.note === 'короткое видео' && !old.dur) || old.note === 'нет игр на эту дату');
+    if (old?.manual || (old && !force && !retry)) continue;
     if (v.date && v.date < FROM && !all) continue; // архив fiim не разбираем
+    if (v.date && !v.dur) { delete db.videos[v.id]; continue; } // трансляция ещё идёт — разберём, когда закончится
     if (!v.date || v.dur < 600) { db.videos[v.id] = { title: v.title, date: v.date, dur: v.dur, embed: true, games: [], note: v.date ? 'короткое видео' : 'нет даты в названии' }; continue; }
     if (todo.length < limit) todo.push(v);
   }

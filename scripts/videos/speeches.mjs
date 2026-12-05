@@ -114,6 +114,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (opt('--game') && !opt('--game').split(',').includes(gid)) continue;
     if (!games.has(gid)) continue; // игра fiim без --all
     if (speechesFor(db[gid], seg) && !force && (db[gid].w >= VER)) continue;
+    if (db[gid]?.nosound && db[gid].v === seg.v && db[gid].a === seg.a && !force) continue; // в этом отрезке видео нет звука
     if (todo.length < limit) todo.push([gid, seg]);
   }
   console.log(`К разметке: ${todo.length} игр`);
@@ -141,6 +142,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
           console.log(`  ${gid} (${seg.v}): ${e.message}`);
           continue;
         }
+        if (/пустая расшифровка/.test(e.message)) {
+          // Даже Whisper ничего не услышал — в записи нет звука; больше не пробуем (повторить — --force).
+          const cur = readJSON(OUT, {});
+          cur[gid] = db[gid] = { v: seg.v, a: seg.a, nosound: 1 };
+          writeJSON(OUT, cur);
+          console.log(`  ${gid} (${seg.v}): нет звука — больше не размечаю`);
+          continue;
+        }
         fails++;
         const model = !/субтитр|расшифровк|звук|whisper|ffmpeg|речей/i.test(e.message);
         if (e.limit) stop = 'лимит подписки: ' + e.message.split('\n')[0].slice(0, 200);
@@ -150,7 +159,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     }
   };
   await Promise.all(Array.from({ length: Number(opt('--jobs')) || 3 }, worker));
-  console.log(`Готово: ${k}, ошибок: ${fails}, всего игр с речами: ${Object.keys(db).length}`);
+  console.log(`Готово: ${k}, ошибок: ${fails}, всего игр с речами: ${Object.values(db).filter((e) => !e.nosound).length}`);
   // Звук (~200 МБ на видео) больше не нужен, когда все игры видео размечены по новой расшифровке.
   const left = new Set();
   for (const [gid, seg] of bestSegments(videos)) if (games.has(gid) && !(db[gid] && (db[gid].w >= VER))) left.add(seg.v);
