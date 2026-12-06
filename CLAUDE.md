@@ -32,6 +32,7 @@ fiim.world (09.2024–08.2026, заморожен). Интерфейс на ру
 | `site/static/` | фавикон, иконки, `og.png`, манифест — копируются в `dist/` как есть |
 | `worker/index.js` | Worker: флаг владельца в странице, `/private/*` только владельцу, `/api/*`, отдача статики |
 | `functions/` | общие модули сервера (`_lib/auth.js`, `api/*.js`); тот же сервер в формате Pages Functions |
+| `functions/api/err.js`, `app/src/lib/errlog.ts` | ошибки JS посетителей → KV `NICKMAP` (`err:*`, 30 дней); смотреть владельцу — `GET /api/err`; тесты сервера — `worker/*.test.js` |
 | `data/imafia.json` | игры и ники imafia — **пишет только** `scripts/update-imafia.mjs` |
 | `data/fiim.json` | архив fiim — не менять без явной просьбы |
 | `data/nick-overrides.json` | ручные связи «ник fiim → uid imafia» (`null` = отвязать) |

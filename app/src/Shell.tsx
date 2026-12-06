@@ -1,6 +1,7 @@
 // Оболочка: боковое меню, шапка, раздел по адресу, диалог входа, классы body.
 import { Suspense, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { LoginDialog, logout, type LoginHandle } from './components/LoginDialog';
 import { Toc, TocProvider } from './components/Panel';
 import { Sidebar } from './components/Sidebar';
@@ -36,9 +37,11 @@ function View() {
   return (
     <TocProvider key={r.tab + '|' + r.meCode}>
       <Toc />
-      <Suspense fallback={<div className="loading">{t('Загружаю данные…')}</div>}>
-        <V arg={r.arg} />
-      </Suspense>
+      <ErrorBoundary key={r.tab}>
+        <Suspense fallback={<div className="loading">{t('Загружаю данные…')}</div>}>
+          <V arg={r.arg} />
+        </Suspense>
+      </ErrorBoundary>
     </TocProvider>
   );
 }

@@ -7,14 +7,21 @@ import './styles/ui.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { langReady } from './i18n';
+import { installErrorReporting } from './lib/errlog';
+
+// Ошибки JS у посетителей → /api/err (только в сборке: не в dev и не в тестах).
+if (!import.meta.env.DEV) installErrorReporting();
 
 // При сохранённом «Укр» сначала дожидаемся словаря (его чанк уже качается: см. предзагрузку в index.html),
 // чтобы первый кадр был сразу украинским, без мигания русского.
 void langReady.then(() =>
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <App />
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
     </StrictMode>,
   ),
 );

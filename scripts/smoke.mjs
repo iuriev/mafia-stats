@@ -58,6 +58,14 @@ if (one) {
   check(`файл игры /assets/v/${gid}-${e[6]}.json — immutable и совпадает с /videos.json`,
     /immutable/.test(r.headers.get('cache-control') || '') && JSON.stringify(body) === JSON.stringify(vj.G[gid].slice(3, 5)), String(r.status));
 }
+// Ошибки JS посетителей (functions/api/err.js): валидный отчёт — 204, мусор и чужой сайт — 4xx, чтение — только владельцу.
+const errPost = (body, origin = BASE) => get('/api/err', { method: 'POST', body, headers: { origin, 'content-type': 'text/plain' } });
+const errOk = JSON.stringify({ message: 'smoke: проверка /api/err', stack: '', url: BASE + '/', ver: 'smoke', ua: 'smoke', t: new Date().toISOString(), owner: false });
+check('POST /api/err — валидный отчёт принят (204)', (await errPost(errOk)).status === 204);
+const junk = (await errPost('not json')).status;
+check('POST /api/err — мусор отклонён (4xx)', junk >= 400 && junk < 500, String(junk));
+check('POST /api/err — чужой сайт отклонён (403)', (await errPost(errOk, 'https://evil.example')).status === 403);
+check('GET /api/err без входа закрыт', (await get('/api/err')).status === 401);
 check('неверный пароль отклонён', (await get('/api/login', { method: 'POST', body: '{"password":"definitely-wrong"}' })).status === 401);
 
 if (!password) {
@@ -74,6 +82,9 @@ if (!password) {
     check(`владелец получает /${privChunk}`, body.includes('run_analysis'), String(pr.status));
     check('приватный чанк не кэшируется публично', /private/.test(pr.headers.get('cache-control') || '') && /no-store/.test(pr.headers.get('cache-control') || ''), pr.headers.get('cache-control') || 'нет заголовка');
   }
+  const el = await get('/api/err?n=5', { headers: { cookie } });
+  const ej = el.ok ? await el.json().catch(() => null) : null;
+  check('владелец читает /api/err', !!ej && Array.isArray(ej.errors), ej ? `записей: ${ej.total ?? 0}` : String(el.status));
   check('сессия владельца', (await (await get('/api/session', { headers: { cookie } })).json()).owner === true);
 }
 console.log(fails ? `\n${fails} проверок не прошло` : '\nвсё в порядке');
