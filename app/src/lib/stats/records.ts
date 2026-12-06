@@ -3,16 +3,18 @@
 import { team } from '../format';
 import type { Game, PlayerKey } from '../types';
 
-export type RecKey = 'winStreak' | 'sherStreak' | 'donStreak' | 'perfect' | 'weekStreak' | 'fkEve';
-export const REC_KEYS: RecKey[] = ['winStreak', 'sherStreak', 'donStreak', 'perfect', 'weekStreak', 'fkEve'];
+export type RecKey = 'winStreak' | 'sherStreak' | 'donStreak' | 'perfect' | 'weekStreak';
+export const REC_KEYS: RecKey[] = ['winStreak', 'sherStreak', 'donStreak', 'perfect', 'weekStreak'];
 /** Идеальный вечер — от стольких игр. */
 export const PERFECT_MIN = 4;
 
-/** Значение рекорда и игра, где он достигнут (для серий — последняя игра серии, для вечера — последняя игра вечера). */
+/** Значение рекорда и игра, где он достигнут (для серий — последняя игра серии, для вечера — последняя игра вечера;
+ *  для идеальных вечеров v — сколько их было, игра — из последнего). from — первая игра серии. */
 export interface RecVal {
   v: number;
   id: string;
   date: string;
+  from?: { id: string; date: string };
 }
 export type Recs = Record<RecKey, RecVal | null>;
 
@@ -39,10 +41,12 @@ export function chrono(A: Game[]): Game[] {
 interface Acc {
   st: PlayerStats;
   run: Record<'win' | 'sher' | 'don', number>;
+  /** Первая игра текущей серии. */
+  start: Record<'win' | 'sher' | 'don', Game | null>;
+  perfN: number;
   ev: string;
   evGames: number;
   evWins: number;
-  evFk: number;
   evLast: Game | null;
 }
 
@@ -67,28 +71,28 @@ export function allStats(A: Game[]): Map<PlayerKey, PlayerStats> {
     let a = acc.get(k);
     if (!a) {
       const recs = Object.fromEntries(REC_KEYS.map((r) => [r, null])) as Recs;
-      a = { st: { k, recs, n: 0, sherW: 0, donW: 0, first: { perfect: null } }, run: { win: 0, sher: 0, don: 0 }, ev: '', evGames: 0, evWins: 0, evFk: 0, evLast: null };
+      a = { st: { k, recs, n: 0, sherW: 0, donW: 0, first: { perfect: null } }, run: { win: 0, sher: 0, don: 0 }, start: { win: null, sher: null, don: null }, perfN: 0, ev: '', evGames: 0, evWins: 0, evLast: null };
       acc.set(k, a);
     }
     return a;
   };
-  const set = (a: Acc, r: RecKey, v: number, g: Game) => {
-    if (better(a.st.recs[r], v)) a.st.recs[r] = { v, id: g.id, date: g.date };
+  const set = (a: Acc, r: RecKey, v: number, g: Game, from?: Game | null) => {
+    if (better(a.st.recs[r], v)) a.st.recs[r] = { v, id: g.id, date: g.date, ...(from ? { from: { id: from.id, date: from.date } } : {}) };
   };
   const closeEvening = (a: Acc) => {
     const g = a.evLast;
     if (!g) return;
     if (a.evGames >= PERFECT_MIN && a.evWins === a.evGames) {
-      set(a, 'perfect', a.evGames, g);
+      a.perfN++;
+      set(a, 'perfect', a.perfN, g);
       a.st.first.perfect ??= { v: a.evGames, id: g.id, date: g.date };
     }
-    if (a.evFk > 0) set(a, 'fkEve', a.evFk, g);
   };
 
   // «недель подряд»: недели (пн–вс), в которые клуб играл; неделя без игр клуба серию не обрывает
   const weeks = [...new Set(G.map((g) => weekOf(g.date)))];
   const wIdx = new Map(weeks.map((w, i) => [w, i]));
-  const lastWeek = new Map<PlayerKey, { i: number; run: number }>();
+  const lastWeek = new Map<PlayerKey, { i: number; run: number; from: Game }>();
 
   for (const g of G) {
     const ev = g.src + g.date;
@@ -97,34 +101,37 @@ export function allStats(A: Game[]): Map<PlayerKey, PlayerStats> {
       if (a.ev !== ev) {
         closeEvening(a);
         a.ev = ev;
-        a.evGames = a.evWins = a.evFk = 0;
+        a.evGames = a.evWins = 0;
         // недели подряд
         const wi = wIdx.get(weekOf(g.date))!;
         const lw = lastWeek.get(s.k);
         if (!lw || lw.i !== wi) {
-          const run = lw && lw.i === wi - 1 ? lw.run + 1 : 1;
-          lastWeek.set(s.k, { i: wi, run });
-          set(a, 'weekStreak', run, g);
+          const cont = !!lw && lw.i === wi - 1;
+          const run = cont ? lw.run + 1 : 1;
+          const from = cont ? lw.from : g;
+          lastWeek.set(s.k, { i: wi, run, from });
+          set(a, 'weekStreak', run, g, from);
         }
       }
       const won = team(s.r) === g.win;
       a.st.n++;
       a.evGames++;
       a.evWins += +won;
-      a.evFk += s.fk ? 1 : 0;
       a.evLast = g;
 
-      a.run.win = won ? a.run.win + 1 : 0;
-      if (a.run.win) set(a, 'winStreak', a.run.win, g);
+      const step = (r: 'win' | 'sher' | 'don', rec: RecKey) => {
+        if (!a.run[r]) a.start[r] = g;
+        a.run[r] = won ? a.run[r] + 1 : 0;
+        if (a.run[r]) set(a, rec, a.run[r], g, a.start[r]);
+      };
+      step('win', 'winStreak');
       if (s.r === 2) {
-        a.run.sher = won ? a.run.sher + 1 : 0;
+        step('sher', 'sherStreak');
         if (won) a.st.sherW++;
-        if (a.run.sher) set(a, 'sherStreak', a.run.sher, g);
       }
       if (s.r === 4) {
-        a.run.don = won ? a.run.don + 1 : 0;
+        step('don', 'donStreak');
         if (won) a.st.donW++;
-        if (a.run.don) set(a, 'donStreak', a.run.don, g);
       }
     }
   }

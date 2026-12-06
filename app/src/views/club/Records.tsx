@@ -1,8 +1,7 @@
 // «Рекорды клуба»: лучший личный рекорд по каждой метрике, держатель и игра, где он достигнут.
 import { useTranslation } from 'react-i18next';
 import { Panel } from '../../components/Panel';
-import { ANTI, REC_LABEL, recValue } from '../../components/records';
-import { fd } from '../../lib/format';
+import { REC_LABEL, RecDates, recValue } from '../../components/records';
 import { isF, name } from '../../lib/players';
 import type { Filters } from '../../lib/select';
 import { clubRecords } from '../../lib/stats/records';
@@ -21,7 +20,6 @@ export function ClubRecords({ ctx, A, f, onPlayer }: { ctx: NickCtx; A: Game[]; 
           <div className={s.rec} key={r.k} data-rec={r.k}>
             <span className={s.lab}>
               {t(REC_LABEL[r.k])}
-              {ANTI.has(r.k) && <span className={s.anti}> {t('(антирекорд)')}</span>}
             </span>
             <span className={s.val}>{recValue(t, r.k, r.v)}</span>
             <span className={s.who}>
@@ -29,9 +27,7 @@ export function ClubRecords({ ctx, A, f, onPlayer }: { ctx: NickCtx; A: Game[]; 
                 {name(ctx.D, r.who)}
               </button>
               {isF(r.who) && <span className="src">fiim</span>}
-              <button type="button" className={s.date} title={t('Открыть игру')} onClick={() => openGameOf(ctx, f, r.who, r.id)}>
-                {fd(r.date)}
-              </button>
+              <RecDates r={r} cls={s.date} open={(id) => openGameOf(ctx, f, r.who, id)} />
             </span>
           </div>
         ))}

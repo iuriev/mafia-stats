@@ -1,4 +1,4 @@
-// Рекорды и ачивки: серии, идеальный вечер, вечера подряд, допы, антирекорд, ничьи в клубе, уровни ачивок.
+// Рекорды и ачивки: серии с датами, идеальные вечера, недели подряд, ничьи в клубе, уровни ачивок.
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ctxOf, fixture, FIXTURE } from '../../test/golden';
@@ -31,22 +31,23 @@ describe('allStats / clubRecords', () => {
     const s = allStats(A);
     expect(s.get(1)!.recs.winStreak!.v).toBe(2);
     expect(s.get(1)!.recs.winStreak!.id).toBe(A[0]!.id); // серия закончилась на «10»
+    expect(s.get(1)!.recs.winStreak!.from!.id).toBe(A[1]!.id); // и началась на «9»
+    expect(s.get(2)!.recs.donStreak!.from!.date).toBe(day(2));
     expect(s.get(1)!.recs.sherStreak!.v).toBe(1);
     expect(s.get(2)!.recs.donStreak!.v).toBe(2);
     expect(s.get(2)!.donW).toBe(2);
     expect(s.get(1)!.sherW).toBe(1);
   });
 
-  it('идеальный вечер — только от 4 игр; антирекорд', () => {
+  it('идеальный вечер — только от 4 игр', () => {
     const A = [
       ...[1, 2, 3, 4].map((i) => G(day(5), 1, [[7, 1, 0.5, i === 1 ? 1 : 0, i === 2 ? 3 : null]])),
       ...[1, 2, 3].map(() => G(day(6), 1, [[8, 1, 1.2]])),
     ];
     const s = allStats(A);
-    expect(s.get(7)!.recs.perfect!.v).toBe(4);
+    expect(s.get(7)!.recs.perfect!.v).toBe(1); // сколько идеальных вечеров
     expect(s.get(7)!.first.perfect!.date).toBe(day(5));
     expect(s.get(8)!.recs.perfect).toBeNull(); // 3 игры — не идеальный вечер
-    expect(s.get(7)!.recs.fkEve!.v).toBe(1);
   });
 
   it('weekOf: понедельник недели', () => {
@@ -66,6 +67,8 @@ describe('allStats / clubRecords', () => {
     ];
     const s = allStats(A);
     expect(s.get(1)!.recs.weekStreak!.v).toBe(4);
+    expect(s.get(1)!.recs.weekStreak!.from!.date).toBe('2026-01-07');
+    expect(s.get(1)!.recs.weekStreak!.date).toBe('2026-02-04');
     expect(s.get(2)!.recs.weekStreak!.v).toBe(2);
   });
 
@@ -98,5 +101,14 @@ describe('allStats / clubRecords', () => {
       const mine = me.recs[r.k];
       if (mine) expect(r.v).toBeGreaterThanOrEqual(mine.v);
     }
+  });
+});
+
+describe('идеальные вечера: количество и последний', () => {
+  it('v — сколько было, дата — последнего', () => {
+    const A = [1, 2].flatMap((d) => [1, 2, 3, 4].map(() => G(day(d * 7), 1, [[3, 1]])));
+    const r = allStats(A).get(3)!.recs.perfect!;
+    expect(r).toMatchObject({ v: 2, date: day(14) });
+    expect(allStats(A).get(3)!.first.perfect!.date).toBe(day(7));
   });
 });

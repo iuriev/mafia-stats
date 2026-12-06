@@ -1,7 +1,7 @@
 // «Рекорды и ачивки» игрока: личные рекорды (с отметкой, если это рекорд клуба) и ачивки с уровнями и прогрессом.
 import { useTranslation } from 'react-i18next';
 import { Panel } from '../../components/Panel';
-import { ACH_LABEL, ANTI, REC_LABEL, recValue } from '../../components/records';
+import { ACH_LABEL, REC_LABEL, RecDates, recValue } from '../../components/records';
 import { fd } from '../../lib/format';
 import type { Filters } from '../../lib/select';
 import { achievements, allStats, clubRecords, REC_KEYS, type Ach } from '../../lib/stats/records';
@@ -61,7 +61,6 @@ export function MyRecords({ ctx, A, f, me }: { ctx: NickCtx; A: Game[]; f: Filte
               <div className={s.rec} key={k} data-rec={k}>
                 <span className={s.lab}>
                   {t(REC_LABEL[k])}
-                  {ANTI.has(k) && <span className={s.anti}> {t('(антирекорд)')}</span>}
                 </span>
                 <span className={s.val}>
                   {recValue(t, k, r.v)}
@@ -71,9 +70,7 @@ export function MyRecords({ ctx, A, f, me }: { ctx: NickCtx; A: Game[]; f: Filte
                     </span>
                   )}
                 </span>
-                <button type="button" className={s.date} title={t('Открыть игру')} onClick={() => openGameOf(ctx, f, me, r.id)}>
-                  {fd(r.date)}
-                </button>
+                <RecDates r={r} cls={s.date} open={(id) => openGameOf(ctx, f, me, id)} />
               </div>
             );
           })}

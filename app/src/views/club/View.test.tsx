@@ -30,7 +30,7 @@ describe.skipIf(!hasGolden('club'))('клуб', () => {
     await screen.findByText('Рекорды клуба', { selector: 'h2' });
     const recs = [...document.querySelectorAll('[data-rec]')];
     expect(recs.map((e) => e.getAttribute('data-rec'))).toContain('winStreak');
-    expect(screen.getByText('(антирекорд)', { exact: false })).toBeInTheDocument();
+    expect(screen.queryByText('(антирекорд)', { exact: false })).toBeNull();
     const win = document.querySelector('[data-rec="winStreak"]')!;
     const holder = win.querySelector('button')!;
     await user.click(holder);
