@@ -36,10 +36,11 @@ export function StartRow({ vid, t, children }: { vid: string; t: number; childre
       <button type="button" className="btn ghost sm" data-vt={vid} data-vs={t} onClick={() => openVideo(vid, t)}>
         ▶ {tr('Игра с начала')} · {fmtT(t)}
       </button>
-      <span className={'mut ' + css.vdv} data-notr>
+      {children}
+      {/* С кнопкой «Разбор игры» обе кнопки в одном ряду, название видео — строкой ниже. */}
+      <span className={'mut ' + css.vdv + (children ? ' ' + css.vdvw : '')} data-notr>
         {title}
       </span>
-      {children}
     </div>
   );
 }

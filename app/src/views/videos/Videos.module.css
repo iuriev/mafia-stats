@@ -58,6 +58,10 @@
   overflow-wrap: anywhere;
 }
 
+.vdv.vdvw {
+  flex-basis: 100%;
+}
+
 .vdl {
   list-style: none;
   margin: 0;
