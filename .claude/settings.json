@@ -6,7 +6,6 @@
       "Bash(npm run dev)",
       "Bash(npm run smoke)",
       "Bash(npm run data:check)",
-      "Bash(node scripts/check-i18n.mjs)",
       "Bash(node scripts/check-site.mjs)",
       "Bash(node scripts/smoke.mjs *)",
       "Bash(node scripts/update-imafia.mjs --dry)",
