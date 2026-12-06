@@ -13,7 +13,7 @@ import { selectGames } from '../../lib/select';
 import { useData } from '../../stores/data';
 import { setS, useS, useSettings } from '../../stores/settings';
 import type { ViewProps } from '../../views/registry';
-import { fcFacts, fcLines, fcLineup, fcResolve, fcTips } from '../lib/forecast';
+import { fcFacts, fcJubilees, fcLines, fcLineup, fcResolve, fcTips, localToday } from '../lib/forecast';
 import { FcFacts } from './Facts';
 import { FcInput } from './Input';
 import { FcLineup } from './Lineup';
@@ -67,6 +67,10 @@ export default function ForecastView(_: ViewProps) {
   const keys = rs?.keys;
   const fx = useMemo(() => (A && keys ? fcFacts(A, keys) : null), [A, keys]);
   const lu = useMemo(() => (A && keys ? fcLineup(A, keys) : null), [A, keys]);
+  // Юбилеи — по всем играм клуба (оба источника, без дублей), независимо от фильтров «Источник/Период».
+  const all = ctx && me != null ? selectGames(ctx.D, makeKey(ctx), { src: 'all', per: 'all' }, me).A : undefined;
+  const P = rs ? rs.keys.length + rs.newbies.length : 0;
+  const jb = useMemo(() => (all && keys ? fcJubilees(all, keys, { G: fgn, P, today: localToday() }) : []), [all, keys, fgn, P]);
   const tp = useMemo(() => (A && sel && keys && me != null ? fcTips(A, sel.M, keys, me) : null), [A, sel?.M, keys, me]);
 
   if (!ctx || !sel || !rs || me == null) return null;
@@ -91,7 +95,7 @@ export default function ForecastView(_: ViewProps) {
         <>
           <FcResult res={sim} me={ctx.D.ME} fgn={rq?.fgn ?? fgn} />
           {lu && <FcLineup D={ctx.D} lu={lu} />}
-          {fx && <FcFacts D={ctx.D} fx={fx} />}
+          {(fx || jb.length > 0) && <FcFacts D={ctx.D} fx={fx} jb={jb} />}
           {tp && <FcTips D={ctx.D} tp={tp} me={me} inList={rs.keys.includes(me)} />}
         </>
       )}

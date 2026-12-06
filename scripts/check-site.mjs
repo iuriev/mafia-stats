@@ -18,7 +18,7 @@ import { gzipSync } from 'node:zlib';
 
 // Строки, которые встречаются только в приватном коде. Дополнять по мере переноса приватных разделов.
 // forecast_sim_worker — подпись Web Worker'а прогноза (app/src/private/forecast/simCompute.ts SIM_MARKER).
-const PRIVATE_MARKERS = ['run_analysis', 'Тёмные лошадки', 'Сопоставление ников', 'сидел на {{slot}}-м слоте', 'forecast_sim_worker'];
+const PRIVATE_MARKERS = ['run_analysis', 'Тёмные лошадки', 'Сопоставление ников', 'сидел на {{slot}}-м слоте', 'игровой вечер в клубе', 'forecast_sim_worker'];
 
 const DIST = 'dist';
 let ok = true;

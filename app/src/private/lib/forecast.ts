@@ -240,7 +240,8 @@ export interface Fact {
   k: PlayerKey;
   /** Ярлык (ключ перевода). */
   type: string;
-  cls: 'up' | 'dn' | 'nv';
+  /** up/dn/nv — закономерности (fcFacts), jb — юбилей (fcJubilees). */
+  cls: 'up' | 'dn' | 'nv' | 'jb';
   score: number;
   /** Фраза (ключ перевода с {{параметрами}}). */
   tpl: string;
@@ -440,8 +441,7 @@ export function fcFacts(A: Game[], keys: (PlayerKey | null)[]): FactsOut | null 
     if (zz >= 2.5) add(o.d, K('Мишень'), 'dn', zz * 0.95, K('{{A}} доном начинал отстрел с {{B}} в {{k}} из {{n}} игр, где {{b}} был красным.'), { A: { b: o.d }, B: { b: o.v }, k: o.k, n: o.n, b: { p: o.v } });
   });
   F.sort((a, b) => b.score - a.score);
-  const out: Fact[] = [], cnt = new Map<PlayerKey, number>();
-  for (const f of F) {
+  const out: Fact[] = [], cnt = new Map<PlayerKey, number>();  for (const f of F) {
     const c = cnt.get(f.k) || 0;
     if (c < 2) {
       out.push(f);
@@ -450,6 +450,86 @@ export function fcFacts(A: Game[], keys: (PlayerKey | null)[]): FactsOut | null 
   }
   for (const f of F) if (!out.includes(f)) out.push(f);
   return { F, out };
+}
+
+/* ---------------- юбилеи ---------------- */
+
+/** Круглые числа — одни и те же для игр за клуб и для игровых вечеров: 10, 20, дальше каждые 50 (50, 100, 150, …).
+ *  Порядковые окончания в шаблонах («{{m}}-я», укр. «{{m}}-та»/«{{m}}-ю», «{{m}}-й вечер») верны для чисел,
+ *  кратных 10; если добавить сюда число вроде 33, украинское «-та» станет неверным (33-тя). */
+export const JUBILEE_FIRST = [10, 20];
+export const JUBILEE_STEP = 50;
+export const isJubilee = (n: number) => n > 0 && (JUBILEE_FIRST.includes(n) || n % JUBILEE_STEP === 0);
+/** Сотни выделяются особо (стоят первыми, карточка ярче). */
+export const isBigJubilee = (n: number) => n > 0 && n % 100 === 0;
+
+export interface JubileeFact extends Fact {
+  cls: 'jb';
+  /** Что за юбилей: вечер, первая же игра сегодня или «может сыграть». */
+  kind: 'ev' | 'g1' | 'gm';
+  /** Круглое число. */
+  m: number;
+  big: boolean;
+}
+
+export interface JubileeOpts {
+  /** Игр за вечер (как в форме прогноза). */
+  G: number;
+  /** Сколько человек в сегодняшнем составе (с новичками) — при P > 10 каждый играет ≈ G·10/P. */
+  P: number;
+  /** Сегодня, YYYY-MM-DD: история — игры строго раньше этой даты (если сегодняшние игры уже в базе, они не в счёт). */
+  today: string;
+}
+
+/** Сегодня по местному времени, YYYY-MM-DD. */
+export function localToday(d = new Date()): string {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+/**
+ * Юбилеи сегодняшних игроков: N-я игра за клуб и N-й игровой вечер. A — все игры клуба без дублей
+ * (selectGames с src 'all', per 'all', а не выборка по фильтрам страницы). Вечер клуба — дата
+ * (в данных fiim и imafia в одну дату не играли, после снятия дублей «источник + дата» = дата).
+ * Без истории (новичок, игрок без игр) юбилея нет.
+ */
+export function fcJubilees(A: Game[], keys: (PlayerKey | null)[], { G, P, today }: JubileeOpts): JubileeFact[] {
+  const ks = [...new Set(keys.filter((k): k is PlayerKey => k != null))];
+  if (!ks.length) return [];
+  const set = new Set(ks);
+  const games = new Map<PlayerKey, number>(), days = new Map<PlayerKey, Set<string>>();
+  for (const g of A) {
+    if (g.date >= today) continue;
+    for (const s of g.seats) {
+      if (!set.has(s.k)) continue;
+      games.set(s.k, (games.get(s.k) || 0) + 1);
+      let d = days.get(s.k);
+      if (!d) days.set(s.k, (d = new Set()));
+      d.add(g.date);
+    }
+  }
+  // сколько игр сегодня сыграет каждый: все G за одним столом, иначе ≈ G·10/P — «может» до округления вверх
+  const mine = P > 10 ? Math.ceil((G * 10) / P) : G;
+  const out: JubileeFact[] = [];
+  const add = (k: PlayerKey, kind: JubileeFact['kind'], m: number, tpl: string, n: number) =>
+    out.push({ k, type: K('Юбилей'), cls: 'jb', score: 0, kind, m, big: isBigJubilee(m), tpl, v: kind === 'gm' ? { A: { b: k }, m, n } : { A: { b: k }, m } });
+  for (const k of ks) {
+    const n = games.get(k) || 0;
+    if (!n) continue;
+    const e = days.get(k)!.size + 1;
+    if (isJubilee(e)) add(k, 'ev', e, K('Сегодня у {{A}} {{m}}-й игровой вечер в клубе.'), n);
+    if (isJubilee(n + 1)) add(k, 'g1', n + 1, K('Первая же сегодняшняя игра {{A}} станет {{m}}-й в клубе.'), n);
+    else
+      for (let m = n + 2; m <= n + mine; m++)
+        if (isJubilee(m)) {
+          add(k, 'gm', m, K('Сегодня {{A}} может сыграть {{m}}-ю игру в клубе — пока сыграно {{n}}.'), n);
+          break;
+        }
+  }
+  // сотни первыми, потом точные (вечер, первая игра), потом по величине
+  const rank = (f: JubileeFact) => (f.big ? 2 : 0) + (f.kind === 'gm' ? 0 : 1);
+  out.sort((a, b) => rank(b) - rank(a) || b.m - a.m);
+  out.forEach((f, i) => (f.score = out.length - i));
+  return out;
 }
 
 /** Кусок фразы факта: текст или имя игрока (b — жирным). */

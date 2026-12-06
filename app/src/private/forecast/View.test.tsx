@@ -11,7 +11,7 @@ import type { PlayerKey } from '../../lib/types';
 import { useSettings } from '../../stores/settings';
 import { resetApp, stubFetch } from '../../test/app';
 import { ctxOf, fixture, golden, hasGolden } from '../../test/golden';
-import { fcFacts, fcLineup, type SimRow } from '../lib/forecast';
+import { fcFacts, fcJubilees, fcLineup, localToday, type SimRow } from '../lib/forecast';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -85,12 +85,13 @@ describe.skipIf(!hasGolden('forecast'))('подготовка к игре', () =
     const fx = fcFacts(A, keys)!;
     const facts = document.querySelector('#fcfacts')!;
     expect(facts).toHaveTextContent(`Нашёл ${fx.F.length} необычных закономерностей`);
-    expect(within(facts as HTMLElement).getAllByRole('listitem')).toHaveLength(Math.min(12, fx.out.length));
-    expect(within(facts as HTMLElement).getAllByRole('listitem')[0]!.firstElementChild!.textContent).toBe(fx.out[0]!.type);
-    expect(facts.querySelector('[role="listitem"] p b')).toBeTruthy();
+    const list = facts.querySelector<HTMLElement>('[data-facts]')!;
+    expect(within(list).getAllByRole('listitem')).toHaveLength(Math.min(12, fx.out.length));
+    expect(within(list).getAllByRole('listitem')[0]!.firstElementChild!.textContent).toBe(fx.out[0]!.type);
+    expect(list.querySelector('[role="listitem"] p b')).toBeTruthy();
     if (fx.out.length > 12) {
       await userEvent.click(screen.getByRole('button', { name: `Показать все (${fx.out.length})` }));
-      expect(within(facts as HTMLElement).getAllByRole('listitem')).toHaveLength(fx.out.length);
+      expect(within(list).getAllByRole('listitem')).toHaveLength(fx.out.length);
       expect(useSettings.getState().S.fall).toBe(true);
     }
 
@@ -98,6 +99,44 @@ describe.skipIf(!hasGolden('forecast'))('подготовка к игре', () =
     expect(within(tips as HTMLElement).getByText('Советы на вечер: KHARKIV', { selector: 'h2' })).toBeInTheDocument();
     expect(tips.querySelectorAll('[data-tip]')).toHaveLength(5);
     expect(tips.querySelectorAll('[data-tip] ol li').length).toBeGreaterThanOrEqual(10);
+  });
+
+  it('юбилеи — сверху, метка «Юбилей», не зависят от фильтров страницы; «Укр»', async () => {
+    // фильтры «только imafia» и «2026» — юбилеи всё равно по всем играм клуба
+    await resetApp({ owner: true, hash: 'forecast-p5686' });
+    useSettings.getState().set({ fq: LIST, fgn: 6, src: 'i', per: '2026' });
+    stubFetch();
+    render(<App />);
+    await result();
+    const D = fixture(), ctx = ctxOf(D);
+    const { A } = selectGames(D, makeKey(ctx), { src: 'all', per: 'all' }, D.ME);
+    const jb = fcJubilees(A, KEYS, { G: 6, P: 8, today: localToday() });
+    // в фикстуре у Еріх 199 игр (последняя игра фикстуры — 2026-12-04, раньше сегодняшней даты)
+    expect(jb.map((f) => [f.k, f.kind, f.m])).toEqual([[4293, 'g1', 200]]);
+    const facts = document.querySelector<HTMLElement>('#fcfacts')!;
+    const items = within(facts).getAllByRole('listitem');
+    expect(items[0]).toHaveAttribute('data-fact', 'jb');
+    expect(items[0]).toHaveAttribute('data-big');
+    expect(items[0]!.firstElementChild).toHaveTextContent('Юбилей');
+    expect(items[0]).toHaveTextContent('Первая же сегодняшняя игра Еріх станет 200-й в клубе.');
+    expect(items[0]!.querySelector('b')).toHaveTextContent('Еріх');
+    expect(facts).toHaveTextContent('Сегодня 1 юбилей.');
+    expect(facts.querySelectorAll('[data-fact="jb"]')).toHaveLength(1);
+
+    await act(() => setLang('uk'));
+    expect(items[0]!.firstElementChild).toHaveTextContent('Ювілей');
+    expect(items[0]).toHaveTextContent('Перша ж сьогоднішня гра Еріх стане 200-ю в клубі.');
+    expect(facts).toHaveTextContent('Сьогодні 1 ювілей.');
+  });
+
+  it('один известный игрок + новичок: закономерностей нет, юбилей всё равно виден', async () => {
+    await open('Ерих\nНовичок Петя', 4);
+    await result();
+    const facts = document.querySelector<HTMLElement>('#fcfacts')!;
+    expect(within(facts).getAllByRole('listitem')).toHaveLength(1);
+    expect(facts).toHaveTextContent('Первая же сегодняшняя игра Еріх станет 200-й в клубе.');
+    expect(facts).not.toHaveTextContent('Нашёл');
+    expect(facts).not.toHaveTextContent('Ничего аномального');
   });
 
   it('12 игроков (больше стола): цифры как в эталоне; «ты» в прогнозе — владелец, советы — выбранному', async () => {

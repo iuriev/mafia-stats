@@ -297,6 +297,16 @@
   border-left-color: var(--pv);
 }
 
+/* Юбилей: золото (--gold, обе темы); сотни — ещё и с золотистым фоном */
+.fact.jb {
+  border-left-color: var(--gold);
+}
+
+.fact.jb.big {
+  border-color: var(--gold);
+  background: color-mix(in srgb,var(--gold) 12%,var(--bg));
+}
+
 .fact p {
   margin: 6px 0 0;
   font-size: 14px;
@@ -321,6 +331,10 @@
 
 .fact.nv .ftag {
   color: var(--pv);
+}
+
+.fact.jb .ftag {
+  color: var(--gold);
 }
 
 /* Советы */
