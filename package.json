@@ -6,10 +6,12 @@
   "description": "Статистика клубной спортивной мафии: imafia.org + fiim.world",
   "scripts": {
     "build": "node scripts/build-site.mjs",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p e2e",
     "test": "vitest run",
     "check": "npm run build && npm run typecheck && npm test && node scripts/check-site.mjs",
     "smoke": "node scripts/smoke.mjs",
+    "e2e": "playwright test",
+    "screens": "node scripts/screens.mjs",
     "dev": "npm run build && wrangler dev --port 8788",
     "dev:ui": "vite",
     "deploy": "npm run build && wrangler deploy",
