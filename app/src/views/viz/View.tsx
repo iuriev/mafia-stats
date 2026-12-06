@@ -1,17 +1,14 @@
 // «Визуализации»: Партнёры (карта / круг соседей + подробности пары + «Что это значит»), Игровой стол,
 // Профиль ролей, Форма во времени, Календарь вечеров (старые viz()/vizDraw() и обработчики #vzSeg…#vnSeg).
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Busy } from '../../components/Busy';
-import { useCalc } from '../../lib/calc/useCalc';
 import { name, roster } from '../../lib/players';
-import { pk } from '../../lib/stats/viz';
+import { netSummary, partners, pk } from '../../lib/stats/viz';
 import type { PlayerKey } from '../../lib/types';
 import { setS, useS } from '../../stores/settings';
 import type { ViewProps } from '../registry';
 import { useSel } from '../overview/useSel';
 import { Calendar } from './Calendar';
-import { netCalc } from './net';
-import type { NetQuery } from './netCompute';
 import { FormChart } from './FormChart';
 import { NetBubbles } from './NetBubbles';
 import { NetScatter } from './NetScatter';
@@ -53,13 +50,10 @@ export default function VizView(_: ViewProps) {
   const vmin = +useS('vmin');
   const vsel = useS('vsel');
   const vcmpRaw = useS('vcmp');
-  const src = useS('src');
-  const per = useS('per');
-  // «Партнёры» (partners + netSummary) — в Web Worker'е (net.ts), только когда открыта эта вкладка.
-  const nq: NetQuery | null = sel && vzRaw === 'net' ? { src, per, me: sel.me } : null;
-  const net = useCalc(netCalc, sel?.ctx ?? null, nq, nq ? `${nq.src}|${nq.per}|${typeof nq.me}:${nq.me}` : '');
-  const L = net.r?.L ?? null;
-  const N = net.r?.N ?? null;
+  const M = sel?.M;
+  const me = sel?.me;
+  const L = useMemo(() => (M && me != null ? partners(M, me) : []), [M, me]);
+  const N = useMemo(() => (M && me != null ? netSummary(M, me) : null), [M, me]);
   if (!sel) return null;
   const { ctx, A } = sel;
   const D = ctx.D;
@@ -164,7 +158,7 @@ export default function VizView(_: ViewProps) {
           </div>
         )}
         <div className={'fig ' + css.sc} id="vzbox" style={{ height: vn === 'scatter' ? 'min(760px,95vw)' : 'min(640px,90vw)', marginTop: 12 }}>
-          {!L ? null : vn === 'scatter' ? (
+          {vn === 'scatter' ? (
             <NetScatter D={D} L={L} AV={Mm.length ? Mm.filter((g) => g.won).length / Mm.length : 0.5} vmin={vmin} vsel={vsel} onPick={pick} />
           ) : (
             <NetBubbles D={D} L={L} vsel={vsel} onPick={pick} />
@@ -183,7 +177,6 @@ export default function VizView(_: ViewProps) {
 
   return (
     <>
-      <Busy on={net.busy} />
       <p className={'mut ' + css.vzint} style={{ marginTop: 0 }}>
         {t('Все графики считаются для выбранного игрока и фильтров. Наведи на элемент — увидишь цифры.')}
       </p>
