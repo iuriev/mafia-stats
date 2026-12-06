@@ -60,8 +60,8 @@ export default function FirstNightView(_: ViewProps) {
           )
           {o.bms.length > 0 && (
             <>
-              {' '}
-              · {t('лучший ход: в среднем')} {avg(o.bms.map((g) => g.bm!)).toFixed(1)} {t('из 3')}
+              {' · '}
+              {t('лучший ход: в среднем')} {avg(o.bms.map((g) => g.bm!)).toFixed(1)} {t('из 3')}
             </>
           )}
         </p>
