@@ -1,10 +1,16 @@
 /* Приватная часть приложения: «Подготовка к игре», «Спросить», «Ники».
    Не отдаётся как отдельный файл: серверная функция (functions/_middleware.js)
    вставляет этот код в страницу только после входа владельца. */
+/* Сортировка таблицы ников по клику на заголовок: S.nsk — колонка, S.nsd — 1 по возрастанию, -1 по убыванию. */
+const NSK={n:r=>r.n.toLowerCase(),g:r=>r.g,p:r=>r.first,lg:r=>r.lg,u:r=>r.u!=null?name(r.u).toLowerCase():null,m:r=>['manual','exact','nick','likely','none'].indexOf(r.m)};
+function nsortFn(){const f=NSK[S.nsk]||NSK.g,d=S.nsk&&NSK[S.nsk]?S.nsd||1:-1;
+  return(a,b)=>{const x=f(a),y=f(b);if(x==null||x==='')return y==null||y===''?b.g-a.g:1;if(y==null||y==='')return -1;return(x<y?-1:x>y?1:0)*d||b.g-a.g}}
+function nth(k,t){const on=(S.nsk||'g')===k,d=S.nsk&&NSK[S.nsk]?S.nsd||1:-1;return `<th data-nsk="${k}" style="cursor:pointer;user-select:none" aria-sort="${on?(d>0?'ascending':'descending'):'none'}">${t}<span aria-hidden="true">${on?(d>0?' ↑':' ↓'):''}</span></th>`}
 function nicks(){
-  const rows=D.FN.map(n=>{const st=D.FS[n]||[0,'',''];const u=mapNick(n);return{n,g:st[0],first:st[1],last:st[2],u,m:method(n)}});
+  const LI={};D.G.forEach(g=>{if(g[1]==='i')g[6].forEach(s=>{if(s[0]>0&&!(LI[s[0]]>=g[4]))LI[s[0]]=g[4]})});// последняя игра на imafia
+  const rows=D.FN.map(n=>{const st=D.FS[n]||[0,'',''];const u=mapNick(n);const li=u!=null&&LI[u]||'';return{n,g:st[0],first:st[1],last:st[2],u,m:method(n),lg:li>st[2]?li:st[2]}});
   const q=S.nq.toLowerCase();
-  const L=rows.filter(r=>(!q||r.n.toLowerCase().includes(q)||(r.u!=null&&name(r.u).toLowerCase().includes(q)))&&(S.nf==='all'||(S.nf==='check'&&(r.m==='likely'||r.m==='manual'))||(S.nf==='linked'&&r.u!=null)||(S.nf==='none'&&r.u==null))).sort((a,b)=>b.g-a.g);
+  const L=rows.filter(r=>(!q||r.n.toLowerCase().includes(q)||(r.u!=null&&name(r.u).toLowerCase().includes(q)))&&(S.nf==='all'||(S.nf==='check'&&(r.m==='likely'||r.m==='manual'))||(S.nf==='linked'&&r.u!=null)||(S.nf==='none'&&r.u==null))).sort(nsortFn());
   const linked=rows.filter(r=>r.u!=null),linkedU=new Set(linked.map(r=>r.u)).size,unl=rows.filter(r=>r.u==null);
   const TG={exact:['t-exact','точно: та же игра'],nick:['t-nick','ник совпадает'],likely:['t-likely','вероятно, проверь'],manual:['t-manual','задано вручную'],none:['t-none','не связан']};
   const opts=Object.entries(D.PL).sort((a,b)=>a[1].localeCompare(b[1]));
@@ -13,7 +19,7 @@ function nicks(){
   <div class="pan full"><h2>Сопоставление ников</h2>
   <p class="mut" style="margin-top:0">Связь говорит, что ник на fiim и аккаунт на imafia — один человек. От неё зависит вся общая статистика. «Точно» — та же игра записана на обоих сайтах с одинаковой рассадкой и ролями. Правки сохраняются сразу и применяются ко всем вкладкам. Эту вкладку видишь и меняешь только ты как владелец страницы.</p>
   <div class="row"><div class="seg" id="nfSeg">${[['check','Проверить'],['all','Все'],['linked','Связанные'],['none','Не связанные']].map(([v,t])=>`<button data-v="${v}" class="${S.nf===v?'on':''}">${t}</button>`).join('')}</div><input type="search" id="nq" value="${esc(S.nq)}" placeholder="Поиск ника" aria-label="Поиск ника"><span class="mut" id="nsave">Правки сохраняются на сервере</span></div>
-  <div class="scroll"><table><thead><tr><th>Ник на fiim</th><th>Игр</th><th>Период</th><th>Аккаунт imafia</th><th>Как связан</th><th></th></tr></thead><tbody>${L.map(r=>`<tr><td>${esc(r.n)}</td><td>${r.g}</td><td>${r.first.slice(0,7)} – ${r.last.slice(0,7)}</td><td>${S.ne===r.n?`<select data-ns="${esc(r.n)}" aria-label="Аккаунт imafia для ${esc(r.n)}"><option value="">— не связан —</option>${opts.map(([id,n])=>`<option value="${id}" ${String(r.u)===id?'selected':''}>${esc(n)}</option>`).join('')}</select>`:(r.u!=null?nm(r.u):'<span class="mut">—</span>')}</td><td><span class="tag ${TG[r.m][0]}">${TG[r.m][1]}</span></td><td>${S.ne===r.n?`<button class="btn ghost sm" data-nd="1">Готово</button>`:`<button class="btn ghost sm" data-ne="${esc(r.n)}">Изменить</button>${Object.prototype.hasOwnProperty.call(OV,r.n)?` <button class="btn ghost sm" data-nr="${esc(r.n)}">Сбросить</button>`:''}`}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">Ничего не найдено</td></tr>'}</tbody></table></div>
+  <div class="scroll"><table><thead><tr>${nth('n','Ник на fiim')}${nth('g','Игр')}${nth('p','Период')}${nth('lg','Последняя игра')}${nth('u','Аккаунт imafia')}${nth('m','Как связан')}<th></th></tr></thead><tbody>${L.map(r=>`<tr><td>${esc(r.n)}</td><td>${r.g}</td><td>${r.first.slice(0,7)} – ${r.last.slice(0,7)}</td><td>${r.lg?fd(r.lg):'—'}</td><td>${S.ne===r.n?`<select data-ns="${esc(r.n)}" aria-label="Аккаунт imafia для ${esc(r.n)}"><option value="">— не связан —</option>${opts.map(([id,n])=>`<option value="${id}" ${String(r.u)===id?'selected':''}>${esc(n)}</option>`).join('')}</select>`:(r.u!=null?nm(r.u):'<span class="mut">—</span>')}</td><td><span class="tag ${TG[r.m][0]}">${TG[r.m][1]}</span></td><td>${S.ne===r.n?`<button class="btn ghost sm" data-nd="1">Готово</button>`:`${r.m==='likely'&&r.u!=null?`<button class="btn sm" data-nok="${esc(r.n)}">Подтвердить</button> `:''}<button class="btn ghost sm" data-ne="${esc(r.n)}">Изменить</button>${Object.prototype.hasOwnProperty.call(OV,r.n)?` <button class="btn ghost sm" data-nr="${esc(r.n)}">Сбросить</button>`:''}`}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">Ничего не найдено</td></tr>'}</tbody></table></div>
   </div></div>`;
 }
 async function saveOV(){
