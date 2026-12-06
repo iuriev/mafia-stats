@@ -7,11 +7,11 @@ import type { Game, PlayerKey, RawData } from '../../lib/types';
 
 const RES = { 1: 'победа города', 2: 'победа мафии', 0: 'ничья' } as const;
 
-export function GameCard({ g, me, D }: { g: Game; me: PlayerKey; D: Pick<RawData, 'PL'> }) {
+export function GameCard({ g, me, D, hl, pos, size }: { g: Game; me: PlayerKey; D: Pick<RawData, 'PL'>; hl?: boolean; pos?: number; size?: number }) {
   const { t } = useTranslation();
   const c = g.win === 1 ? 'var(--red)' : g.win === 2 ? 'var(--blk)' : 'var(--gold)';
   return (
-    <article className="gc" id={'g-' + g.id} style={{ borderTopColor: c }}>
+    <article className="gc" id={'g-' + g.id} style={{ borderTopColor: c, outline: hl ? '3px solid var(--red)' : undefined }} aria-posinset={pos} aria-setsize={size}>
       <h3>
         <span>{gameTitle(t, g)}</span>
         <span className="mut">

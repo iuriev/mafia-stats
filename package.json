@@ -23,6 +23,7 @@
     "node": ">=22.12"
   },
   "dependencies": {
+    "@tanstack/react-virtual": "^3.14.32",
     "i18next": "^27.2.11",
     "node-html-parser": "^7.0.1",
     "react": "^19.3.1",

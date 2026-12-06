@@ -1,5 +1,5 @@
 // «Игры»: карточки игр игрока или всего клуба с фильтрами роль/итог/игрок и «Показать ещё» (старый games()).
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { name } from '../../lib/players';
 import { gamePlayers, gamesList, normGres, resultOptions } from '../../lib/stats/games';
@@ -7,7 +7,7 @@ import type { Settings } from '../../lib/types';
 import { setS, useSettings } from '../../stores/settings';
 import { useSel } from '../overview/useSel';
 import { takeFocusGame } from './focus';
-import { GameCard } from './GameCard';
+import { GameGrid } from './GameGrid';
 import css from './Games.module.css';
 
 const MY_ROLE: [string, string][] = [['1', 'Я мирный'], ['2', 'Я шериф'], ['3', 'Я мафия'], ['4', 'Я дон']];
@@ -26,15 +26,11 @@ export default function Games() {
     if (gres !== S.gres) setS({ gres });
   }, [gres, S.gres]);
 
-  // Переход из «Вечер за вечером»: прокрутить к карточке и обвести её.
+  // Переход из другого раздела («Вечер за вечером», «Рекорды»): GameGrid прокручивает к карточке и обводит её.
+  const [focus, setFocus] = useState<string | null>(null);
   useEffect(() => {
     const id = takeFocusGame();
-    if (!id) return;
-    const el = document.getElementById('g-' + id);
-    if (el) {
-      el.scrollIntoView({ block: 'center' });
-      el.style.outline = '3px solid var(--red)';
-    }
+    if (id) setFocus(id);
   }, []);
 
   if (!sel) return null;
@@ -89,9 +85,7 @@ export default function Games() {
         </select>
         <span className="mut">{t('{{count}} игр', { count: L.length })}</span>
       </div>
-      <div className={css.gcards}>
-        {L.length ? L.slice(0, glim).map((g) => <GameCard key={g.id} g={g} me={me} D={ctx.D} />) : <div className="empty">{t('Нет игр под эти фильтры')}</div>}
-      </div>
+      {L.length ? <GameGrid games={L.slice(0, glim)} me={me} D={ctx.D} focus={focus} /> : <div className={css.gcards}><div className="empty">{t('Нет игр под эти фильтры')}</div></div>}
       {L.length > glim && (
         <div className="row" style={{ marginTop: 16 }}>
           <button type="button" className="btn ghost" id="more" onClick={() => setS({ glim: glim + 40 })}>

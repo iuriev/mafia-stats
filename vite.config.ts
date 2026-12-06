@@ -113,7 +113,8 @@ export default defineConfig(({ command }) => ({
         // Библиотеки (react, react-dom, scheduler, i18next, react-i18next, zustand и их зависимости) — отдельный чанк
         // vendor-<хэш>.js: код приложения меняется чаще, а vendor между деплоями остаётся в кэше браузера.
         // Помощники rolldown для CommonJS (react — CJS) он сам кладёт в крошечный rolldown-runtime-<хэш>.js — тоже стабильный.
-        codeSplitting: { groups: [{ name: 'vendor', test: /[\\/]node_modules[\\/]/ }] },
+        // @tanstack/react-virtual нужен только «Играм» — остаётся в их ленивом чанке, старт посетителя не растёт.
+        codeSplitting: { groups: [{ name: 'vendor', test: /[\\/]node_modules[\\/](?!@tanstack[\\/])/ }] },
         chunkFileNames: jsName,
         assetFileNames: (a) =>
           a.originalFileNames.length > 0 && a.originalFileNames.every(isPrivate)
