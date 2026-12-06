@@ -7,7 +7,7 @@ export const REC_LABEL: Record<RecKey, string> = {
   sherStreak: 'Серия побед шерифом',
   donStreak: 'Серия побед доном',
   perfect: 'Идеальный вечер',
-  eveStreak: 'Вечеров подряд без пропуска',
+  weekStreak: 'Недель подряд без пропуска',
   fkEve: 'Убит первым за вечер',
 };
 /** Шуточные антирекорды. */
@@ -17,8 +17,8 @@ export function recValue(t: TFunction, k: RecKey, v: number): string {
   switch (k) {
     case 'fkEve':
       return t('{{count}} раз', { count: v });
-    case 'eveStreak':
-      return t('{{count}} вечеров', { count: v });
+    case 'weekStreak':
+      return t('{{count}} недель', { count: v });
     default:
       return t('{{count}} игр', { count: v });
   }

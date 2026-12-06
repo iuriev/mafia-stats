@@ -11,8 +11,8 @@
  "{{count}} раз_few": "{{count}} раза",
  "{{count}} раз_many": "{{count}} раз",
  "{{count}} раз_other": "{{count}} раза",
- "{{count}} вечеров_one": "{{count}} вечер",
- "{{count}} вечеров_few": "{{count}} вечера",
- "{{count}} вечеров_many": "{{count}} вечеров",
- "{{count}} вечеров_other": "{{count}} вечера"
+ "{{count}} недель_one": "{{count}} неделя",
+ "{{count}} недель_few": "{{count}} недели",
+ "{{count}} недель_many": "{{count}} недель",
+ "{{count}} недель_other": "{{count}} недели"
 }

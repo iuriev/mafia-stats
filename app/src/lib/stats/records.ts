@@ -3,8 +3,8 @@
 import { team } from '../format';
 import type { Game, PlayerKey } from '../types';
 
-export type RecKey = 'winStreak' | 'sherStreak' | 'donStreak' | 'perfect' | 'eveStreak' | 'fkEve';
-export const REC_KEYS: RecKey[] = ['winStreak', 'sherStreak', 'donStreak', 'perfect', 'eveStreak', 'fkEve'];
+export type RecKey = 'winStreak' | 'sherStreak' | 'donStreak' | 'perfect' | 'weekStreak' | 'fkEve';
+export const REC_KEYS: RecKey[] = ['winStreak', 'sherStreak', 'donStreak', 'perfect', 'weekStreak', 'fkEve'];
 /** Идеальный вечер — от стольких игр. */
 export const PERFECT_MIN = 4;
 
@@ -46,6 +46,13 @@ interface Acc {
   evLast: Game | null;
 }
 
+/** Понедельник недели даты 'YYYY-MM-DD' (UTC, без часовых поясов). */
+export function weekOf(date: string): string {
+  const d = new Date(date + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
+  return d.toISOString().slice(0, 10);
+}
+
 const better = (cur: RecVal | null, v: number) => !cur || v > cur.v;
 
 const cache = new WeakMap<Game[], Map<PlayerKey, PlayerStats>>();
@@ -78,10 +85,10 @@ export function allStats(A: Game[]): Map<PlayerKey, PlayerStats> {
     if (a.evFk > 0) set(a, 'fkEve', a.evFk, g);
   };
 
-  // вечера клуба (даты) — для «вечеров подряд»
-  const dates = [...new Set(G.map((g) => g.date))];
-  const dIdx = new Map(dates.map((d, i) => [d, i]));
-  const lastDate = new Map<PlayerKey, { i: number; run: number }>();
+  // «недель подряд»: недели (пн–вс), в которые клуб играл; неделя без игр клуба серию не обрывает
+  const weeks = [...new Set(G.map((g) => weekOf(g.date)))];
+  const wIdx = new Map(weeks.map((w, i) => [w, i]));
+  const lastWeek = new Map<PlayerKey, { i: number; run: number }>();
 
   for (const g of G) {
     const ev = g.src + g.date;
@@ -91,13 +98,13 @@ export function allStats(A: Game[]): Map<PlayerKey, PlayerStats> {
         closeEvening(a);
         a.ev = ev;
         a.evGames = a.evWins = a.evFk = 0;
-        // вечера подряд
-        const di = dIdx.get(g.date)!;
-        const ld = lastDate.get(s.k);
-        if (!ld || ld.i !== di) {
-          const run = ld && ld.i === di - 1 ? ld.run + 1 : 1;
-          lastDate.set(s.k, { i: di, run });
-          set(a, 'eveStreak', run, g);
+        // недели подряд
+        const wi = wIdx.get(weekOf(g.date))!;
+        const lw = lastWeek.get(s.k);
+        if (!lw || lw.i !== wi) {
+          const run = lw && lw.i === wi - 1 ? lw.run + 1 : 1;
+          lastWeek.set(s.k, { i: wi, run });
+          set(a, 'weekStreak', run, g);
         }
       }
       const won = team(s.r) === g.win;

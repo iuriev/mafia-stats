@@ -5,7 +5,7 @@ import { ctxOf, fixture, FIXTURE } from '../../test/golden';
 import { makeKey } from '../players';
 import { selectGames } from '../select';
 import type { Game, PlayerKey, Role, Seat } from '../types';
-import { achievements, allStats, clubRecords } from './records';
+import { achievements, allStats, clubRecords, weekOf } from './records';
 
 let seq = 0;
 /** Игра: seats — [ключ, роль, доп?, убит первым?, лучший ход?]; win 1 — город, 2 — мафия. */
@@ -49,11 +49,24 @@ describe('allStats / clubRecords', () => {
     expect(s.get(7)!.recs.fkEve!.v).toBe(1);
   });
 
-  it('вечера подряд считаются по вечерам клуба, пропуск обрывает серию', () => {
-    const A = [G(day(1), 1, [[1, 1], [2, 1]]), G(day(2), 1, [[1, 1]]), G(day(3), 1, [[1, 1], [2, 1]]), G(day(4), 1, [[2, 1]])];
+  it('weekOf: понедельник недели', () => {
+    expect(weekOf('2026-12-02')).toBe('2026-11-30'); // среда
+    expect(weekOf('2026-12-06')).toBe('2026-11-30'); // воскресенье
+    expect(weekOf('2026-11-30')).toBe('2026-11-30');
+  });
+
+  it('недели подряд: хватает одной игры в неделю; пропущенная неделя обрывает; неделя без игр клуба — нет', () => {
+    // клуб: среда+пятница каждую неделю; игрок 1 — только по средам → серия не рвётся из-за пятниц
+    const A = [
+      G('2026-01-07', 1, [[1, 1], [2, 1]]), G('2026-01-09', 1, [[2, 1]]), // неделя 1
+      G('2026-01-14', 1, [[1, 1]]), G('2026-01-16', 1, [[2, 1]]), // неделя 2
+      // неделя 3 (19–25.01) клуб не играл
+      G('2026-01-28', 1, [[1, 1]]), // неделя 4: игрок 2 пропустил
+      G('2026-02-04', 1, [[1, 1], [2, 1]]), // неделя 5
+    ];
     const s = allStats(A);
-    expect(s.get(1)!.recs.eveStreak!.v).toBe(3);
-    expect(s.get(2)!.recs.eveStreak!.v).toBe(2); // 3-е и 4-е
+    expect(s.get(1)!.recs.weekStreak!.v).toBe(4);
+    expect(s.get(2)!.recs.weekStreak!.v).toBe(2);
   });
 
   it('ничья в клубе — держатель тот, кто достиг раньше', () => {
