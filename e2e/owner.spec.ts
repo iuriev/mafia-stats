@@ -58,6 +58,32 @@ test('«Подготовка к игре»: список ников → прог
   await expect(box).toHaveValue('');
 });
 
+test('«Подготовка к игре»: «Скрыть» убирает факт до перезагрузки страницы', async ({ page, mobile, request }) => {
+  await openPriv(page, mobile, 'Подготовка к игре', 'Подготовка к игре');
+  const d = await siteData(request);
+  const cnt = new Map<number, number>();
+  for (const g of d.G.slice(-300)) for (const p of g[6]) if (p[0] > 0) cnt.set(p[0], (cnt.get(p[0]) ?? 0) + 1);
+  const nicks = [...cnt].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([u]) => d.PL[u]!);
+  await main(page).getByRole('textbox', { name: 'Кто сегодня играет' }).fill(nicks.join('\n'));
+  await main(page).getByRole('button', { name: 'Составить прогноз' }).click();
+  const panel = page.locator('#fcfacts');
+  await expect(main(page).getByRole('heading', { level: 2, name: 'Интересные факты о сегодняшних игроках' })).toBeVisible();
+  const items = panel.getByRole('listitem');
+  const n = await items.count();
+  test.skip(n === 0, 'у этого состава нет фактов');
+  const first = items.first();
+  const txt = (await first.locator('p').textContent())!;
+  await expectNoHScroll(page);
+  await first.getByRole('button', { name: 'Скрыть' }).click();
+  await expect(panel.getByText(txt, { exact: true })).toHaveCount(0);
+  // ничего не сохраняется: после перезагрузки факт снова на месте (состав — в настройках, прогноз — заново)
+  await page.reload();
+  await waitReady(page);
+  const btn = main(page).getByRole('button', { name: 'Составить прогноз' });
+  if (await btn.isVisible()) await btn.click();
+  await expect(panel.getByText(txt, { exact: true })).toBeVisible();
+});
+
 test('прогноз считается в Web Worker\'е из dist/private/: владельцу JS без кэша, посетителю 404', async ({ page, mobile, request, playwright, baseURL }) => {
   await openPriv(page, mobile, 'Подготовка к игре', 'Подготовка к игре');
   const d = await siteData(request);

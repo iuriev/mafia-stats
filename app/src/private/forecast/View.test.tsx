@@ -1,6 +1,6 @@
 // «Подготовка к игре»: вставленный список (опечатки, новичок) → таблица прогноза с цифрами эталона fcSim,
 // состав за столом, факты, советы; поповер выбора игрока меняет S.fpick; «Очистить»; украинский.
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
@@ -127,6 +127,41 @@ describe.skipIf(!hasGolden('forecast'))('подготовка к игре', () =
     expect(items[0]!.firstElementChild).toHaveTextContent('Ювілей');
     expect(items[0]).toHaveTextContent('Перша ж сьогоднішня гра Еріх стане 200-ю в клубі.');
     expect(facts).toHaveTextContent('Сьогодні 1 ювілей.');
+  });
+
+  it('«Скрыть» убирает карточку (и юбилей), счётчик — по видимым; после перезагрузки все снова на месте', async () => {
+    const user = userEvent.setup();
+    await open();
+    await result();
+    const D = fixture(), ctx = ctxOf(D);
+    const { A } = selectGames(D, makeKey(ctx), { src: 'all', per: 'all' }, D.ME);
+    const fx = fcFacts(A, KEYS.filter((k): k is PlayerKey => k != null))!;
+    const facts = document.querySelector<HTMLElement>('#fcfacts')!;
+    const list = facts.querySelector<HTMLElement>('[data-facts]')!;
+    const first = within(list).getAllByRole('listitem')[0]!;
+    const txt = first.querySelector('p')!.textContent!;
+    await user.click(within(first).getByRole('button', { name: 'Скрыть' }));
+    expect(within(list).queryByText((_, el) => el?.tagName === 'P' && el.textContent === txt)).toBeNull();
+    expect(within(list).getAllByRole('listitem')).toHaveLength(Math.min(12, fx.out.length - 1));
+    expect(facts).toHaveTextContent(`Нашёл ${fx.F.length - 1} необычных закономерностей`);
+    if (fx.out.length - 1 > 12) expect(screen.getByRole('button', { name: `Показать все (${fx.out.length - 1})` })).toBeInTheDocument();
+    else expect(screen.queryByRole('button', { name: /^Показать все/ })).toBeNull();
+    // юбилей тоже скрывается, вместе с его строкой
+    const jbl = facts.querySelector<HTMLElement>('[data-jubilees]')!;
+    await user.click(within(jbl).getByRole('button', { name: 'Скрыть' }));
+    expect(facts.querySelector('[data-jubilees]')).toBeNull();
+    expect(facts).not.toHaveTextContent('юбилей');
+    // скрыть всё — раздел пропадает, а не пишет «Ничего аномального»
+    const more = screen.queryByRole('button', { name: /^Показать все/ });
+    if (more) await user.click(more);
+    for (const b of within(document.querySelector<HTMLElement>('[data-facts]')!).getAllByRole('button', { name: 'Скрыть' })) await user.click(b);
+    expect(document.querySelector('#fcfacts')).toBeNull();
+    // «перезагрузка» — новый монтаж: ничего не сохранено
+    cleanup();
+    await open();
+    await result();
+    expect(within(document.querySelector<HTMLElement>('[data-facts]')!).getAllByRole('listitem')).toHaveLength(Math.min(12, fx.out.length));
+    expect(document.querySelector('#fcfacts')).toHaveTextContent('Сегодня 1 юбилей.');
   });
 
   it('один известный игрок + новичок: закономерностей нет, юбилей всё равно виден', async () => {

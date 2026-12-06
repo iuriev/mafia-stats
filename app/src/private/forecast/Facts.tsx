@@ -1,5 +1,7 @@
 // «Интересные факты о сегодняшних игроках»: сверху юбилеи (всегда), дальше закономерности —
-// не больше двух на игрока сверху, «Показать все».
+// не больше двух на игрока сверху, «Показать все». У каждой карточки «×» — скрыть до перезагрузки страницы
+// (чтобы факт, висящий несколько туров, не попадал в скриншот); ничего не сохраняется.
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Panel } from '../../components/Panel';
 import { name } from '../../lib/players';
@@ -8,7 +10,10 @@ import { setS, useS } from '../../stores/settings';
 import { factSegs, type Fact, type FactsOut, type JubileeFact } from '../lib/forecast';
 import css from './Forecast.module.css';
 
-function Card({ D, f }: { D: RawData; f: Fact }) {
+/** Устойчивый ключ факта (не индекс: список меняется при «Показать все» и скрытии). */
+const fid = (f: Fact) => `${f.cls}|${String(f.k)}|${f.tpl}|${JSON.stringify(f.v)}`;
+
+function Card({ D, f, onHide }: { D: RawData; f: Fact; onHide: () => void }) {
   const { t } = useTranslation();
   const big = (f as JubileeFact).big;
   return (
@@ -19,6 +24,11 @@ function Card({ D, f }: { D: RawData; f: Fact }) {
           typeof s === 'string' ? s : s.b ? <b key={j} data-notr>{name(D, s.k)}</b> : <span key={j} data-notr>{name(D, s.k)}</span>,
         )}
       </p>
+      <button type="button" className={css.fhide} title={t('Скрыть')} aria-label={t('Скрыть')} onClick={onHide}>
+        <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" d="M6 6l12 12M18 6 6 18" />
+        </svg>
+      </button>
     </div>
   );
 }
@@ -26,36 +36,45 @@ function Card({ D, f }: { D: RawData; f: Fact }) {
 export function FcFacts({ D, fx, jb = [] }: { D: RawData; fx: FactsOut | null; jb?: JubileeFact[] }) {
   const { t } = useTranslation();
   const fall = useS('fall');
-  const tops = fx ? (fall ? fx.out : fx.out.slice(0, 12)) : [];
+  // скрытые карточки — только в памяти: после перезагрузки снова видны все
+  const [hid, setHid] = useState<ReadonlySet<string>>(() => new Set());
+  const hide = (f: Fact) => setHid((h) => new Set(h).add(fid(f)));
+  const shown = (f: Fact) => !hid.has(fid(f));
+  const jbs = jb.filter(shown);
+  const out = fx ? fx.out.filter(shown) : [];
+  const tops = fall ? out : out.slice(0, 12);
+  // все закономерности скрыты — без счётчика и без «Ничего аномального»
+  const allHidden = !!fx && fx.F.length > 0 && !out.length;
+  if (!jbs.length && (!fx || allHidden)) return null;
   return (
     <Panel title={t('Интересные факты о сегодняшних игроках')} className="full" id="fcfacts">
-      {jb.length > 0 && (
+      {jbs.length > 0 && (
         <>
           <p className="mut" style={{ marginTop: -4 }}>
-            {t('Сегодня {{count}} юбилей.', { count: jb.length })}
+            {t('Сегодня {{count}} юбилей.', { count: jbs.length })}
           </p>
           <div className={css.facts} role="list" data-jubilees style={{ marginBottom: 16 }}>
-            {jb.map((f, i) => (
-              <Card key={i} D={D} f={f} />
+            {jbs.map((f) => (
+              <Card key={fid(f)} D={D} f={f} onHide={() => hide(f)} />
             ))}
           </div>
         </>
       )}
-      {fx && (
+      {fx && !allHidden && (
         <>
-          <p className="mut" style={jb.length ? undefined : { marginTop: -4 }}>
-            {t('Нашёл {{n}} необычных закономерностей. Показываю только то, что вряд ли объясняется случайностью малой выборки; самое неожиданное — сверху.', { n: fx.F.length })}
+          <p className="mut" style={jbs.length ? undefined : { marginTop: -4 }}>
+            {t('Нашёл {{n}} необычных закономерностей. Показываю только то, что вряд ли объясняется случайностью малой выборки; самое неожиданное — сверху.', { n: fx.F.length - (fx.out.length - out.length) })}
           </p>
           {fx.F.length ? (
             <>
               <div className={css.facts} role="list" data-facts>
-                {tops.map((f, i) => (
-                  <Card key={i} D={D} f={f} />
+                {tops.map((f) => (
+                  <Card key={fid(f)} D={D} f={f} onHide={() => hide(f)} />
                 ))}
               </div>
-              {fx.out.length > 12 && (
+              {out.length > 12 && (
                 <button className="btn ghost sm" id="fall" type="button" style={{ marginTop: 12 }} onClick={() => setS({ fall: !fall })}>
-                  {fall ? t('Свернуть') : t('Показать все ({{n}})', { n: fx.out.length })}
+                  {fall ? t('Свернуть') : t('Показать все ({{n}})', { n: out.length })}
                 </button>
               )}
             </>

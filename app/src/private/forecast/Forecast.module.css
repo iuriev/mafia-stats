@@ -278,11 +278,37 @@
 }
 
 .fact {
+  position: relative;
   background: var(--bg);
   border: 1px solid var(--line);
   border-left: 4px solid var(--mut);
   border-radius: 12px;
   padding: 12px 14px;
+}
+
+/* «Скрыть»: тихий крестик в правом верхнем углу, рядом с ярлыком (под него — отступ справа у ярлыка) */
+.fhide {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--mut);
+  opacity: .55;
+  cursor: pointer;
+}
+
+.fhide:hover,
+.fhide:focus-visible {
+  opacity: 1;
+  background: var(--pan);
+  color: var(--ink);
 }
 
 .fact.up {
@@ -314,6 +340,8 @@
 }
 
 .ftag {
+  display: block;
+  padding-right: 26px;
   font-size: 11px;
   font-weight: 800;
   text-transform: uppercase;
