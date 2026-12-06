@@ -1,6 +1,7 @@
 // «Видео с играми» (публичный раздел): игры выбранного игрока, у которых есть видео, — его речи с таймкодами,
 // кнопка «Игра с начала», ссылка на разбор и «Стол и итог». Перенос videos()/vdTable() из site/private.js.
-import { useEffect, useMemo, useState } from 'react';
+// Список игр — из лёгкого списка базы; речи каждая карточка грузит сама (файл игры), когда подходит к экрану.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GameTitle, RoleBadge } from '../../components/bits';
 import { useRoute } from '../../hooks/useRoute';
@@ -8,11 +9,11 @@ import { fd, RN, team } from '../../lib/format';
 import { makeKey, name } from '../../lib/players';
 import { buildHash } from '../../lib/route';
 import { selectGames } from '../../lib/select';
-import { dupPairs, mafiaSlots, playerVideos, vdFin, vdStage, type PlayerVideo } from '../../lib/stats/videos';
+import { dupPairs, mafiaSlots, playerVideos, slotSpeeches, vdFin, vdStage, type PlayerVideo } from '../../lib/stats/videos';
 import type { Game, PlayerKey } from '../../lib/types';
 import { useData } from '../../stores/data';
 import { useS } from '../../stores/settings';
-import { loadVideos, useVideos } from '../../stores/videos';
+import { loadGame, loadVideos, useVideos } from '../../stores/videos';
 import type { ViewProps } from '../registry';
 import { StartRow, TimeBtn, VideoDialog } from './player';
 import css from './Videos.module.css';
@@ -61,13 +62,33 @@ export function GameTable({ g, fin, me }: { g: Game; fin: string; me: PlayerKey 
   );
 }
 
+/** Вызвать load, когда элемент подойдёт к экрану (с запасом); без IntersectionObserver — сразу. */
+function useNear<E extends Element>(load: () => void, on: boolean) {
+  const ref = useRef<E>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!on || !el) return;
+    if (typeof IntersectionObserver === 'undefined') return load();
+    const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && (io.disconnect(), load()), { rootMargin: '600px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [load, on]);
+  return ref;
+}
+
 function Card({ x, me, meCode }: { x: PlayerVideo; me: PlayerKey; meCode: string }) {
   const { t } = useTranslation();
-  const { g, v, vid, sp } = x;
+  const { g, v, vid } = x;
+  const d = useVideos((s) => s.det[vid]);
+  const load = useCallback(() => void loadGame(vid), [vid]);
+  // речи размечены, а файла игры ещё нет; после ошибки — только по кнопке «Повторить»
+  const wait = !!v[3] && typeof d !== 'object' && d !== 'err';
+  const ref = useNear<HTMLElement>(load, wait && d === undefined);
+  const sp = typeof d === 'object' ? slotSpeeches(d, g.mi + 1) : [];
   const won = team(g.role) === g.win;
   const f = vdFin(v[5], t);
   return (
-    <article className="gc vdc" style={{ borderTopColor: teamColor(g.role) }}>
+    <article ref={ref} className="gc vdc" style={{ borderTopColor: teamColor(g.role) }} aria-busy={wait || undefined}>
       <h3>
         <span>
           <GameTitle g={g} /> · {t('слот')} {g.mi + 1}
@@ -86,6 +107,15 @@ function Card({ x, me, meCode }: { x: PlayerVideo; me: PlayerKey; meCode: string
       </StartRow>
       {!v[3] ? (
         <p className={'mut ' + css.vdn}>{t('Речи ещё не размечены.')}</p>
+      ) : d === 'err' ? (
+        <p className={'mut ' + css.vdn}>
+          {t('Не удалось загрузить речи.')}{' '}
+          <button type="button" className="btn ghost sm" onClick={load}>
+            {t('Повторить')}
+          </button>
+        </p>
+      ) : typeof d !== 'object' ? (
+        <p className={'mut ' + css.vdn}>{t('Загружаю речи…')}</p>
       ) : sp.length ? (
         <ul className={css.vdl}>
           {sp.map((s, i) => {
@@ -119,15 +149,16 @@ export default function VideosView(_: ViewProps) {
   const ctx = useData((s) => s.ctx);
   const src = useS('src');
   const per = useS('per');
-  const db = useVideos();
+  const st = useVideos((s) => s.st);
+  const G = useVideos((s) => s.G);
   const [lim, setLim] = useState(STEP);
   useEffect(() => void loadVideos(), []);
 
   const sel = ctx && me != null ? selectGames(ctx.D, makeKey(ctx), { src, per }, me) : null;
-  const L = useMemo(() => (sel && db.st === 'ok' ? playerVideos(sel.M, db, dupPairs(ctx!.D)) : []), [sel, db, ctx]);
+  const L = useMemo(() => (sel && st === 'ok' ? playerVideos(sel.M, { G }, dupPairs(ctx!.D)) : []), [sel, st, G, ctx]);
 
-  if (db.st === 'idle' || db.st === 'loading') return <div className="loading">{t('Загружаю видео…')}</div>;
-  if (db.st === 'err' || !ctx || !sel || me == null)
+  if (st === 'idle' || st === 'loading') return <div className="loading">{t('Загружаю видео…')}</div>;
+  if (st === 'err' || !ctx || !sel || me == null)
     return (
       <div className="pan">
         <p style={{ margin: 0 }}>{t('Не удалось загрузить базу видео. Обнови страницу.')}</p>

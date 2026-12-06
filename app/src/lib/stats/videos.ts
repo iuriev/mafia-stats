@@ -1,4 +1,5 @@
-// Видео с играми и разбор игры: формат базы dist/videos.json (scripts/build-videos.mjs) и чистые функции
+// Видео с играми и разбор игры: форматы базы (полная dist/videos.json — scripts/build-videos.mjs; лёгкий список и файлы
+// игр — scripts/data-version.mjs) и чистые функции
 // (перенос vdGame/vdKind/vdStage/vdFin/fmtT/videos()/analysis() из site/private.js).
 // Тексты этапов и финалов — ключи перевода: t по умолчанию — без перевода (русский, как в эталоне).
 import type { Game, MyGame, PlayerKey, RawData } from '../types';
@@ -17,12 +18,40 @@ export interface Analysis {
   tl: [t: number | null, stage: string, text: string][];
   pl: [slot: number, grade: number, text: string][];
 }
-/** Игра в базе: [ролик, начало, конец, речи или null, разбор или null, финал 3x3|2x2|1x1|guess|'']. */
-export type VideoGame = [vid: string, start: number, end: number, speeches: Speech[] | null, analysis: Analysis | null, fin: string];
-export interface VideoDb {
+/** Игра в полной базе dist/videos.json: [ролик, начало, конец, речи или null, разбор или null, финал 3x3|2x2|1x1|guess|'']. */
+export type VideoFull = [vid: string, start: number, end: number, speeches: Speech[] | null, analysis: Analysis | null, fin: string];
+/** Полная база (dist/videos.json): нужна «Спросить» (речи всех игр) и как запасной вариант без window.__DATA__. */
+export interface VideoDbFull {
   V: Record<string, VideoMeta>;
-  G: Record<string, VideoGame>;
+  G: Record<string, VideoFull>;
 }
+/** Игра в лёгком списке: речи и разбор — флаги 1|0, сами они — в файле игры /assets/v/<id>-<хэш>.json
+ *  ('' — файла нет: ни речей, ни разбора, или список собран из полной базы и подробности уже есть). */
+export type VideoEntry = [vid: string, start: number, end: number, speeches: 0 | 1, analysis: 0 | 1, fin: string, file: string];
+/** Лёгкий список видео (dist/assets/vlist-<хэш>.json). */
+export interface VideoList {
+  V: Record<string, VideoMeta>;
+  G: Record<string, VideoEntry>;
+}
+/** Файл игры: [речи или null, разбор или null]. */
+export type VideoDetail = [speeches: Speech[] | null, analysis: Analysis | null];
+
+/** Адрес файла игры по id и хэшу из списка. */
+export const videoFile = (gid: string, hash: string): string => `/assets/v/${gid}-${hash}.json`;
+
+/** Полная база → список (без файлов) и подробности всех игр — как если бы все файлы игр уже загрузились. */
+export function splitFull(db: Partial<VideoDbFull>): { list: VideoList; det: Record<string, VideoDetail> } {
+  const list: VideoList = { V: db.V || {}, G: {} };
+  const det: Record<string, VideoDetail> = {};
+  for (const [gid, [vid, a, b, sp, an, fin]] of Object.entries(db.G || {})) {
+    list.G[gid] = [vid, a, b, sp ? 1 : 0, an ? 1 : 0, fin, ''];
+    if (sp || an) det[gid] = [sp, an];
+  }
+  return { list, det };
+}
+
+/** Игра из списка и её подробности — в формате полной базы (для «Спросить»). */
+export const joinVideo = (e: VideoEntry, d: VideoDetail | undefined): VideoFull => [e[0], e[1], e[2], d?.[0] ?? null, d?.[1] ?? null, e[5]];
 
 /** Время в видео: м:сс или ч:мм:сс. */
 export function fmtT(s: number): string {
@@ -66,7 +95,7 @@ export function dupPairs(D: Pick<RawData, 'G'>): Map<string, string> {
 }
 
 /** Видео игры (или её дубля) и id, под которым игра лежит в базе (для ссылки на разбор). */
-export function findVideo(db: VideoDb, pair: Map<string, string>, gid: string): { v: VideoGame; id: string } | null {
+export function findVideo<T>(db: { G: Record<string, T> }, pair: Map<string, string>, gid: string): { v: T; id: string } | null {
   if (db.G[gid]) return { v: db.G[gid], id: gid };
   const d = pair.get(gid);
   return d != null && db.G[d] ? { v: db.G[d], id: d } : null;
@@ -74,24 +103,24 @@ export function findVideo(db: VideoDb, pair: Map<string, string>, gid: string): 
 
 export interface PlayerVideo {
   g: MyGame;
-  v: VideoGame;
-  /** id игры в базе видео (сама игра или её дубль). */
+  v: VideoEntry;
+  /** id игры в базе видео (сама игра или её дубль); по нему грузится файл игры с речами. */
   vid: string;
-  /** Речи игрока (его слот). */
-  sp: Speech[];
 }
 
-/** Игры игрока с видео, новые сверху (M — выборка по фильтрам). */
-export function playerVideos(M: MyGame[], db: VideoDb, pair: Map<string, string>): PlayerVideo[] {
+/** Игры игрока с видео, новые сверху (M — выборка по фильтрам). Речи — в файле игры, см. slotSpeeches. */
+export function playerVideos(M: MyGame[], db: Pick<VideoList, 'G'>, pair: Map<string, string>): PlayerVideo[] {
   const out: PlayerVideo[] = [];
   for (let i = M.length - 1; i >= 0; i--) {
     const g = M[i]!;
     const f = findVideo(db, pair, g.id);
-    if (!f) continue;
-    out.push({ g, v: f.v, vid: f.id, sp: (f.v[3] || []).filter((s) => s[0] === g.mi + 1) });
+    if (f) out.push({ g, v: f.v, vid: f.id });
   }
   return out;
 }
+
+/** Речи одного слота из файла игры. */
+export const slotSpeeches = (d: VideoDetail | undefined, slot: number): Speech[] => (d?.[0] || []).filter((s) => s[0] === slot);
 
 /** Игра для разбора по id из базы (без фильтров, все игры D.G): места с ключами игроков, доп и «убит первым». */
 export function analysisGame(D: Pick<RawData, 'G'>, keyFn: (p: number) => PlayerKey, gid: string): Game | null {

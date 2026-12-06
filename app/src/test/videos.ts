@@ -1,6 +1,6 @@
 // Синтетическая база видео для тестов «Видео с играми» и «Разбора игры» (по играм фикстуры data.json).
 import { vi } from 'vitest';
-import type { Analysis, Speech, VideoDb } from '../lib/stats/videos';
+import { splitFull, videoFile, type Analysis, type Speech, type VideoDbFull } from '../lib/stats/videos';
 import type { RawData } from '../lib/types';
 import { FIXTURE } from './golden';
 import { readFileSync } from 'node:fs';
@@ -11,8 +11,8 @@ export const AN_GAME = 'club-190';
 export const NOEMBED_GAME = 'club-189';
 
 /** Все игры 5686 на imafia получают видео (их больше 30 — для «Показать ещё»); club-190 — с речами и разбором. */
-export function videoDb(D: RawData): VideoDb {
-  const db: VideoDb = { V: { vidA: ['Игры 02.12.2026', '2026-12-02', 1], vidB: ['Без встраивания', '2026-12-02', 0] }, G: {} };
+export function videoDb(D: RawData): VideoDbFull {
+  const db: VideoDbFull = { V: { vidA: ['Игры 02.12.2026', '2026-12-02', 1], vidB: ['Без встраивания', '2026-12-02', 0] }, G: {} };
   for (const g of D.G) if (g[1] === 'i' && g[6].some((s) => s[0] === 5686)) db.G[g[0]] = ['vidA', 100, 200, null, null, ''];
   const sp: Speech[] = [
     [2, 1234, 1290, 'day', 'Речь KHARKIV в первый день.', 10, ''],
@@ -30,15 +30,38 @@ export function videoDb(D: RawData): VideoDb {
   return db;
 }
 
-/** fetch: data.json — фикстура, /videos.json — синтетическая база (или ошибка), остальное — 404. */
-export function stubFetchVideos(D: RawData, { fail = false } = {}) {
+/** Адрес лёгкого списка в тестах с window.__DATA__.vlist (split). */
+export const VLIST = '/assets/vlist-test000000.json';
+/** Адрес полной базы с хэшем в тестах split. */
+export const VFULL = '/assets/videos-test000000.json';
+const HASH = 'test000000';
+
+/** fetch: data.json — фикстура, /videos.json — синтетическая база (или ошибка), остальное — 404.
+ *  split: ещё и window.__DATA__ как после сборки — лёгкий список VLIST и файлы игр /assets/v/<id>-<хэш>.json
+ *  (failList — список не отдаётся, failGames — эти файлы игр отдают 404). Сбросить — unstubVideos(). */
+export function stubFetchVideos(
+  D: RawData,
+  { fail = false, split = false, failList = false, failGames = [] as string[] } = {},
+) {
   const body = readFileSync(FIXTURE);
+  const db = videoDb(D);
+  const { list, det } = splitFull(db);
+  for (const [gid, e] of Object.entries(list.G)) if (det[gid]) e[6] = HASH;
+  if (split) window.__DATA__ = { data: '/data.json', videos: VFULL, vlist: VLIST };
   const f = vi.fn(async (url: string | URL) => {
     const u = String(url);
-    if (u.endsWith('videos.json')) return fail ? new Response('no', { status: 500 }) : Response.json(videoDb(D));
+    if (split && u === VLIST) return failList ? new Response('no', { status: 404 }) : Response.json(list);
+    const gid = Object.keys(det).find((g) => u === videoFile(g, HASH));
+    if (split && gid) return failGames.includes(gid) ? new Response('no', { status: 404 }) : Response.json(det[gid]);
+    if (u.endsWith('videos.json') || u === VFULL) return fail ? new Response('no', { status: 500 }) : Response.json(db);
     if (u.endsWith('data.json')) return new Response(new Uint8Array(body), { headers: { 'content-length': String(body.length) } });
     return new Response('{}', { status: 404 });
   });
   vi.stubGlobal('fetch', f);
   return f;
+}
+
+/** Убрать window.__DATA__, который ставит stubFetchVideos({ split: true }). */
+export function unstubVideos(): void {
+  delete window.__DATA__;
 }

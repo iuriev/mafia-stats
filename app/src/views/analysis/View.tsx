@@ -1,6 +1,7 @@
 // «Разбор игры» (публичный раздел, #analysis.<id игры>-<код игрока>): сводка, решающий момент, оценка каждого
 // игрока по его настоящей роли и ход игры с таймкодами. Перенос analysis() из site/private.js.
 // Заголовки панелей «Игроки» и «Ход игры» переводит Panel (ключи — в uk.json рядом).
+// Игра — из лёгкого списка базы видео, разбор и речи — из файла игры (loadGame).
 import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GameTitle } from '../../components/bits';
@@ -11,7 +12,7 @@ import { makeKey, name } from '../../lib/players';
 import { buildHash } from '../../lib/route';
 import { analysisGame, mafiaSlots } from '../../lib/stats/videos';
 import { useData } from '../../stores/data';
-import { loadVideos, useVideos } from '../../stores/videos';
+import { loadGame, loadVideos, useVideos } from '../../stores/videos';
 import type { ViewProps } from '../registry';
 import { StartRow, TimeBtn, VideoDialog } from '../videos/player';
 import vcss from '../videos/Videos.module.css';
@@ -31,27 +32,40 @@ export default function AnalysisView({ arg }: ViewProps) {
   const ctx = useData((s) => s.ctx);
   const st = useVideos((s) => s.st);
   const v = useVideos((s) => s.G[arg]);
-  useEffect(() => void loadVideos(), []);
+  const d = useVideos((s) => s.det[arg]);
+  useEffect(() => void loadVideos().then(() => loadGame(arg)), [arg]);
   const g = useMemo(() => (ctx ? analysisGame(ctx.D, makeKey(ctx), arg) : null), [ctx, arg]);
 
-  if (st === 'idle' || st === 'loading') return <div className="loading">{t('Загружаю разбор…')}</div>;
   const back = (
     <a className="btn ghost sm" href={'#' + buildHash('videos', '', meCode)}>
       ← {t('К видео с играми')}
     </a>
   );
-  const A = v?.[4];
-  if (st === 'err' || !v || !A || !g || !ctx)
+  const has = st === 'ok' && !!v?.[4];
+  if (st === 'idle' || st === 'loading' || (has && (d === undefined || d === 'loading'))) return <div className="loading">{t('Загружаю разбор…')}</div>;
+  const A = typeof d === 'object' ? d[1] : null;
+  if (st === 'err' || d === 'err' || !v || !A || !g || !ctx)
     return (
       <div className="grid">
         <div className="pan full">
           {back}
-          <p className="empty">{st === 'err' ? t('Не удалось загрузить базу видео. Обнови страницу.') : t('Разбора этой игры пока нет.')}</p>
+          {st === 'err' ? (
+            <p className="empty">{t('Не удалось загрузить базу видео. Обнови страницу.')}</p>
+          ) : d === 'err' ? (
+            <p className="empty">
+              {t('Не удалось загрузить разбор.')}{' '}
+              <button type="button" className="btn ghost sm" onClick={() => void loadGame(arg)}>
+                {t('Повторить')}
+              </button>
+            </p>
+          ) : (
+            <p className="empty">{t('Разбора этой игры пока нет.')}</p>
+          )}
         </div>
       </div>
     );
   const vid = v[0];
-  const sp = v[3] || [];
+  const sp = (typeof d === 'object' && d[0]) || [];
   const res = g.win === 1 ? t('Победа города') : g.win === 2 ? t('Победа мафии') : t('Ничья');
   return (
     <div className="grid">

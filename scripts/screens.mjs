@@ -101,6 +101,16 @@ async function shoot() {
           const snap = async (name) => {
             // расчёт в Web Worker'е закончен (components/Busy.tsx: data-busy, пока идёт)
             await page.waitForFunction(() => !document.querySelector('[data-busy]'));
+            // «Видео с играми»: речи карточка грузит, когда подходит к экрану, — пройти по всем и дождаться загрузки
+            await page.evaluate(async () => {
+              const busy = [...document.querySelectorAll('main article[aria-busy]')];
+              for (const a of busy) {
+                a.scrollIntoView();
+                await new Promise((r) => setTimeout(r, 30));
+              }
+              if (busy.length) scrollTo(0, 0);
+            });
+            await page.waitForFunction(() => !document.querySelector('main article[aria-busy]'));
             await settle(page);
             await page.screenshot({ path: join(out, prefix + name + '.png'), fullPage: true, animations: 'disabled', caret: 'hide' });
             n++;

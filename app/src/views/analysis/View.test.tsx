@@ -7,12 +7,15 @@ import { setLang } from '../../i18n';
 import { resetVideos } from '../../stores/videos';
 import { resetApp } from '../../test/app';
 import { fixture, hasGolden } from '../../test/golden';
-import { AN_GAME, stubFetchVideos } from '../../test/videos';
+import { AN_GAME, stubFetchVideos, unstubVideos, VLIST } from '../../test/videos';
 
 /** Панель раздела по заголовку h2. */
 const panel = (title: string) => screen.getByText(title, { selector: 'h2' }).closest<HTMLElement>('.pan')!;
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  unstubVideos();
+  vi.unstubAllGlobals();
+});
 
 describe.skipIf(!hasGolden('videos'))('разбор игры', () => {
   beforeEach(async () => {
@@ -71,5 +74,34 @@ describe.skipIf(!hasGolden('videos'))('разбор игры', () => {
     expect(screen.getByRole('link', { name: '← До відео з іграми' })).toBeInTheDocument();
     expect(within(panel('Гравці')).getAllByRole('listitem')[1]).toHaveTextContent('KHARKIVМирний');
     expect(screen.getByText('Сводка разбора игры.')).toBeInTheDocument();
+  });
+
+  it('по частям (после сборки): разбор — из файла игры', async () => {
+    const f = stubFetchVideos(fixture(), { split: true });
+    history.replaceState(null, '', `/#analysis.${AN_GAME}-p5686`);
+    render(<App />);
+    expect(await screen.findByText('Сводка разбора игры.')).toBeInTheDocument();
+    expect(within(panel('Игроки')).getAllByRole('listitem')[1]).toHaveTextContent('Речи:20:3440:00');
+    const u = f.mock.calls.map(([x]) => String(x));
+    expect(u).toEqual(expect.arrayContaining([VLIST, `/assets/v/${AN_GAME}-test000000.json`]));
+    expect(u.some((x) => x.endsWith('videos.json') || x.includes('/videos-'))).toBe(false);
+  });
+
+  it('файл игры не загрузился — сообщение и «Повторить»', async () => {
+    stubFetchVideos(fixture(), { split: true, failGames: [AN_GAME], fail: true });
+    history.replaceState(null, '', `/#analysis.${AN_GAME}-p5686`);
+    render(<App />);
+    expect(await screen.findByText(/Не удалось загрузить разбор\./)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '← К видео с играми' })).toBeInTheDocument();
+    stubFetchVideos(fixture(), { split: true });
+    await userEvent.click(screen.getByRole('button', { name: 'Повторить' }));
+    expect(await screen.findByText('Сводка разбора игры.')).toBeInTheDocument();
+  });
+
+  it('ошибка базы видео — сообщение', async () => {
+    stubFetchVideos(fixture(), { fail: true });
+    history.replaceState(null, '', `/#analysis.${AN_GAME}-p5686`);
+    render(<App />);
+    expect(await screen.findByText('Не удалось загрузить базу видео. Обнови страницу.')).toBeInTheDocument();
   });
 });

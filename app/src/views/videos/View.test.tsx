@@ -1,15 +1,18 @@
 // «Видео с играми» у посетителя (без входа): карточки, речи, «Показать ещё», диалог YouTube, embed=0, «Укр».
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
 import { setLang } from '../../i18n';
 import { resetApp } from '../../test/app';
 import { fixture, hasGolden } from '../../test/golden';
-import { AN_GAME, NOEMBED_GAME, stubFetchVideos } from '../../test/videos';
+import { AN_GAME, NOEMBED_GAME, stubFetchVideos, unstubVideos, VLIST } from '../../test/videos';
 import { resetVideos } from '../../stores/videos';
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  unstubVideos();
+  vi.unstubAllGlobals();
+});
 
 describe.skipIf(!hasGolden('videos'))('видео с играми', () => {
   beforeEach(async () => {
@@ -102,5 +105,55 @@ describe.skipIf(!hasGolden('videos'))('видео с играми', () => {
     expect(card.querySelector('summary')).toHaveTextContent('Стіл і підсумок: перемога мафії · 3 у 3 · мафія 4, 8, 10');
     expect(screen.getByText(/^Ігор KHARKIV з відео:/)).toBeInTheDocument();
     expect(within(card).getAllByRole('button', { name: /Гра з початку/ })).toHaveLength(1);
+  });
+
+  it('по частям (после сборки): список, речи — из файла игры; полная база не качается', async () => {
+    const f = stubFetchVideos(fixture(), { split: true });
+    history.replaceState(null, '', '/#videos-p5686');
+    render(<App />);
+    const card = (await screen.findAllByText(/слот 2/, { selector: 'article h3 span' }))[0]!.closest('article')!;
+    expect(screen.getByText(/^Игр KHARKIV с видео: \d+ из \d+, речи размечены в 2\./)).toBeInTheDocument();
+    expect(await within(card).findByText(/Речь KHARKIV в первый день\./)).toBeInTheDocument();
+    expect(card).not.toHaveAttribute('aria-busy');
+    const u = f.mock.calls.map(([x]) => String(x));
+    expect(u).toContain(VLIST);
+    expect(u.filter((x) => x.startsWith('/assets/v/')).sort()).toEqual([`/assets/v/${NOEMBED_GAME}-test000000.json`, `/assets/v/${AN_GAME}-test000000.json`]);
+    expect(u.some((x) => x.endsWith('videos.json') || x.includes('/videos-'))).toBe(false);
+  });
+
+  it('речи грузятся, когда карточка подходит к экрану (IntersectionObserver)', async () => {
+    const seen: ((e: { isIntersecting: boolean }[]) => void)[] = [];
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(cb: (e: { isIntersecting: boolean }[]) => void) {
+          seen.push(cb);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const f = stubFetchVideos(fixture(), { split: true });
+    history.replaceState(null, '', '/#videos-p5686');
+    render(<App />);
+    const card = (await screen.findAllByText(/слот 2/, { selector: 'article h3 span' }))[0]!.closest('article')!;
+    expect(within(card).getByText('Загружаю речи…')).toBeInTheDocument();
+    expect(card).toHaveAttribute('aria-busy', 'true');
+    expect(f.mock.calls.some(([x]) => String(x).startsWith('/assets/v/'))).toBe(false);
+    act(() => seen.forEach((cb) => cb([{ isIntersecting: false }])));
+    expect(f.mock.calls.some(([x]) => String(x).startsWith('/assets/v/'))).toBe(false);
+    act(() => seen.forEach((cb) => cb([{ isIntersecting: true }])));
+    expect(await within(card).findByText(/Речь KHARKIV в первый день\./)).toBeInTheDocument();
+  });
+
+  it('файл игры не загрузился — «Не удалось загрузить речи.» и «Повторить»', async () => {
+    stubFetchVideos(fixture(), { split: true, failGames: [AN_GAME], fail: true });
+    history.replaceState(null, '', '/#videos-p5686');
+    render(<App />);
+    expect(await screen.findByText(/Не удалось загрузить речи\./)).toBeInTheDocument();
+    stubFetchVideos(fixture(), { split: true });
+    await userEvent.click(screen.getByRole('button', { name: 'Повторить' }));
+    expect(await screen.findByText(/Речь KHARKIV в первый день\./)).toBeInTheDocument();
+    expect(screen.queryByText(/Не удалось загрузить речи\./)).toBeNull();
   });
 });

@@ -3,7 +3,7 @@
 // Текст для модели — всегда по-русски и не через t(): он не переводится.
 import { RE } from '../../lib/format';
 import { name } from '../../lib/players';
-import type { VideoGame } from '../../lib/stats/videos';
+import type { VideoFull } from '../../lib/stats/videos';
 import type { Game, PlayerKey, RawData, SrcFilter } from '../../lib/types';
 
 /** Готовые вопросы (русский — ключ перевода). */
@@ -51,12 +51,12 @@ export interface ToolGame extends ToolVideo {
 }
 
 /** Видео игры по id (с учётом дубля) или null. */
-export type VideoOf = (gid: string) => VideoGame | null;
+export type VideoOf = (gid: string) => VideoFull | null;
 
 const yt = (vid: string, t: number) => 'https://youtu.be/' + vid + '?t=' + t;
 
 /** Речи по видео: alive в разметке — сколько игроков осталось без уходящего, поэтому за столом было alive+1. */
-export function askVideo(D: Pick<RawData, 'PL'>, g: Game, v: VideoGame | null): ToolVideo {
+export function askVideo(D: Pick<RawData, 'PL'>, g: Game, v: VideoFull | null): ToolVideo {
   const sp = v && v[3];
   if (!v || !sp || !sp.length) return { video: null, speeches: null, outs: null };
   const who = (n: number): Who => {

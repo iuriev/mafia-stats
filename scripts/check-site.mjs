@@ -4,6 +4,8 @@
 //  • ни один файл вне dist/private/ (кроме data.json и его копии) не содержит маркеров приватного кода;
 //  • версии данных (scripts/data-version.mjs): index.html ссылается на dist/assets/{data,videos}-<хэш>.json, хэш совпадает
 //    с содержимым, копии совпадают с /data.json и /videos.json, других копий нет, preload data — тот же адрес;
+//  • видео по частям: лёгкий список dist/assets/vlist-<хэш>.json (__DATA__.vlist) не больше VLIST_GZIP_LIMIT, каждый файл
+//    игры из списка есть в dist/assets/v/, хэш = содержимое = [речи, разбор] из /videos.json, лишних файлов нет;
 //  • все локальные <script src>/<link href> из index.html есть в dist/;
 //  • размер того, что посетитель качает на старте (index.html → скрипты, modulepreload, стили и их статические
 //    импорты), в gzip не больше START_GZIP_LIMIT;
@@ -83,6 +85,45 @@ else {
   if (html.indexOf(dv[0]) > html.search(/<link[^>]*rel="stylesheet"/)) bad.push('window.__DATA__ стоит после стилей');
   if (bad.length) fail(`версии данных: ${bad.join('; ')}`);
   else pass(`версии данных: ${urls.data}, ${urls.videos} — хэш = содержимое = /data.json, /videos.json; preload data`);
+  await checkVideoParts(urls.vlist);
+}
+
+/** Лёгкий список видео и файлы игр (scripts/data-version.mjs splitVideos) против полной базы dist/videos.json. */
+async function checkVideoParts(u = '') {
+  // Порог: список на 2026-12-06 — 148 игр, ~5 КБ gzip; хватит на ~1000 игр. Растёт — смотреть, что попало в список.
+  const VLIST_GZIP_LIMIT = 40 * 1024;
+  const sha = (buf) => createHash('sha256').update(buf).digest('hex').slice(0, 10);
+  const m = /^\/(assets\/vlist-([0-9a-f]{10})\.json)$/.exec(u);
+  const lists = files.filter((f) => /^assets\/vlist-/.test(f));
+  if (!m || !files.includes(m[1])) return fail(`видео по частям: нет списка ${u || '(__DATA__.vlist пуст)'}`);
+  const bad = [];
+  if (lists.length !== 1) bad.push(`списков в dist/assets/ ${lists.length} вместо 1`);
+  const buf = await readFile(join(DIST, m[1]));
+  if (sha(buf) !== m[2]) bad.push(`хэш списка ${m[2]} не совпадает с содержимым`);
+  const gz = gzipSync(buf).length;
+  if (gz > VLIST_GZIP_LIMIT) bad.push(`список ${(gz / 1024).toFixed(1)} КБ gzip > ${VLIST_GZIP_LIMIT / 1024} КБ`);
+  const list = JSON.parse(buf.toString());
+  const full = JSON.parse(await readFile(join(DIST, 'videos.json'), 'utf8'));
+  if (JSON.stringify(list.V) !== JSON.stringify(full.V)) bad.push('ролики в списке и в /videos.json разные');
+  const want = new Set();
+  for (const [gid, f] of Object.entries(full.G)) {
+    const e = list.G[gid];
+    if (!e) { bad.push(`${gid}: нет в списке`); continue; }
+    if (JSON.stringify([...e.slice(0, 3), e[5]]) !== JSON.stringify([...f.slice(0, 3), f[5]]) || e[3] !== (f[3] ? 1 : 0) || e[4] !== (f[4] ? 1 : 0))
+      bad.push(`${gid}: в списке не то, что в /videos.json`);
+    if (!f[3] && !f[4]) { if (e[6]) bad.push(`${gid}: файл игры без речей и разбора`); continue; }
+    const name = `assets/v/${gid}-${e[6]}.json`;
+    want.add(name);
+    if (!files.includes(name)) { bad.push(`${gid}: нет файла ${name}`); continue; }
+    const gb = await readFile(join(DIST, name));
+    if (sha(gb) !== e[6]) bad.push(`${name}: хэш не совпадает с содержимым`);
+    else if (gb.toString() !== JSON.stringify([f[3] ?? null, f[4] ?? null])) bad.push(`${name}: не совпадает с игрой в /videos.json`);
+  }
+  if (Object.keys(list.G).length !== Object.keys(full.G).length) bad.push('в списке лишние игры');
+  const extra = files.filter((f) => f.startsWith('assets/v/') && !want.has(f));
+  if (extra.length) bad.push(`лишние файлы игр: ${extra.slice(0, 5).join(', ')}`);
+  if (bad.length) fail(`видео по частям: ${bad.slice(0, 10).join('; ')}`);
+  else pass(`видео по частям: ${u} — ${(gz / 1024).toFixed(1)} КБ gzip (≤ ${VLIST_GZIP_LIMIT / 1024}), ${want.size} файлов игр = /videos.json`);
 }
 
 // ── Размер старта у посетителя ──

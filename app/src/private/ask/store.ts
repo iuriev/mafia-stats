@@ -4,7 +4,7 @@
 // ответ, пришедший после сброса, никуда не пишется (у каждого запуска свой номер).
 import { create } from 'zustand';
 import type { Game, PlayerKey, RawData, SrcFilter } from '../../lib/types';
-import { loadVideos, videoOf } from '../../stores/videos';
+import { loadAllVideos, videoOf } from '../../stores/videos';
 import { useSettings } from '../../stores/settings';
 import { askErrCode, sysText, toolData, TOOLS } from './lib';
 import { runCode } from './runCode';
@@ -86,7 +86,7 @@ export async function send(q0: string, c: AskCtx): Promise<void> {
   const setStatus = (status: string) => live() && useAsk.setState({ status });
 
   useAsk.setState((s) => ({ log: [...s.log, { role: 'user', content: q }, { role: 'assistant', content: '' }], busy: true, status: 'Думаю…' }));
-  await loadVideos();
+  await loadAllVideos();
   if (!live()) return;
   const TD = toolData(c.D, c.A, videoOf);
   const SYS = sysText({ ...c, TD });

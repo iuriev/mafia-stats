@@ -45,6 +45,19 @@ if (ver?.data && ver?.videos) {
     check(`${path} совпадает с /${name}.json`, !!body && JSON.stringify(body) === JSON.stringify(ref));
   }
 }
+// Видео по частям: лёгкий список (__DATA__.vlist) и файл одной игры с речами и разбором — immutable, как в /videos.json.
+const vl = ver?.vlist ? await get(ver.vlist) : null;
+const list = vl?.ok ? await vl.json().catch(() => null) : null;
+check('список видео отдаётся и immutable', !!list && /immutable/.test(vl.headers.get('cache-control') || '') && Object.keys(list.G).length === Object.keys(vj?.G ?? {}).length,
+  list ? `${ver.vlist}, ${Object.keys(list.G).length} игр` : `${ver?.vlist ?? 'нет __DATA__.vlist'} ${vl?.status ?? ''}`);
+const one = list && Object.entries(list.G).find(([, e]) => e[3] && e[4]);
+if (one) {
+  const [gid, e] = one;
+  const r = await get(`/assets/v/${gid}-${e[6]}.json`);
+  const body = r.ok ? await r.json().catch(() => null) : null;
+  check(`файл игры /assets/v/${gid}-${e[6]}.json — immutable и совпадает с /videos.json`,
+    /immutable/.test(r.headers.get('cache-control') || '') && JSON.stringify(body) === JSON.stringify(vj.G[gid].slice(3, 5)), String(r.status));
+}
 check('неверный пароль отклонён', (await get('/api/login', { method: 'POST', body: '{"password":"definitely-wrong"}' })).status === 401);
 
 if (!password) {
