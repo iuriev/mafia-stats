@@ -68,7 +68,8 @@ test('#compare.<A>.<B>-<код>: любые два игрока, ⇄, ссылк
   await expect(page).toHaveURL(new RegExp(`#compare\\.${b}-p5686$`));
   const left = main(page).getByRole('searchbox', { name: 'Заменить игрока слева' });
   await left.fill(d.PL[a.slice(1)]!);
-  await main(page).getByRole('button', { name: new RegExp(d.PL[a.slice(1)]!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }).first().click();
+  // открыт только список слева — код игрока однозначен (ник может быть частью другого ника)
+  await main(page).locator(`[data-cmp="${a}"]`).click();
   await expect(page).toHaveURL(new RegExp(`#compare\\.${a}\\.${b}-p5686$`));
   await expect(page.locator('#sub')).toHaveText(`${d.PL[a.slice(1)]} и ${d.PL[b.slice(1)]}: все игры imafia и fiim, без фильтров`);
   await expect(who(page)).toContainText('KHARKIV');
