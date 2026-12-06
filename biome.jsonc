@@ -1,0 +1,92 @@
+// Biome — линтер и форматтер (один инструмент вместо ESLint + Prettier: typescript-eslint не поддерживает TypeScript 7).
+//   npm run lint    — проверка (линтер + форматирование), входит в npm run check
+//   npm run format  — отформатировать всё
+// Стиль под существующий код: одинарные кавычки, точки с запятой, запятые в конце, 2 пробела, строка до 160 символов.
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": {
+    "includes": [
+      "**/*.{ts,tsx,js,mjs,css}",
+      "!data",
+      "!app/src/test/golden",
+      "!site/static",
+      "!docs",
+      "!.claude",
+      // пустой мусорный файл macOS в scripts/videos
+      "!**/.!*",
+      // склейка старого кода для эталонов: часть выражений скопирована дословно — не переформатировать
+      "!scripts/legacy-golden.mjs"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 160 },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "jsxQuoteStyle": "double",
+      "semicolons": "always",
+      "trailingCommas": "all",
+      "arrowParentheses": "always"
+    }
+  },
+  "css": { "parser": { "cssModules": true } },
+  "assist": { "enabled": false },
+  "linter": {
+    "enabled": true,
+    // react: правила хуков (useHookAtTopLevel, useExhaustiveDependencies) и JSX
+    "domains": { "react": "recommended", "test": "recommended" },
+    "rules": {
+      "preset": "recommended",
+      "correctness": {
+        // Зависимость-«триггер» (эффект прокрутки по [a], пересчёт по [fq]) — осознанный приём; ругаемся только на недостающие.
+        "useExhaustiveDependencies": { "level": "error", "options": { "reportUnnecessaryDependencies": false } }
+      },
+      "style": {
+        // noUncheckedIndexedAccess: `!` после проверки длины/ключа — обычное дело в расчётах
+        "noNonNullAssertion": "off",
+        // конкатенация строк — стиль проекта
+        "useTemplate": "off",
+        "useExponentiationOperator": "off",
+        // порядок CSS-правил перенесён из старого сайта; переставлять ради правила — риск сдвинуть вид
+        "noDescendingSpecificity": "off"
+      },
+      "suspicious": {
+        // (m[k] ??= []).push(…), if (!c) map.set(k, (c = …)) — идиома кэшей в расчётах
+        "noAssignInExpressions": "off",
+        // forEach((x) => set.add(x)) — возврат значения стрелкой безвреден
+        "useIterableCallbackReturn": "off",
+        // списки статичные, порядок не меняется
+        "noArrayIndexKey": "off"
+      },
+      "complexity": {
+        // v && v[3] и v?.[3] различаются для 0/'' — механическая замена небезопасна
+        "useOptionalChain": "off",
+        // строки-даты: Math.max на них даёт NaN
+        "useMathMinMax": "off",
+        "noCommaOperator": "off",
+        // !important перебивает инлайн-стили и медиазапросы осознанно
+        "noImportantStyles": "off"
+      },
+      "performance": {
+        // innerText ≠ textContent (переносы строк, скрытый текст) — тесты на это опираются
+        "useDomNodeTextContent": "off"
+      },
+      // Разметка повторяет старый сайт; правки ролей/SVG — отдельная задача (docs/backlog.md), не перед выкладкой.
+      "a11y": {
+        "noSvgWithoutTitle": "off",
+        "useSemanticElements": "off",
+        "useKeyWithClickEvents": "off",
+        "noStaticElementInteractions": "off",
+        "noNoninteractiveElementInteractions": "off",
+        "useValidAnchor": "off"
+      }
+    }
+  },
+  "overrides": [
+    {
+      // Playwright требует деструктуризацию первого аргумента фикстуры: async ({}, use) => …
+      "includes": ["e2e/**"],
+      "linter": { "rules": { "correctness": { "noEmptyPattern": "off" } } }
+    }
+  ]
+}
