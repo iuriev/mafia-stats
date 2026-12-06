@@ -36,7 +36,15 @@ function legacy(js: string, s: ReturnType<typeof setup>, o: { src: SrcFilter; pe
   const rosterSrc = js.match(/const TD=toolData\(\);[\s\S]*?\.join\('; '\);/)![0];
   const sys = js.match(/const SYS=`([\s\S]*?)`;\n/)![1]!;
   const f = new Function(
-    'data', 'name', 'RE', 'VD', 'vdGame', 'ME', 'S', 'LANG', 'document',
+    'data',
+    'name',
+    'RE',
+    'VD',
+    'vdGame',
+    'ME',
+    'S',
+    'LANG',
+    'document',
     `${fn('askVideo')}\n${fn('toolData')}\n${rosterSrc}\nconst SYS=\`${sys}\`;\nreturn {TD,SYS,roster};`,
   );
   return f(
@@ -111,7 +119,11 @@ describe.skipIf(!hasGolden('videos'))('данные для модели', () => 
       const old = legacy(js, setup(input.src, input.per, input.me), input);
       return { input, output: { TD: tdSum(old.TD as unknown[]), roster: old.roster, SYS: old.SYS } };
     });
-    const meta = { generatedBy: 'app/src/private/ask/lib.test.ts (UPDATE_GOLDEN=1)', legacy: `${LEGACY_REV}:site/private.js`, fixture: 'app/src/test/fixtures/data.json' };
+    const meta = {
+      generatedBy: 'app/src/private/ask/lib.test.ts (UPDATE_GOLDEN=1)',
+      legacy: `${LEGACY_REV}:site/private.js`,
+      fixture: 'app/src/test/fixtures/data.json',
+    };
     writeFileSync(GOLD, JSON.stringify({ meta, cases }) + '\n');
   }
   const cases = (JSON.parse(readFileSync(GOLD, 'utf8')) as { cases: Case<In, Out>[] }).cases;

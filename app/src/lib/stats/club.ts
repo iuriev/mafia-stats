@@ -50,12 +50,27 @@ export interface Club {
 
 export function club(D: Pick<RawData, 'PL'>, A: Game[], cmin: number, cs: string, cd: number): Club {
   const P = new Map<PlayerKey, ClubAcc>();
-  let redW = 0, shFK = 0, kills = 0;
+  let redW = 0,
+    shFK = 0,
+    kills = 0;
   const seatFK: number[] = Array(10).fill(0);
   const get = (k: PlayerKey) => {
     let o = P.get(k);
     if (!o) {
-      o = { k, n: 0, w: 0, ex: 0, fk: 0, r: { 1: [0, 0], 2: [0, 0], 3: [0, 0], 4: [0, 0] }, dv: new Map(), dn: 0, dsh: 0, dnone: 0, kb: new Map(), mate: new Map() };
+      o = {
+        k,
+        n: 0,
+        w: 0,
+        ex: 0,
+        fk: 0,
+        r: { 1: [0, 0], 2: [0, 0], 3: [0, 0], 4: [0, 0] },
+        dv: new Map(),
+        dn: 0,
+        dsh: 0,
+        dnone: 0,
+        kb: new Map(),
+        mate: new Map(),
+      };
       P.set(k, o);
     }
     return o;

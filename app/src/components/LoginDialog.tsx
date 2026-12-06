@@ -25,7 +25,11 @@ export const LoginDialog = forwardRef<LoginHandle>(function LoginDialog(_, ref) 
     setBusy(true);
     setErr('');
     try {
-      const r = await fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: pw.current?.value ?? '' }) });
+      const r = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ password: pw.current?.value ?? '' }),
+      });
       if (r.ok) {
         location.reload();
         return;

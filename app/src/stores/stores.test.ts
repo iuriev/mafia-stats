@@ -28,11 +28,14 @@ describe('boot: правки ников', () => {
     const D = JSON.parse(body.toString());
     let release!: () => void;
     const gate = new Promise<void>((r) => (release = r));
-    vi.stubGlobal('fetch', vi.fn(async (u: string) => {
-      if (String(u).endsWith('data.json')) return new Response(new Uint8Array(body));
-      await gate;
-      return new Response(JSON.stringify({ ov: { Creatine: 5673 }, storage: 'kv' }));
-    }));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (u: string) => {
+        if (String(u).endsWith('data.json')) return new Response(new Uint8Array(body));
+        await gate;
+        return new Response(JSON.stringify({ ov: { Creatine: 5673 }, storage: 'kv' }));
+      }),
+    );
     const p = boot();
     await vi.waitFor(() => expect(useData.getState().status).toBe('ready'));
     expect(useData.getState().OV).toEqual({ ...D.OV, Notsure: 5686 });

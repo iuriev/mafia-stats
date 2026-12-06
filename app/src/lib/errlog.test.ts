@@ -1,5 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LIMIT, beacon, cleanUrl, createReporter, hash, installErrorReporting, isNoise, reportError, verFromUrl, type ErrReport, type ReporterEnv } from './errlog';
+import {
+  LIMIT,
+  beacon,
+  cleanUrl,
+  createReporter,
+  hash,
+  installErrorReporting,
+  isNoise,
+  reportError,
+  verFromUrl,
+  type ErrReport,
+  type ReporterEnv,
+} from './errlog';
 
 function memStorage(init: Record<string, string> = {}) {
   const m = new Map(Object.entries(init));
@@ -29,7 +41,15 @@ describe('errlog', () => {
     e.stack = 'TypeError: boom\n    at f (https://x.dev/assets/index-abc.js:1:2)';
     expect(report(e)).toBe(true);
     expect(bodies).toEqual([
-      { message: 'TypeError: boom', stack: e.stack, url: 'https://x.dev/#players-p5686', ver: 'index-abc', ua: 'UA/1', t: '2026-12-06T10:00:00.000Z', owner: true },
+      {
+        message: 'TypeError: boom',
+        stack: e.stack,
+        url: 'https://x.dev/#players-p5686',
+        ver: 'index-abc',
+        ua: 'UA/1',
+        t: '2026-12-06T10:00:00.000Z',
+        owner: true,
+      },
     ]);
   });
 
@@ -83,8 +103,15 @@ describe('errlog', () => {
 
   it('сломанное хранилище и отправка не роняют страницу', () => {
     const { report } = setup({
-      storage: { getItem: () => '{bad', setItem: () => { throw new Error('quota'); } },
-      send: () => { throw new Error('net'); },
+      storage: {
+        getItem: () => '{bad',
+        setItem: () => {
+          throw new Error('quota');
+        },
+      },
+      send: () => {
+        throw new Error('net');
+      },
     });
     expect(report('a')).toBe(true);
     const r2 = createReporter({ send: () => {}, storage: memStorage({ mafErrSeen: '{"a":1}' }), ver: '', owner: () => false, href: () => '', ua: '' });
@@ -138,7 +165,11 @@ describe('errlog', () => {
     it('без доступа к sessionStorage работает', () => {
       const w = new EventTarget() as unknown as Window;
       Object.defineProperties(w, {
-        sessionStorage: { get: () => { throw new Error('denied'); } },
+        sessionStorage: {
+          get: () => {
+            throw new Error('denied');
+          },
+        },
         navigator: { value: { userAgent: 'x', sendBeacon: () => true } },
         location: { value: { href: 'https://a.b/' } },
       });

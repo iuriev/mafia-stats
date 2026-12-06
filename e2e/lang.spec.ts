@@ -50,7 +50,9 @@ test('все вкладки по-украински без ы/э/ё/ъ', async (
   await setUk(page, mobile);
   // «Розбір гри» — по ссылке из «Відео з іграми» (аргумент — id игры, его берём со страницы)
   await page.goto('/#videos');
-  const an = main(page).getByRole('link', { name: /Розбір гри/ }).first();
+  const an = main(page)
+    .getByRole('link', { name: /Розбір гри/ })
+    .first();
   await expect(an).toBeVisible();
   const anHash = ((await an.getAttribute('href')) ?? '').slice(1);
   const tabs = [

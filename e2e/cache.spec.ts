@@ -27,7 +27,10 @@ test('data: один запрос по адресу с хэшем, при сле
   const page2 = await context.newPage();
   const second = await visit(page2);
   expect(second.ver).toEqual(first.ver);
-  expect(second.paths.filter((p) => PAGE.test(p)), 'страница запрашивается заново').toHaveLength(1);
+  expect(
+    second.paths.filter((p) => PAGE.test(p)),
+    'страница запрашивается заново',
+  ).toHaveLength(1);
   const size = await page2.evaluate(
     (u) => (performance.getEntriesByName(new URL(u, location.href).href)[0] as PerformanceResourceTiming | undefined)?.transferSize ?? -1,
     second.ver.data,
@@ -40,7 +43,9 @@ test('видео по частям: «Видео с играми» качает 
   const paths: string[] = [];
   page.on('request', (r) => paths.push(new URL(r.url()).pathname));
   await page.goto('/#videos');
-  const an = main(page).getByRole('link', { name: /Разбор игры/ }).first();
+  const an = main(page)
+    .getByRole('link', { name: /Разбор игры/ })
+    .first();
   await waitReady(page, an);
   const first = main(page).getByRole('article').first();
   await expect(first.getByText('Загружаю речи…')).toHaveCount(0);

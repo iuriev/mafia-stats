@@ -72,7 +72,6 @@ void i18n.use(initReactI18next).init({
 
 /** Готовность к первой отрисовке: при сохранённом «Укр» — загруженный словарь. Не загрузился (сеть) —
  *  интерфейс на русском, чтобы не остаться с белым экраном. */
-export const langReady: Promise<void> =
-  savedLang() === 'uk' ? loadUk().catch(() => void i18n.changeLanguage('ru')) : Promise.resolve();
+export const langReady: Promise<void> = savedLang() === 'uk' ? loadUk().catch(() => void i18n.changeLanguage('ru')) : Promise.resolve();
 
 export default i18n;

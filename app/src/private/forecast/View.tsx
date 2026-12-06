@@ -45,9 +45,7 @@ export default function ForecastView(_: ViewProps) {
   const sim = useMemo(() => {
     if (!res || !rq || !ctx) return null;
     const n = rq.keys.length;
-    return res
-      .map((x, i): ResRow => ({ ...x, label: i < n ? name(ctx.D, rq.keys[i]!) : rq.newbies[i - n]!, isNew: i >= n }))
-      .sort((a, b) => b.mean - a.mean);
+    return res.map((x, i): ResRow => ({ ...x, label: i < n ? name(ctx.D, rq.keys[i]!) : rq.newbies[i - n]!, isNew: i >= n })).sort((a, b) => b.mean - a.mean);
   }, [res, rq, ctx]);
   // «Составить прогноз» прокручивает к результату, когда он посчитан (при первом расчёте блока ещё нет).
   const [scrollReq, setScrollReq] = useState(0);

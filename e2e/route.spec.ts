@@ -39,7 +39,9 @@ test('#вкладка-f<индекс> открывает игрока тольк
 test('#compare.<код>-<код>: сравнение двух игроков по прямой ссылке', async ({ page }) => {
   await openTab(page, tab('compare'));
   // первый из предложенных соперников
-  const cand = main(page).getByRole('button', { name: /\d+ игр/ }).first();
+  const cand = main(page)
+    .getByRole('button', { name: /\d+ игр/ })
+    .first();
   await cand.click();
   await expect(page).toHaveURL(/#compare\.[pf]\d+-p5686$/);
   await expect(main(page).getByRole('button', { name: 'Поменять местами' })).toBeVisible();
@@ -61,7 +63,11 @@ test('#compare.<A>.<B>-<код>: любые два игрока, ⇄, ссылк
   const d = await siteData(request);
   await openTab(page, tab('compare'));
   // двое частых соседей с imafia: первый — справа, второй — слева
-  const codes = (await main(page).locator('[data-cmp^="p"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-cmp')!))).slice(0, 2);
+  const codes = (
+    await main(page)
+      .locator('[data-cmp^="p"]')
+      .evaluateAll((els) => els.map((e) => e.getAttribute('data-cmp')!))
+  ).slice(0, 2);
   expect(codes).toHaveLength(2);
   const [b, a] = codes as [string, string];
   await main(page).locator(`[data-cmp="${b}"]`).click();
@@ -121,9 +127,16 @@ test('смена игрока через выбор игрока: вкладка
   const search = page.getByRole('searchbox', { name: 'Найти игрока' });
   await expect(search).toBeFocused();
   const opt = page.getByRole('option').nth(1);
-  const nick = (await opt.innerText()).split('\n').find((s) => s.trim())!.replace(/\s+fiim$/, '').trim();
+  const nick = (await opt.innerText())
+    .split('\n')
+    .find((s) => s.trim())!
+    .replace(/\s+fiim$/, '')
+    .trim();
   await search.fill(nick);
-  await page.getByRole('option', { name: new RegExp(nick.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }).first().click();
+  await page
+    .getByRole('option', { name: new RegExp(nick.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) })
+    .first()
+    .click();
   await expect(page).not.toHaveURL(/-p5686$/);
   await expect(page).toHaveURL(/#rivals-[pf]\d+$/);
   await expect(title(page)).toHaveText('Соперники');

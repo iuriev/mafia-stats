@@ -40,7 +40,11 @@ export function ownerPassword(): string | undefined {
   if (process.env.E2E_NO_OWNER) return undefined; // проверить прогон «как в CI», без владельца
   if (process.env.OWNER_PASSWORD) return process.env.OWNER_PASSWORD;
   try {
-    return readFileSync(resolve(import.meta.dirname, '../.dev.vars'), 'utf8').match(/^OWNER_PASSWORD=(.*)$/m)?.[1]?.trim() || undefined;
+    return (
+      readFileSync(resolve(import.meta.dirname, '../.dev.vars'), 'utf8')
+        .match(/^OWNER_PASSWORD=(.*)$/m)?.[1]
+        ?.trim() || undefined
+    );
   } catch {
     return undefined;
   }

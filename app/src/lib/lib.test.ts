@@ -12,9 +12,47 @@ const D: RawData = {
   ME: 1,
   updated: '2026-03-01',
   G: [
-    ['i1', 'i', 'c', '1', '2026-03-01', 1, [[1, 1, 1, 0.5, 0, null], [2, 3, 0, 0, 1, null], [-2, 4, 0, 0, 0, null]], 0],
-    ['f1', 'f', 'c', '7', '2025-12-01', 2, [[-1, 3, null, 0.2, 0, null], [2, 1, null, 0, 1, 3], [-3, 4, null, 0, 0, null]], 0],
-    ['f2', 'f', 'c', '8', '2026-03-01', 1, [[-1, 1, null, 0, 0, null], [2, 3, null, 0, 0, null]], 'i1'],
+    [
+      'i1',
+      'i',
+      'c',
+      '1',
+      '2026-03-01',
+      1,
+      [
+        [1, 1, 1, 0.5, 0, null],
+        [2, 3, 0, 0, 1, null],
+        [-2, 4, 0, 0, 0, null],
+      ],
+      0,
+    ],
+    [
+      'f1',
+      'f',
+      'c',
+      '7',
+      '2025-12-01',
+      2,
+      [
+        [-1, 3, null, 0.2, 0, null],
+        [2, 1, null, 0, 1, 3],
+        [-3, 4, null, 0, 0, null],
+      ],
+      0,
+    ],
+    [
+      'f2',
+      'f',
+      'c',
+      '8',
+      '2026-03-01',
+      1,
+      [
+        [-1, 1, null, 0, 0, null],
+        [2, 3, null, 0, 0, null],
+      ],
+      'i1',
+    ],
   ],
 };
 const ctx = (OV: NickCtx['OV'] = {}, v = 0): NickCtx => ({ D, OV, v });
@@ -79,7 +117,12 @@ describe('players', () => {
   it('roster: дубли fiim не считаются, кэш на контекст', () => {
     const c = ctx();
     const r = roster(c);
-    expect(r.list).toEqual([[1, 2], [2, 2], ['f:Delta', 1], ['f:Eps', 1]]);
+    expect(r.list).toEqual([
+      [1, 2],
+      [2, 2],
+      ['f:Delta', 1],
+      ['f:Eps', 1],
+    ]);
     expect(r.byLabel.get('Delta (fiim)')).toBe('f:Delta');
     expect(roster(c)).toBe(r);
     expect(roster(ctx({ Gamma: null }, 1)).list[0]).toEqual([2, 2]);
@@ -99,7 +142,10 @@ describe('selectGames', () => {
     const k = makeKey(c);
     const all = selectGames(D, k, { src: 'all', per: 'all' }, 1);
     expect(all.A.map((g) => g.id)).toEqual(['i1', 'f1']);
-    expect(all.M.map((g) => [g.id, g.mi, g.role, g.won])).toEqual([['i1', 0, 1, true], ['f1', 0, 3, true]]);
+    expect(all.M.map((g) => [g.id, g.mi, g.role, g.won])).toEqual([
+      ['i1', 0, 1, true],
+      ['f1', 0, 3, true],
+    ]);
     expect(selectGames(D, k, { src: 'all', per: 'all' }, 1)).toBe(all);
     expect(selectGames(D, k, { src: 'f', per: 'all' }, 1).A.map((g) => g.id)).toEqual(['f1', 'f2']);
     expect(selectGames(D, k, { src: 'all', per: '2025' }, 1).A.map((g) => g.id)).toEqual(['f1']);

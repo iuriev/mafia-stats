@@ -36,7 +36,14 @@ describe('seats: оформление', () => {
     expect(seatTag({ ...base, s: 1, n: 10, z: 0.9 })).toBe('good');
     expect(seatTag({ ...base, s: 1, n: 10, z: -0.9 })).toBe('bad');
     expect(seatTag({ ...base, s: 1, n: 10, z: 0.5 })).toBe('usual');
-    const v = seatRankView({ AV: 0.5, R: [{ s: 1, n: 20, w: 5, p: 0.25, d: -0.25, z: -2 }, { s: 2, n: 20, w: 15, p: 0.75, d: 0.25, z: 2 }, { s: 3, n: 5, w: 5, p: 1, d: 0.5, z: 2 }] });
+    const v = seatRankView({
+      AV: 0.5,
+      R: [
+        { s: 1, n: 20, w: 5, p: 0.25, d: -0.25, z: -2 },
+        { s: 2, n: 20, w: 15, p: 0.75, d: 0.25, z: 2 },
+        { s: 3, n: 5, w: 5, p: 1, d: 0.5, z: 2 },
+      ],
+    });
     expect(v.sorted.map((r) => r.s)).toEqual([3, 2, 1]);
     expect(v.span).toBe(0.5);
     expect(v.good.map((r) => r.s)).toEqual([2]);

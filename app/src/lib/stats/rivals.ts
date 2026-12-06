@@ -100,6 +100,7 @@ export const myAvg = (M: Pick<MyGame, 'won'>[]): number => (M.length ? M.filter(
 
 /** Цвет половинки полосы: насколько доля w/n отличается от моего среднего и сколько игр. */
 export function tone(w: number, n: number, AV: number): string {
-  const d = w / n - AV, a = Math.min(1, Math.abs(d) / 0.18) * Math.min(1, n / 40);
+  const d = w / n - AV,
+    a = Math.min(1, Math.abs(d) / 0.18) * Math.min(1, n / 40);
   return `color-mix(in srgb,var(${d >= 0 ? '--ok' : '--red'}) ${Math.round(20 + a * 70)}%,var(--line))`;
 }

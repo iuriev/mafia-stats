@@ -40,7 +40,10 @@ afterEach(() => {
 });
 
 describe('runCode', () => {
-  const games = [{ id: 'a', seats: [{ player: '5686', role: 'don' }] }, { id: 'b', seats: [{ player: '1', role: 'don' }] }];
+  const games = [
+    { id: 'a', seats: [{ player: '5686', role: 'don' }] },
+    { id: 'b', seats: [{ player: '1', role: 'don' }] },
+  ];
 
   it('выполняет тело функции с games и ME, отдаёт JSON', async () => {
     const r = await runCode('return games.filter(g=>g.seats.some(s=>s.player===ME&&s.role==="don")).map(g=>g.id);', games, '5686');

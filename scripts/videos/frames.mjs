@@ -17,14 +17,19 @@ const urls = new Map();
 async function streamUrl(id) {
   const c = urls.get(id);
   if (c && Date.now() - c.at < 3 * 3600e3) return c.url;
-  const { stdout } = await run('yt-dlp', ['--no-update', '-f', 'bv*[height<=720][height>=480]/bv*[height<=720]/b', '-g', `https://youtu.be/${id}`], { maxBuffer: 1 << 20 });
+  const { stdout } = await run('yt-dlp', ['--no-update', '-f', 'bv*[height<=720][height>=480]/bv*[height<=720]/b', '-g', `https://youtu.be/${id}`], {
+    maxBuffer: 1 << 20,
+  });
   const url = stdout.trim().split('\n')[0];
   urls.set(id, { url, at: Date.now() });
   return url;
 }
 
 // Центры плашек по слотам (доля ширины кадра): клубная раскладка imafia и старая fiim.
-const LAYOUTS = [[0.105, 0.088], [0.055, 0.1]];
+const LAYOUTS = [
+  [0.105, 0.088],
+  [0.055, 0.1],
+];
 function bySlots(items, [a, d]) {
   const nicks = Array(10).fill(null);
   for (const it of items) {
@@ -47,11 +52,39 @@ export function parseOcr(top, bottom) {
 async function grab(url, t, file, retries = 2) {
   for (let k = 0; k <= retries; k++) {
     try {
-      await run('ffmpeg', ['-loglevel', 'error', '-y', '-ss', String(t), '-i', url,
-        '-filter_complex', 'split=2[a][b];[a]crop=iw*0.3:ih*0.1:iw*0.7:0,scale=iw*3:-1:flags=lanczos[top];[b]crop=iw:ih*0.06:0:ih*0.935,scale=iw*3:-1:flags=lanczos[bot]',
-        '-map', '[top]', '-frames:v', '1', '-update', '1', file + '_top.png', '-map', '[bot]', '-frames:v', '1', '-update', '1', file + '_bot.png'], { timeout: 60000 });
+      await run(
+        'ffmpeg',
+        [
+          '-loglevel',
+          'error',
+          '-y',
+          '-ss',
+          String(t),
+          '-i',
+          url,
+          '-filter_complex',
+          'split=2[a][b];[a]crop=iw*0.3:ih*0.1:iw*0.7:0,scale=iw*3:-1:flags=lanczos[top];[b]crop=iw:ih*0.06:0:ih*0.935,scale=iw*3:-1:flags=lanczos[bot]',
+          '-map',
+          '[top]',
+          '-frames:v',
+          '1',
+          '-update',
+          '1',
+          file + '_top.png',
+          '-map',
+          '[bot]',
+          '-frames:v',
+          '1',
+          '-update',
+          '1',
+          file + '_bot.png',
+        ],
+        { timeout: 60000 },
+      );
       return true;
-    } catch { /* повтор */ }
+    } catch {
+      /* повтор */
+    }
   }
   return false;
 }
@@ -59,7 +92,16 @@ async function grab(url, t, file, retries = 2) {
 function ocrFiles(files) {
   if (!files.length) return new Map();
   const out = execFileSync(OCR, files, { encoding: 'utf8', maxBuffer: 64 << 20 });
-  return new Map(out.trim().split('\n').filter(Boolean).map((l) => { const o = JSON.parse(l); return [o.file, o.items]; }));
+  return new Map(
+    out
+      .trim()
+      .split('\n')
+      .filter(Boolean)
+      .map((l) => {
+        const o = JSON.parse(l);
+        return [o.file, o.items];
+      }),
+  );
 }
 
 /** Кадры в моменты times (секунды) → [{t, no, nicks, alt}]; результат кэшируется в .cache/videos/<id>/ocr.json. */
@@ -77,7 +119,10 @@ export async function sampleFrames(id, times, { parallel = 2 } = {}) {
     for (let i = 0; i < need.length; i += parallel) {
       const chunk = need.slice(i, i + parallel);
       const ok = await Promise.all(chunk.map((t) => grab(url, t, join(tmp, String(t)))));
-      if (ok.some((x) => !x)) { urls.delete(id); url = await streamUrl(id); }
+      if (ok.some((x) => !x)) {
+        urls.delete(id);
+        url = await streamUrl(id);
+      }
       chunk.forEach((t, k) => ok[k] && done.push(t));
     }
     const res = ocrFiles(done.flatMap((t) => [join(tmp, t + '_top.png'), join(tmp, t + '_bot.png')]));

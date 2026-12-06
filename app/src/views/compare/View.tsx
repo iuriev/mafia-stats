@@ -40,9 +40,18 @@ interface RowOpt {
 }
 function Row({ lab, va, vb, o = {} }: { lab: ReactNode; va: ReactNode; vb: ReactNode; o?: RowOpt }) {
   const { sg = 0, la = false, lb = false, d = null, ra = null, rb = null } = o;
-  const ta = tone(sg, d, 1), tb = tone(sg, d, -1);
-  const A1 = <span className={valCls('ca', ta, la)} data-side="a" data-tone={ta}>{va}</span>;
-  const B1 = <span className={valCls('cb', tb, lb)} data-side="b" data-tone={tb}>{vb}</span>;
+  const ta = tone(sg, d, 1),
+    tb = tone(sg, d, -1);
+  const A1 = (
+    <span className={valCls('ca', ta, la)} data-side="a" data-tone={ta}>
+      {va}
+    </span>
+  );
+  const B1 = (
+    <span className={valCls('cb', tb, lb)} data-side="b" data-tone={tb}>
+      {vb}
+    </span>
+  );
   if (ra != null && rb != null && (ra > 0 || rb > 0)) {
     const t = ra + rb;
     return (
@@ -75,8 +84,18 @@ function PRow({ lab, xa, na, xb, nb, low = false, min = 10 }: { lab: ReactNode; 
   return (
     <Row
       lab={lab}
-      va={<>{pc(xa, na)}{sm(na)}</>}
-      vb={<>{pc(xb, nb)}{sm(nb)}</>}
+      va={
+        <>
+          {pc(xa, na)}
+          {sm(na)}
+        </>
+      }
+      vb={
+        <>
+          {pc(xb, nb)}
+          {sm(nb)}
+        </>
+      }
       o={{ sg: low ? -s : s, la: na < min, lb: nb < min, d: low ? -d : d, ra: na ? xa / na : null, rb: nb ? xb / nb : null }}
     />
   );
@@ -84,12 +103,31 @@ function PRow({ lab, xa, na, xb, nb, low = false, min = 10 }: { lab: ReactNode; 
 
 /** Строка средних; cn — показывать число игр. */
 function MRow({ lab, x, y, cn = false }: { lab: ReactNode; x: number[]; y: number[]; cn?: boolean }) {
-  const ma = x.length ? avg(x) : null, mb = y.length ? avg(y) : null;
+  const ma = x.length ? avg(x) : null,
+    mb = y.length ? avg(y) : null;
   return (
     <Row
       lab={lab}
-      va={ma == null ? '—' : <>{fx(ma)}{cn && sm(x.length)}</>}
-      vb={mb == null ? '—' : <>{fx(mb)}{cn && sm(y.length)}</>}
+      va={
+        ma == null ? (
+          '—'
+        ) : (
+          <>
+            {fx(ma)}
+            {cn && sm(x.length)}
+          </>
+        )
+      }
+      vb={
+        mb == null ? (
+          '—'
+        ) : (
+          <>
+            {fx(mb)}
+            {cn && sm(y.length)}
+          </>
+        )
+      }
       o={{ sg: cmpMean(x, y), d: ma != null && mb != null ? sgn(+ma.toFixed(2) - +mb.toFixed(2)) : 0, ra: ma, rb: mb }}
     />
   );
@@ -220,11 +258,28 @@ const go = (ctx: NickCtx, A: PlayerKey, B: PlayerKey, meCode: string) => navigat
 function Cards({ ctx, A, B, meCode, arg }: { ctx: NickCtx; A: PlayerKey; B: PlayerKey; meCode: string; arg: string }) {
   const { t } = useTranslation();
   const { a, b, pa, pb, P } = useMemo(() => {
-    const a = cmpStat(ctx, A), b = cmpStat(ctx, B);
+    const a = cmpStat(ctx, A),
+      b = cmpStat(ctx, B);
     return { a, b, pa: cmpPick(a), pb: cmpPick(b), P: cmpPair(ctx, A, B) };
   }, [ctx, A, B]);
-  const rl = (x: Pick2 | null | undefined) => (x ? <>{t(CMP_ROLE[x[0] as Role])}{sm(Math.round(x[1] * 100) + t('% побед'))}</> : '—');
-  const sl = (x: Pick2 | null | undefined, tail = '% побед') => (x ? <>{x[0]}{sm(Math.round(x[1] * 100) + t(tail))}</> : '—');
+  const rl = (x: Pick2 | null | undefined) =>
+    x ? (
+      <>
+        {t(CMP_ROLE[x[0] as Role])}
+        {sm(Math.round(x[1] * 100) + t('% побед'))}
+      </>
+    ) : (
+      '—'
+    );
+  const sl = (x: Pick2 | null | undefined, tail = '% побед') =>
+    x ? (
+      <>
+        {x[0]}
+        {sm(Math.round(x[1] * 100) + t(tail))}
+      </>
+    ) : (
+      '—'
+    );
   const opp = P.opp.aw + P.opp.bw;
   const wins = (lab: string) => t(lab) + t(': победы');
   const swap = () => go(ctx, B, A, meCode);
@@ -275,7 +330,16 @@ function Cards({ ctx, A, B, meCode, arg }: { ctx: NickCtx; A: PlayerKey; B: Play
                 <One lab={t('Игр за одним столом')} v={P.n} />
                 <One
                   lab={wins('В одной команде')}
-                  v={P.same.n ? <>{pc(P.same.w, P.same.n)}{sm(`${P.same.w} ${t('из')} ${P.same.n}`)}</> : '—'}
+                  v={
+                    P.same.n ? (
+                      <>
+                        {pc(P.same.w, P.same.n)}
+                        {sm(`${P.same.w} ${t('из')} ${P.same.n}`)}
+                      </>
+                    ) : (
+                      '—'
+                    )
+                  }
                 />
                 <Row
                   lab={wins('Друг против друга')}

@@ -5,7 +5,22 @@ import { AN_GAME, videoDb } from '../../test/videos';
 import { makeKey } from '../players';
 import { selectGames } from '../select';
 import type { RawData, RawGame } from '../types';
-import { analysisGame, dupPairs, findVideo, joinVideo, mafiaSlots, playerVideos, slotSpeeches, splitFull, vdFin, vdStage, videoFile, ytEmbed, ytUrl, type VideoDbFull } from './videos';
+import {
+  analysisGame,
+  dupPairs,
+  findVideo,
+  joinVideo,
+  mafiaSlots,
+  playerVideos,
+  slotSpeeches,
+  splitFull,
+  vdFin,
+  vdStage,
+  videoFile,
+  ytEmbed,
+  ytUrl,
+  type VideoDbFull,
+} from './videos';
 
 const g = (id: string, dup: string | 0 = 0): RawGame => [id, 'i', 'c', '1', '2026-01-01', 1, [], dup];
 
@@ -28,7 +43,10 @@ describe('dupPairs / findVideo', () => {
 
 describe('список и файлы игр', () => {
   const sp = [[2, 10, 20, 'day', 'речь']] as VideoDbFull['G'][string][3];
-  const full: VideoDbFull = { V: { v: ['t', '2026-01-01', 1] }, G: { a: ['v', 1, 2, sp, null, '3x3'], b: ['v', 3, 4, null, null, ''], c: ['v', 5, 6, [], null, ''] } };
+  const full: VideoDbFull = {
+    V: { v: ['t', '2026-01-01', 1] },
+    G: { a: ['v', 1, 2, sp, null, '3x3'], b: ['v', 3, 4, null, null, ''], c: ['v', 5, 6, [], null, ''] },
+  };
   it('splitFull: флаги речей и разбора, подробности только у игр с ними; пустые речи — «размечены»', () => {
     const { list, det } = splitFull(full);
     expect(list.V).toBe(full.V);

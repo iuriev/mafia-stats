@@ -10,7 +10,7 @@ svg text.lbl {
 }
 
 :global(#vz) :global(.dot):hover circle {
-  fill-opacity: .9;
+  fill-opacity: 0.9;
   stroke-width: 3;
 }
 
@@ -56,7 +56,7 @@ svg text.lbl {
   }
 
   :global(#vzbox).sc {
-    height: min(560px,135vw) !important;
+    height: min(560px, 135vw) !important;
     margin-left: -6px;
     margin-right: -6px;
   }

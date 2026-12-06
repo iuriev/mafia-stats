@@ -11,9 +11,13 @@ afterEach(() => vi.unstubAllGlobals());
 
 type Row = { k: number | string; name: string; n: number; sw: number; sn: number; swp: number; owp: number };
 const gold = (me: number | string, rmin: number) =>
-  golden<{ src: string; per: string; me: number | string; rmin: number }, { players: number; L: Row[] }>('rivals')
-    .find((c) => c.input.src === 'all' && c.input.per === 'all' && c.input.me === me && c.input.rmin === rmin)!.output;
-const tableNames = () => [...document.querySelectorAll<HTMLTableRowElement>('#pt tbody tr')].filter((r) => (r as HTMLElement).style.display !== 'none').map((r) => r.cells[0]!.textContent);
+  golden<{ src: string; per: string; me: number | string; rmin: number }, { players: number; L: Row[] }>('rivals').find(
+    (c) => c.input.src === 'all' && c.input.per === 'all' && c.input.me === me && c.input.rmin === rmin,
+  )!.output;
+const tableNames = () =>
+  [...document.querySelectorAll<HTMLTableRowElement>('#pt tbody tr')]
+    .filter((r) => (r as HTMLElement).style.display !== 'none')
+    .map((r) => r.cells[0]!.textContent);
 const flyNames = () => [...document.querySelectorAll('#bfl > [data-nm]')].map((r) => r.querySelector('button > span')!.firstChild!.textContent);
 
 describe.skipIf(!hasGolden('rivals'))('соперники', () => {

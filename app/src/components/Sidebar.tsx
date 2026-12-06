@@ -12,9 +12,20 @@ import { FilterSummary } from './Filters';
 import { PlayerPicker } from './PlayerPicker';
 
 const ME_TABS: [Tab, string][] = [
-  ['overview', 'Обзор'], ['first-night', 'Первая ночь'], ['rivals', 'Соперники'], ['compare', 'Сравнение'], ['seats', 'Рассадка'], ['games', 'Игры'], ['viz', 'Визуализации'], ['videos', 'Видео с играми'],
+  ['overview', 'Обзор'],
+  ['first-night', 'Первая ночь'],
+  ['rivals', 'Соперники'],
+  ['compare', 'Сравнение'],
+  ['seats', 'Рассадка'],
+  ['games', 'Игры'],
+  ['viz', 'Визуализации'],
+  ['videos', 'Видео с играми'],
 ];
-const PRIV_TABS: [Tab, string][] = [['forecast', 'Подготовка к игре'], ['ask', 'Спросить'], ['nicks', 'Ники imafia ↔ fiim']];
+const PRIV_TABS: [Tab, string][] = [
+  ['forecast', 'Подготовка к игре'],
+  ['ask', 'Спросить'],
+  ['nicks', 'Ники imafia ↔ fiim'],
+];
 
 export function Sidebar({ onAuth }: { onAuth: () => void }) {
   const { t } = useTranslation();
@@ -53,19 +64,52 @@ export function Sidebar({ onAuth }: { onAuth: () => void }) {
   );
   return (
     <aside className="side">
-      <button type="button" className="burger" id="burger" ref={burger} aria-label={t('Открыть меню')} aria-expanded={navOpen} aria-controls="nav" onClick={() => setNav(!navOpen)}>
+      <button
+        type="button"
+        className="burger"
+        id="burger"
+        ref={burger}
+        aria-label={t('Открыть меню')}
+        aria-expanded={navOpen}
+        aria-controls="nav"
+        onClick={() => setNav(!navOpen)}
+      >
         <span></span>
         <span></span>
         <span></span>
       </button>
       <div className="brand">
         {t('Мафия')}
-        <small id="brandSub">{meName ? <><span data-notr>{meName}</span> · {t('статистика игр')}</> : t('статистика игр')}</small>
+        <small id="brandSub">
+          {meName ? (
+            <>
+              <span data-notr>{meName}</span> · {t('статистика игр')}
+            </>
+          ) : (
+            t('статистика игр')
+          )}
+        </small>
       </div>
-      <nav className="nav" id="nav" onClick={(e) => { if ((e.target as Element).closest('a')) setNav(false); }}>
+      <nav
+        className="nav"
+        id="nav"
+        onClick={(e) => {
+          if ((e.target as Element).closest('a')) setNav(false);
+        }}
+      >
         <div className="navtop">
           <b>{t('Меню')}</b>
-          <button type="button" className="navx" id="navClose" ref={closeBtn} aria-label={t('Закрыть меню')} onClick={() => { setNav(false); burger.current?.focus(); }}>
+          <button
+            type="button"
+            className="navx"
+            id="navClose"
+            ref={closeBtn}
+            aria-label={t('Закрыть меню')}
+            onClick={() => {
+              setNav(false);
+              burger.current?.focus();
+            }}
+          >
             ×
           </button>
         </div>
@@ -82,7 +126,10 @@ export function Sidebar({ onAuth }: { onAuth: () => void }) {
           <>
             <div className="nsec priv" id="navPriv">
               <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
-                <path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Z" />
+                <path
+                  fill="currentColor"
+                  d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 1 1 6 0v3H9Z"
+                />
               </svg>
               {t('Приватное')}
               <small>{t('только ты')}</small>

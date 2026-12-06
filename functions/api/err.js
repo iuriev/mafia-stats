@@ -47,7 +47,11 @@ export async function onRequestPost({ request, env, data }) {
   const buf = await request.arrayBuffer();
   if (buf.byteLength > MAX_BODY) return json({ error: 'too_large' }, 413);
   let body;
-  try { body = JSON.parse(new TextDecoder().decode(buf)); } catch { return json({ error: 'bad_json' }, 400); }
+  try {
+    body = JSON.parse(new TextDecoder().decode(buf));
+  } catch {
+    return json({ error: 'bad_json' }, 400);
+  }
   const rec = clean(body, !!data?.owner);
   if (!rec) return json({ error: 'bad_report' }, 400);
   if (!env.NICKMAP) return new Response(null, { status: 204 });

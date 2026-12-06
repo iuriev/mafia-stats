@@ -16,14 +16,32 @@ import { useSnapCols } from './snap';
 import css from './Rivals.module.css';
 
 const RMIN = [1, 5, 10, 20, 50, 100, 200, 300];
-const RSORT: [string, string][] = [['n', 'Больше игр'], ['s', 'Лучше вместе'], ['o', 'Лучше против']];
+const RSORT: [string, string][] = [
+  ['n', 'Больше игр'],
+  ['s', 'Лучше вместе'],
+  ['o', 'Лучше против'],
+];
 const COLS: [string, string][] = [
-  ['name', 'Игрок'], ['n', 'Игр вместе'], ['swp', 'В одной команде'], ['owp', 'Против него'], ['dn', 'Игр / моих побед'], ['dk', 'Он убил меня первым'],
-  ['mn', 'Игр / моих побед'], ['mk', 'Я убил его первым'], ['sh', 'Игр / моих побед'], ['shk', 'Я убил его первым'],
+  ['name', 'Игрок'],
+  ['n', 'Игр вместе'],
+  ['swp', 'В одной команде'],
+  ['owp', 'Против него'],
+  ['dn', 'Игр / моих побед'],
+  ['dk', 'Он убил меня первым'],
+  ['mn', 'Игр / моих побед'],
+  ['mk', 'Я убил его первым'],
+  ['sh', 'Игр / моих побед'],
+  ['shk', 'Я убил его первым'],
 ];
 const LIM = 20;
 
-const Fiim = ({ k }: { k: Rival['k'] }) => (isF(k) ? <> <span className="src">fiim</span></> : null);
+const Fiim = ({ k }: { k: Rival['k'] }) =>
+  isF(k) ? (
+    <>
+      {' '}
+      <span className="src">fiim</span>
+    </>
+  ) : null;
 
 /** Игр / моих побед: «n / w» или «—». */
 function GW({ n, w }: { n: number; w: number }) {
@@ -48,7 +66,17 @@ function Half({ w, n, sd, AV }: { w: number; n: number; sd: 'l' | 'r'; AV: numbe
   const i = <i style={{ width: Math.round((w / n) * 78) + '%', background: tone(w, n, AV) }}></i>;
   return (
     <span className={css.bh + ' ' + css[sd]}>
-      {sd === 'l' ? <>{b}{i}</> : <>{i}{b}</>}
+      {sd === 'l' ? (
+        <>
+          {b}
+          {i}
+        </>
+      ) : (
+        <>
+          {i}
+          {b}
+        </>
+      )}
     </span>
   );
 }
@@ -68,7 +96,12 @@ function RivalRow({ o, lim, hidden, AV }: { o: Rival; lim: boolean; hidden: bool
   const [open, setOpen] = useState(false);
   const wins = (w: number, n: number) => (n ? `${w} ${t('побед из')} ${n}` : '—');
   return (
-    <div className={css.bfr + (lim ? ' ' + css.lim : '') + (hidden ? ' ' + css.nohit : '')} data-nm={o.name.toLowerCase()} data-lim={lim ? '' : undefined} data-nohit={hidden ? '' : undefined}>
+    <div
+      className={css.bfr + (lim ? ' ' + css.lim : '') + (hidden ? ' ' + css.nohit : '')}
+      data-nm={o.name.toLowerCase()}
+      data-lim={lim ? '' : undefined}
+      data-nohit={hidden ? '' : undefined}
+    >
       <button type="button" className={css.bfb} aria-expanded={open} onClick={() => setOpen(!open)}>
         <span className={css.bn}>
           {o.name}
@@ -112,9 +145,19 @@ function Fly({ L, AV }: { L: Rival[]; AV: number }) {
   };
   return (
     <Panel title="Вместе и против" className={'full ' + css.rv}>
-      <p className={'mut ' + css['rv-i']}>{t('Слева — мой % побед, когда мы с ним в одной команде, справа — когда играем друг против друга. Нажми на строку — подробности.')}</p>
+      <p className={'mut ' + css['rv-i']}>
+        {t('Слева — мой % побед, когда мы с ним в одной команде, справа — когда играем друг против друга. Нажми на строку — подробности.')}
+      </p>
       <div className={css['rv-c']}>
-        <input type="search" id="rq" placeholder={t('Поиск по нику')} aria-label={t('Поиск по нику')} autoComplete="off" value={q0} onChange={(e) => setQ(e.target.value)} />
+        <input
+          type="search"
+          id="rq"
+          placeholder={t('Поиск по нику')}
+          aria-label={t('Поиск по нику')}
+          autoComplete="off"
+          value={q0}
+          onChange={(e) => setQ(e.target.value)}
+        />
         <label className={css['rv-min']}>
           <span className="mut">{t('Минимум игр вместе')}</span>
           <select id="rmin" value={rmin} onChange={(e) => setS({ rmin: +e.target.value })}>
@@ -152,7 +195,11 @@ function Fly({ L, AV }: { L: Rival[]; AV: number }) {
         <span>{t('против него →')}</span>
       </div>
       <div className={css.bfl + (all || q ? ' ' + css.all : '')} id="bfl" data-all={all || q ? '' : undefined}>
-        {B.length ? B.map((o, i) => <RivalRow key={String(o.k)} o={o} lim={i >= LIM} hidden={!hit(o)} AV={AV} />) : <p className="mut">{t('Нет игроков с таким числом игр вместе.')}</p>}
+        {B.length ? (
+          B.map((o, i) => <RivalRow key={String(o.k)} o={o} lim={i >= LIM} hidden={!hit(o)} AV={AV} />)
+        ) : (
+          <p className="mut">{t('Нет игроков с таким числом игр вместе.')}</p>
+        )}
       </div>
       {B.length > LIM && (
         <button type="button" className={'btn ghost sm ' + css['rv-all']} id="rvAll" data-n={B.length} hidden={!!q} onClick={showAll}>
@@ -210,7 +257,10 @@ function RivalsTable({ L, P, q, q0, setQ, sort, dir, sortOn }: TableProps) {
   const cell = (w: number, n: number) =>
     n ? (
       <>
-        {pct(w, n)} <span className="mut">{w}/{n}</span>
+        {pct(w, n)}{' '}
+        <span className="mut">
+          {w}/{n}
+        </span>
       </>
     ) : (
       '—'
@@ -272,7 +322,11 @@ function RivalsTable({ L, P, q, q0, setQ, sort, dir, sortOn }: TableProps) {
           ))}
         </tbody>
       </ClipTable>
-      <p className="note">{t('Заголовки сортируют. В колонках «Он дон / Я дон» — число игр / сколько из них я выиграл. Метка fiim — игрок не связан с аккаунтом imafia (связь можно задать во вкладке «Ники»).')}</p>
+      <p className="note">
+        {t(
+          'Заголовки сортируют. В колонках «Он дон / Я дон» — число игр / сколько из них я выиграл. Метка fiim — игрок не связан с аккаунтом imafia (связь можно задать во вкладке «Ники»).',
+        )}
+      </p>
     </Panel>
   );
 }

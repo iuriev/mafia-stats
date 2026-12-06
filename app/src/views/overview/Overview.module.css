@@ -4,7 +4,7 @@
 
 .roles {
   display: grid;
-  grid-template-columns: repeat(4,minmax(0,1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -17,11 +17,11 @@
 .rc .n {
   font-weight: 700;
   font-size: 15px;
-  opacity: .9;
+  opacity: 0.9;
 }
 
 .rc .v {
-  font-size: clamp(28px,3.2vw,38px);
+  font-size: clamp(28px, 3.2vw, 38px);
   font-weight: 800;
   margin: 6px 0 2px;
   line-height: 1.1;
@@ -29,7 +29,7 @@
 
 .rc .s {
   font-size: 14px;
-  opacity: .85;
+  opacity: 0.85;
 }
 
 .r1 {
@@ -58,7 +58,7 @@
 
 .ev {
   display: grid;
-  grid-template-columns: 7.5em minmax(0,1fr);
+  grid-template-columns: 7.5em minmax(0, 1fr);
   gap: 10px;
   align-items: center;
 }
@@ -88,6 +88,6 @@
 
 @media (max-width: 860px) {
   .roles {
-    grid-template-columns: repeat(2,minmax(0,1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

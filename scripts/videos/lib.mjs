@@ -79,7 +79,9 @@ export function sliceSubs(lines, start, end) {
 
 export function fmtTime(s) {
   s = Math.round(s);
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  const h = Math.floor(s / 3600),
+    m = Math.floor((s % 3600) / 60),
+    x = s % 60;
   return h ? `${h}:${pad(m)}:${pad(x)}` : `${m}:${pad(x)}`;
 }
 
@@ -123,8 +125,17 @@ export function parseVtt(vtt) {
   for (const blk of vtt.split(/\n\n+/)) {
     const m = blk.match(/(\d+):(\d\d):(\d\d)\.\d+ -->/);
     if (!m) continue;
-    const lines = blk.split('\n').filter((l) => l.trim() && !l.includes('-->'))
-      .map((l) => l.replace(/<[^>]+>/g, '').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&').trim())
+    const lines = blk
+      .split('\n')
+      .filter((l) => l.trim() && !l.includes('-->'))
+      .map((l) =>
+        l
+          .replace(/<[^>]+>/g, '')
+          .replace(/&gt;/g, '>')
+          .replace(/&lt;/g, '<')
+          .replace(/&amp;/g, '&')
+          .trim(),
+      )
       .filter(Boolean);
     if (!lines.length) continue;
     const text = lines[lines.length - 1];

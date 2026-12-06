@@ -12,7 +12,8 @@ const LANGS = ['uk-orig', 'ru-orig', 'uk', 'ru'];
 // и не чаще раза в GAP мс; yt-dlp ещё и сам делает паузы между запросами.
 const GAP = 20000; // 20–25 с между видео (случайная добавка до 5 с); при 429 — длинные паузы ниже
 const inflight = new Map();
-let queue = Promise.resolve(), lastAt = 0;
+let queue = Promise.resolve(),
+  lastAt = 0;
 export function getSubs(id, opts) {
   const cached = readJSON(join(CACHE, id, 'subs.json'), null);
   if (cached) return Promise.resolve(cached);
@@ -20,10 +21,17 @@ export function getSubs(id, opts) {
     const job = queue.then(async () => {
       const wait = lastAt + GAP + Math.random() * 5000 - Date.now();
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-      try { return await fetchSubs(id, opts); } finally { lastAt = Date.now(); }
+      try {
+        return await fetchSubs(id, opts);
+      } finally {
+        lastAt = Date.now();
+      }
     });
     queue = job.catch(() => {});
-    inflight.set(id, job.finally(() => inflight.delete(id)));
+    inflight.set(
+      id,
+      job.finally(() => inflight.delete(id)),
+    );
   }
   return inflight.get(id);
 }
@@ -51,8 +59,27 @@ async function fetchSubs(id, { retries = 3 } = {}) {
     const got = take();
     if (got) return got;
     try {
-      await run('yt-dlp', ['--no-update', '--sleep-requests', '3', '--sleep-subtitles', '10', '--skip-download', '--write-auto-subs', '--write-subs', '--sub-langs', sets[set].join(','),
-        '--sub-format', 'vtt', '-o', join(dir, 'subs.%(ext)s'), `https://youtu.be/${id}`], { maxBuffer: 16 << 20 });
+      await run(
+        'yt-dlp',
+        [
+          '--no-update',
+          '--sleep-requests',
+          '3',
+          '--sleep-subtitles',
+          '10',
+          '--skip-download',
+          '--write-auto-subs',
+          '--write-subs',
+          '--sub-langs',
+          sets[set].join(','),
+          '--sub-format',
+          'vtt',
+          '-o',
+          join(dir, 'subs.%(ext)s'),
+          `https://youtu.be/${id}`,
+        ],
+        { maxBuffer: 16 << 20 },
+      );
     } catch (e) {
       busy = /429|Too Many|not a bot|Sign in/i.test(String(e.stderr || e.message));
     }

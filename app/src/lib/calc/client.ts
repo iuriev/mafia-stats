@@ -83,8 +83,7 @@ export function createCalc<Q, R>({ spawn, compute }: Opts<Q, R>): Calc<Q, R> {
       // время расчёта внутри воркера — для замеров (DevTools → Performance → Timings)
       performance.mark?.('calc-worker', { detail: m.ms });
       j.ok(m.r);
-    }
-    else local(j); // ошибка в воркере — посчитать здесь (ошибка расчёта всплывёт как раньше)
+    } else local(j); // ошибка в воркере — посчитать здесь (ошибка расчёта всплывёт как раньше)
     if (next) {
       const n = next;
       next = null;

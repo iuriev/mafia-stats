@@ -59,9 +59,7 @@ export function MyRecords({ ctx, A, f, me }: { ctx: NickCtx; A: Game[]; f: Filte
             const top = club.get(k)?.who === me;
             return (
               <div className={s.rec} key={k} data-rec={k}>
-                <span className={s.lab}>
-                  {t(REC_LABEL[k])}
-                </span>
+                <span className={s.lab}>{t(REC_LABEL[k])}</span>
                 <span className={s.val}>
                   {recValue(t, k, r.v)}
                   {top && (

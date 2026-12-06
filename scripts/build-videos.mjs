@@ -11,13 +11,18 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export async function buildVideos({ out = 'dist/videos.json' } = {}) {
   const read = async (f, def) => {
     let txt;
-    try { txt = await readFile(resolve(root, f), 'utf8'); } catch { return def; } // файла нет — раздел пустой
+    try {
+      txt = await readFile(resolve(root, f), 'utf8');
+    } catch {
+      return def;
+    } // файла нет — раздел пустой
     return JSON.parse(txt); // битый файл — сборка падает, а не выкладывает пустой раздел
   };
   const { videos = {} } = await read('data/videos.json', {});
   const sp = await read('data/speeches.json', {});
   const an = await read('data/analysis.json', {});
-  const V = {}, G = {};
+  const V = {},
+    G = {};
   for (const [gid, seg] of bestSegments(videos)) {
     const v = videos[seg.v];
     V[seg.v] = [v.title, v.date, v.embed === false ? 0 : 1];
@@ -28,7 +33,12 @@ export async function buildVideos({ out = 'dist/videos.json' } = {}) {
   const file = resolve(root, out);
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, JSON.stringify({ V, G }));
-  return { videos: Object.keys(V).length, games: Object.keys(G).length, speeches: Object.values(G).filter((g) => g[3]).length, analysis: Object.values(G).filter((g) => g[4]).length };
+  return {
+    videos: Object.keys(V).length,
+    games: Object.keys(G).length,
+    speeches: Object.values(G).filter((g) => g[3]).length,
+    analysis: Object.values(G).filter((g) => g[4]).length,
+  };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

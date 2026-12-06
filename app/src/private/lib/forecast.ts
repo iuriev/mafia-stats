@@ -47,8 +47,10 @@ const statsCache = new WeakMap<Game[], FcStats>();
 export function fcStats(A: Game[]): FcStats {
   const hit = statsCache.get(A);
   if (hit) return hit;
-  const C = mk(), P = new Map<PlayerKey, PlayerAcc>();
-  let red = 0, tot = 0;
+  const C = mk(),
+    P = new Map<PlayerKey, PlayerAcc>();
+  let red = 0,
+    tot = 0;
   for (const g of A) {
     if (!g.win) continue;
     tot++;
@@ -95,14 +97,23 @@ export interface FcModel {
 export function fcModel(st: FcStats, k: PlayerKey | null): FcModel {
   const { C, P } = st;
   const p = k == null ? null : P.get(k);
-  const M = 12, MX = 6;
+  const M = 12,
+    MX = 6;
   const r = {} as Record<Role, RoleModel>;
   for (const ro of ROLES4) {
     const c = C[ro];
-    const cp = c[0] ? c[1]! / c[0] : 0.5, cW = c[1] ? c[2]! / c[1] : 0, cL = c[0]! - c[1]! ? c[3]! / (c[0]! - c[1]!) : 0;
+    const cp = c[0] ? c[1]! / c[0] : 0.5,
+      cW = c[1] ? c[2]! / c[1] : 0,
+      cL = c[0]! - c[1]! ? c[3]! / (c[0]! - c[1]!) : 0;
     const a = p ? p[ro] : [0, 0, 0, 0];
     const pr = (a[1]! + M * cp) / (a[0]! + M);
-    r[ro] = { sk: lgt(Math.min(0.97, Math.max(0.03, pr))) - lgt(cp), exW: (a[2]! + MX * cW) / (a[1]! + MX), exL: (a[3]! + MX * cL) / (a[0]! - a[1]! + MX), n: a[0]!, w: a[1]! };
+    r[ro] = {
+      sk: lgt(Math.min(0.97, Math.max(0.03, pr))) - lgt(cp),
+      exW: (a[2]! + MX * cW) / (a[1]! + MX),
+      exL: (a[3]! + MX * cL) / (a[0]! - a[1]! + MX),
+      n: a[0]!,
+      w: a[1]!,
+    };
   }
   return { g: p ? p.g : 0, r, wr: p ? ROLES4.reduce((x, ro) => x + p[ro][1]!, 0) / p.g : null };
 }
@@ -138,11 +149,19 @@ export interface SimRow {
 export const SEED = 20261202;
 /** N раз «проигрывает» вечер из G игр; keys — игроки (null — новичок, играет как средний). */
 export function fcSim(st: FcStats, keys: (PlayerKey | null)[], G: number, N = 4000): SimRow[] {
-  const n = keys.length, R = rng32(SEED), mods = keys.map((k) => fcModel(st, k)), avgM = fcModel(st, null), base = lgt(st.red);
-  const tot = keys.map(() => new Float32Array(N)), place = keys.map(() => new Float64Array(n)), wins = new Float64Array(n), played = new Float64Array(n);
+  const n = keys.length,
+    R = rng32(SEED),
+    mods = keys.map((k) => fcModel(st, k)),
+    avgM = fcModel(st, null),
+    base = lgt(st.red);
+  const tot = keys.map(() => new Float32Array(N)),
+    place = keys.map(() => new Float64Array(n)),
+    wins = new Float64Array(n),
+    played = new Float64Array(n);
   const ROLES: Role[] = [1, 1, 1, 1, 1, 1, 2, 3, 3, 4];
   for (let s = 0; s < N; s++) {
-    const pts = new Float64Array(n), cnt = new Float64Array(n);
+    const pts = new Float64Array(n),
+      cnt = new Float64Array(n);
     for (let gi = 0; gi < G; gi++) {
       let table: number[];
       if (n <= 10) table = [...Array(n).keys()];
@@ -186,8 +205,18 @@ export function fcSim(st: FcStats, keys: (PlayerKey | null)[], G: number, N = 40
     const mean = t.reduce((a, b) => a + b, 0) / N;
     const pd = Array.from(place[i]!).map((x) => x / N);
     return {
-      k, i, m: mods[i]!, mean, p10: t[Math.floor(N * 0.1)]!, p90: t[Math.floor(N * 0.9)]!, pd, p1: pd[0]!,
-      top3: pd.slice(0, 3).reduce((a, b) => a + b, 0), ep: pd.reduce((a, p, j) => a + p * (j + 1), 0), gwr: played[i] ? wins[i]! / played[i]! : 0, gp: played[i]! / N,
+      k,
+      i,
+      m: mods[i]!,
+      mean,
+      p10: t[Math.floor(N * 0.1)]!,
+      p90: t[Math.floor(N * 0.9)]!,
+      pd,
+      p1: pd[0]!,
+      top3: pd.slice(0, 3).reduce((a, b) => a + b, 0),
+      ep: pd.reduce((a, p, j) => a + p * (j + 1), 0),
+      gwr: played[i] ? wins[i]! / played[i]! : 0,
+      gp: played[i]! / N,
     };
   });
 }
@@ -208,7 +237,8 @@ export function fcResolve(c: NickCtx, lines: string[], fpick: Record<string, str
   const rows = lines.map((q): Line => {
     const cand = fcMatch(c, q);
     const pick = fpick[q];
-    let k: PlayerKey | null = null, st: LineState;
+    let k: PlayerKey | null = null,
+      st: LineState;
     if (pick !== undefined && pick !== '' && pick !== 'none') {
       k = fromCode(c, pick);
       st = 'ok';
@@ -269,16 +299,39 @@ export function fcFacts(A: Game[], keys: (PlayerKey | null)[]): FactsOut | null 
   const clubR = {} as Record<Role, number>;
   for (const r of ROLES4) clubR[r] = C[r][0] ? C[r][1]! / C[r][0] : 0.5;
   interface PO {
-    n: number; w: number; role: Record<Role, [number, number]>; seat: [number, number][]; cell: Record<Role, [number, number]>[];
-    rn: number; fk: number; dn: number; ds: number; res: boolean[];
+    n: number;
+    w: number;
+    role: Record<Role, [number, number]>;
+    seat: [number, number][];
+    cell: Record<Role, [number, number]>[];
+    rn: number;
+    fk: number;
+    dn: number;
+    ds: number;
+    res: boolean[];
   }
   const r2 = (): Record<Role, [number, number]> => ({ 1: [0, 0], 2: [0, 0], 3: [0, 0], 4: [0, 0] });
   const P = new Map<PlayerKey, PO>();
-  for (const k of ks) P.set(k, { n: 0, w: 0, role: r2(), seat: [...Array(10)].map((): [number, number] => [0, 0]), cell: [...Array(10)].map(r2), rn: 0, fk: 0, dn: 0, ds: 0, res: [] });
+  for (const k of ks)
+    P.set(k, {
+      n: 0,
+      w: 0,
+      role: r2(),
+      seat: [...Array(10)].map((): [number, number] => [0, 0]),
+      cell: [...Array(10)].map(r2),
+      rn: 0,
+      fk: 0,
+      dn: 0,
+      ds: 0,
+      res: [],
+    });
   const pair = new Map<string, { a: PlayerKey; b: PlayerKey; n: number; w: number }>();
   const tab = new Map<string, { a: PlayerKey; b: PlayerKey; n: number; bb: number; ab: number; bbk: number }>();
   const tgt = new Map<string, { d: PlayerKey; v: PlayerKey; n: number; k: number }>();
-  let cRed = 0, cFk = 0, cDon = 0, cDs = 0;
+  let cRed = 0,
+    cFk = 0,
+    cDon = 0,
+    cDs = 0;
   for (const g of A) {
     if (!g.win) continue;
     const fkS = g.seats.find((s) => s.fk);
@@ -325,13 +378,15 @@ export function fcFacts(A: Game[], keys: (PlayerKey | null)[]): FactsOut | null 
         }
     for (let a = 0; a < here.length; a++)
       for (let b = a + 1; b < here.length; b++) {
-        const x = here[a]!, y = here[b]!;
+        const x = here[a]!,
+          y = here[b]!;
         {
           const id = [x.k, y.k].map(String).sort().join('|');
           const o = tab.get(id) || { a: x.k, b: y.k, n: 0, bb: 0, ab: 0, bbk: 0 };
           o.n++;
           const xa = String(x.k) === String(o.a);
-          const ra = xa ? x.r : y.r, rb = xa ? y.r : x.r;
+          const ra = xa ? x.r : y.r,
+            rb = xa ? y.r : x.r;
           if (ra >= 3) o.ab++;
           if (rb >= 3) o.bbk++;
           if (x.r >= 3 && y.r >= 3) o.bb++;
@@ -357,38 +412,72 @@ export function fcFacts(A: Game[], keys: (PlayerKey | null)[]): FactsOut | null 
       for (const r of [2, 3, 4, 1] as Role[]) {
         if (o.cell[i]![r][0]) continue;
         const p0 = Math.pow(1 - RP[r], n);
-        if (p0 <= 0.15) add(k, K('Ни разу'), 'nv', Math.sqrt(-2 * Math.log(p0)), K('{{A}} {{n}} сидел на {{slot}}-м слоте и ни разу не был {{role}}.'), { A: A_, n: { raz: n }, slot: i + 1, role: { role: r } });
+        if (p0 <= 0.15)
+          add(k, K('Ни разу'), 'nv', Math.sqrt(-2 * Math.log(p0)), K('{{A}} {{n}} сидел на {{slot}}-м слоте и ни разу не был {{role}}.'), {
+            A: A_,
+            n: { raz: n },
+            slot: i + 1,
+            role: { role: r },
+          });
       }
     });
     o.seat.forEach(([n, w], i) => {
       if (n < 12) return;
       const zz = z(w, n, avg);
       if (Math.abs(zz) >= 2)
-        add(k, zz > 0 ? K('Счастливый слот') : K('Неудачный слот'), zz > 0 ? 'up' : 'dn', Math.abs(zz), K('{{A}} на {{slot}}-м слоте выигрывает {{p}} ({{w}} из {{n}}) при своих обычных {{avg}}.'), { A: A_, slot: i + 1, p: P1(w / n), w, n, avg: P1(avg) });
+        add(
+          k,
+          zz > 0 ? K('Счастливый слот') : K('Неудачный слот'),
+          zz > 0 ? 'up' : 'dn',
+          Math.abs(zz),
+          K('{{A}} на {{slot}}-м слоте выигрывает {{p}} ({{w}} из {{n}}) при своих обычных {{avg}}.'),
+          { A: A_, slot: i + 1, p: P1(w / n), w, n, avg: P1(avg) },
+        );
     });
     o.cell.forEach((c, i) =>
       ROLES4.forEach((r) => {
         const [n, w] = c[r];
         if (n < 5) return;
-        const rn = o.role[r][0], own = rn ? (o.role[r][1] + 2 * clubR[r]) / (rn + 2) : clubR[r];
+        const rn = o.role[r][0],
+          own = rn ? (o.role[r][1] + 2 * clubR[r]) / (rn + 2) : clubR[r];
         const zz = z(w, n, own);
         if (Math.abs(zz) >= 2.3 && (w === n || w === 0 || Math.abs(w / n - own) >= 0.35))
-          add(k, K('Слот + роль'), zz > 0 ? 'up' : 'dn', Math.abs(zz) * 0.9, K('{{A}} {{role}} на {{slot}}-м слоте: {{w}} из {{n}} побед.'), { A: A_, role: { role: r }, slot: i + 1, w, n });
+          add(k, K('Слот + роль'), zz > 0 ? 'up' : 'dn', Math.abs(zz) * 0.9, K('{{A}} {{role}} на {{slot}}-м слоте: {{w}} из {{n}} побед.'), {
+            A: A_,
+            role: { role: r },
+            slot: i + 1,
+            w,
+            n,
+          });
       }),
     );
     if (o.rn >= 15 && cRed) {
-      const p = cFk / cRed, zz = z(o.fk, o.rn, p);
+      const p = cFk / cRed,
+        zz = z(o.fk, o.rn, p);
       if (Math.abs(zz) >= 2)
         add(
-          k, K('Отстрел'), zz > 0 ? 'dn' : 'up', Math.abs(zz),
-          zz > 0 ? K('{{A}} убивают первым в {{p}} игр за город ({{w}} из {{n}}) — в клубе обычно {{c}}.') : K('{{A}} почти не убивают первым: {{p}} игр за город ({{w}} из {{n}}) при клубных {{c}}.'),
+          k,
+          K('Отстрел'),
+          zz > 0 ? 'dn' : 'up',
+          Math.abs(zz),
+          zz > 0
+            ? K('{{A}} убивают первым в {{p}} игр за город ({{w}} из {{n}}) — в клубе обычно {{c}}.')
+            : K('{{A}} почти не убивают первым: {{p}} игр за город ({{w}} из {{n}}) при клубных {{c}}.'),
           { A: A_, p: P1(o.fk / o.rn), w: o.fk, n: o.rn, c: P1(p) },
         );
     }
     if (o.dn >= 8 && cDon) {
-      const p = cDs / cDon, zz = z(o.ds, o.dn, p);
+      const p = cDs / cDon,
+        zz = z(o.ds, o.dn, p);
       if (zz >= 2)
-        add(k, K('Нюх на шерифа'), 'up', zz, K('{{A}} доном убивает шерифа первой ночью в {{w}} из {{n}} игр ({{p}}) — в клубе {{c}}. Шерифу рядом с ним опасно.'), { A: A_, w: o.ds, n: o.dn, p: P1(o.ds / o.dn), c: P1(p) });
+        add(
+          k,
+          K('Нюх на шерифа'),
+          'up',
+          zz,
+          K('{{A}} доном убивает шерифа первой ночью в {{w}} из {{n}} игр ({{p}}) — в клубе {{c}}. Шерифу рядом с ним опасно.'),
+          { A: A_, w: o.ds, n: o.dn, p: P1(o.ds / o.dn), c: P1(p) },
+        );
     }
     const R = o.res;
     if (R.length >= 5) {
@@ -398,26 +487,44 @@ export function fcFacts(A: Game[], keys: (PlayerKey | null)[]): FactsOut | null 
       const pr = last ? avg : 1 - avg;
       const p0 = Math.pow(pr, s);
       if (s >= 4 && p0 <= 0.08)
-        add(k, K('Серия'), last ? 'up' : 'dn', Math.sqrt(-2 * Math.log(p0)) * 0.9, last ? K('{{A}} выиграл {{s}} последних игр подряд.') : K('{{A}} проиграл {{s}} последних игр подряд.'), { A: A_, s });
+        add(
+          k,
+          K('Серия'),
+          last ? 'up' : 'dn',
+          Math.sqrt(-2 * Math.log(p0)) * 0.9,
+          last ? K('{{A}} выиграл {{s}} последних игр подряд.') : K('{{A}} проиграл {{s}} последних игр подряд.'),
+          { A: A_, s },
+        );
     }
     if (R.length >= 60) {
-      const l = R.slice(-20), lw = l.filter(Boolean).length, zz = z(lw, 20, avg);
+      const l = R.slice(-20),
+        lw = l.filter(Boolean).length,
+        zz = z(lw, 20, avg);
       if (Math.abs(zz) >= 2)
         add(
-          k, K('Форма'), zz > 0 ? 'up' : 'dn', Math.abs(zz) * 0.9,
-          zz > 0 ? K('{{A}} в последних 20 играх — {{p}} побед, а обычно {{avg}}. На подъёме.') : K('{{A}} в последних 20 играх — {{p}} побед, а обычно {{avg}}. Сейчас не его полоса.'),
+          k,
+          K('Форма'),
+          zz > 0 ? 'up' : 'dn',
+          Math.abs(zz) * 0.9,
+          zz > 0
+            ? K('{{A}} в последних 20 играх — {{p}} побед, а обычно {{avg}}. На подъёме.')
+            : K('{{A}} в последних 20 играх — {{p}} побед, а обычно {{avg}}. Сейчас не его полоса.'),
           { A: A_, p: P1(lw / 20), avg: P1(avg) },
         );
     }
   });
   pair.forEach((o) => {
     if (o.n < 8) return;
-    const pa = P.get(o.a)!, pb = P.get(o.b)!;
+    const pa = P.get(o.a)!,
+      pb = P.get(o.b)!;
     const base = (pa.w / pa.n + pb.w / pb.n) / 2;
     const zz = z(o.w, o.n, base);
     if (Math.abs(zz) >= 2)
       add(
-        o.a, K('Пара'), zz > 0 ? 'up' : 'dn', Math.abs(zz),
+        o.a,
+        K('Пара'),
+        zz > 0 ? 'up' : 'dn',
+        Math.abs(zz),
         zz > 0
           ? K('{{A}} и {{B}} в одной команде: {{w}} из {{n}} побед ({{p}}). Если окажутся вместе — сильная связка.')
           : K('{{A}} и {{B}} в одной команде: {{w}} из {{n}} побед ({{p}}). Вместе у них не складывается.'),
@@ -430,7 +537,10 @@ export function fcFacts(A: Game[], keys: (PlayerKey | null)[]): FactsOut | null 
     const p0 = Math.pow(2 / 3, lo);
     if (lo >= 5 && p0 <= 0.12)
       add(
-        o.a, K('Ни разу вместе'), 'nv', Math.sqrt(-2 * Math.log(p0)),
+        o.a,
+        K('Ни разу вместе'),
+        'nv',
+        Math.sqrt(-2 * Math.log(p0)),
         K('{{A}} и {{B}} сыграли за одним столом {{n}}. В мафии за эти игры: {{a}} — {{ab}}, {{b}} — {{bb}}, но ни разу вместе.'),
         { A: { b: o.a }, B: { b: o.b }, n: { gam: o.n }, a: { p: o.a }, ab: { raz: o.ab }, b: { p: o.b }, bb: o.bbk },
       );
@@ -438,10 +548,19 @@ export function fcFacts(A: Game[], keys: (PlayerKey | null)[]): FactsOut | null 
   tgt.forEach((o) => {
     if (o.n < 5 || o.k < 3) return;
     const zz = z(o.k, o.n, 1 / 7);
-    if (zz >= 2.5) add(o.d, K('Мишень'), 'dn', zz * 0.95, K('{{A}} доном начинал отстрел с {{B}} в {{k}} из {{n}} игр, где {{b}} был красным.'), { A: { b: o.d }, B: { b: o.v }, k: o.k, n: o.n, b: { p: o.v } });
+    if (zz >= 2.5)
+      add(o.d, K('Мишень'), 'dn', zz * 0.95, K('{{A}} доном начинал отстрел с {{B}} в {{k}} из {{n}} игр, где {{b}} был красным.'), {
+        A: { b: o.d },
+        B: { b: o.v },
+        k: o.k,
+        n: o.n,
+        b: { p: o.v },
+      });
   });
   F.sort((a, b) => b.score - a.score);
-  const out: Fact[] = [], cnt = new Map<PlayerKey, number>();  for (const f of F) {
+  const out: Fact[] = [],
+    cnt = new Map<PlayerKey, number>();
+  for (const f of F) {
     const c = cnt.get(f.k) || 0;
     if (c < 2) {
       out.push(f);
@@ -496,7 +615,8 @@ export function fcJubilees(A: Game[], keys: (PlayerKey | null)[], { G, P, today 
   const ks = [...new Set(keys.filter((k): k is PlayerKey => k != null))];
   if (!ks.length) return [];
   const set = new Set(ks);
-  const games = new Map<PlayerKey, number>(), days = new Map<PlayerKey, Set<string>>();
+  const games = new Map<PlayerKey, number>(),
+    days = new Map<PlayerKey, Set<string>>();
   for (const g of A) {
     if (g.date >= today) continue;
     for (const s of g.seats) {
@@ -596,7 +716,12 @@ export function fcLineup(A: Game[], keys: (PlayerKey | null)[]): Lineup | null {
   const st = fcStats(A);
   const rows = ks
     .map((k): LineupRow => {
-      let n = 0, w = 0, rn = 0, rw = 0, bn = 0, bw = 0;
+      let n = 0,
+        w = 0,
+        rn = 0,
+        rw = 0,
+        bn = 0,
+        bw = 0;
       for (const g of GG) {
         const s = g.seats.find((x) => x.k === k);
         if (!s) continue;
@@ -612,7 +737,8 @@ export function fcLineup(A: Game[], keys: (PlayerKey | null)[]): Lineup | null {
         }
       }
       const o = st.P.get(k);
-      let an = 0, aw = 0;
+      let an = 0,
+        aw = 0;
       if (o)
         for (const r of ROLES4) {
           an += o[r][0]!;
@@ -671,16 +797,20 @@ export interface Tips {
 export function fcTips(A: Game[], M: MyGame[], keys: (PlayerKey | null)[], me: PlayerKey): Tips | null {
   const { C, P } = fcStats(A);
   const cr = (rs: Role[]) => {
-    let n = 0, w = 0;
+    let n = 0,
+      w = 0;
     for (const r of rs) {
       n += C[r][0]!;
       w += C[r][1]!;
     }
     return n ? w / n : 0.5;
   };
-  const clubB = cr([3, 4]), clubR = cr([1, 2]), clubS = cr([2]);
+  const clubB = cr([3, 4]),
+    clubR = cr([1, 2]),
+    clubS = cr([2]);
   const pr = (p: PlayerAcc | undefined, rs: Role[], base: number, m: number): Rate => {
-    let n = 0, w = 0;
+    let n = 0,
+      w = 0;
     if (p)
       for (const r of rs) {
         n += p[r][0]!;
@@ -688,11 +818,14 @@ export function fcTips(A: Game[], M: MyGame[], keys: (PlayerKey | null)[], me: P
       }
     return { n, w, p: (w + m * base) / (n + m), raw: n ? w / n : null };
   };
-  const myR = M.filter((g) => g.role < 3), myB = M.filter((g) => g.role >= 3);
-  const myRA = myR.length ? myR.filter((g) => g.won).length / myR.length : 0.5, myBA = myB.length ? myB.filter((g) => g.won).length / myB.length : 0.5;
+  const myR = M.filter((g) => g.role < 3),
+    myB = M.filter((g) => g.role >= 3);
+  const myRA = myR.length ? myR.filter((g) => g.won).length / myR.length : 0.5,
+    myBA = myB.length ? myB.filter((g) => g.won).length / myB.length : 0.5;
   const h2h = (k: PlayerKey, meRed: boolean): H2H => {
     const a = (meRed ? myR : myB).filter((g) => g.seats.some((s) => s.k === k && (meRed ? s.r >= 3 : s.r < 3)));
-    const n = a.length, w = a.filter((g) => g.won).length;
+    const n = a.length,
+      w = a.filter((g) => g.won).length;
     const base = meRed ? myRA : myBA;
     return { n, w, p: (w + 15 * base) / (n + 15), base };
   };
@@ -700,9 +833,13 @@ export function fcTips(A: Game[], M: MyGame[], keys: (PlayerKey | null)[], me: P
   if (others.length < 2) return null;
   const rows = others.map((k): TipRow => {
     const p = P.get(k);
-    const B = pr(p, [3, 4], clubB, 10), R = pr(p, [1, 2], clubR, 15), Sh = pr(p, [2], clubS, 6);
-    const hb = h2h(k, true), hr = h2h(k, false);
-    let fkN = 0, fkK = 0;
+    const B = pr(p, [3, 4], clubB, 10),
+      R = pr(p, [1, 2], clubR, 15),
+      Sh = pr(p, [2], clubS, 6);
+    const hb = h2h(k, true),
+      hr = h2h(k, false);
+    let fkN = 0,
+      fkK = 0;
     for (const g of A) {
       const s = g.seats.find((x) => x.k === k);
       if (s && s.r < 3) {
@@ -711,7 +848,15 @@ export function fcTips(A: Game[], M: MyGame[], keys: (PlayerKey | null)[], me: P
       }
     }
     return {
-      k, g: p ? p.g : 0, B, R, Sh, hb, hr, fk: fkN ? fkK / fkN : null, fkN,
+      k,
+      g: p ? p.g : 0,
+      B,
+      R,
+      Sh,
+      hb,
+      hr,
+      fk: fkN ? fkK / fkN : null,
+      fkN,
       sSher: (B.p - clubB) / 0.05 + (0.4 * (hb.base - hb.p)) / 0.08,
       sCiv: (hb.base - hb.p) / 0.06 + (0.3 * (B.p - clubB)) / 0.05,
       sBuy: (hr.p - hr.base) / 0.06 - (0.3 * (R.p - clubR)) / 0.05,

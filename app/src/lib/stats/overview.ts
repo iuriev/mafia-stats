@@ -45,10 +45,16 @@ export function overviewStats(M: MyGame[]): Overview | null {
     o[0]++;
     o[1] += +g.won;
   }
-  const years = Object.keys(yr).sort().reverse().map((k) => [k, yr[k]!] as [string, [number, number]]);
+  const years = Object.keys(yr)
+    .sort()
+    .reverse()
+    .map((k) => [k, yr[k]!] as [string, [number, number]]);
   const byD: Record<string, MyGame[]> = {};
   for (const g of M) (byD[g.date] ??= []).push(g);
-  const evenings = Object.keys(byD).sort().reverse().map((d) => [d, byD[d]!] as [string, MyGame[]]);
+  const evenings = Object.keys(byD)
+    .sort()
+    .reverse()
+    .map((d) => [d, byD[d]!] as [string, MyGame[]]);
   return {
     raw: { n: M.length, w, redN: red.length, redW, blkN: blk.length, blkW, ex, fk },
     text: [M.length, pct(w, M.length), pct(redW, red.length), pct(blkW, blk.length), ex.toFixed(2), fk],
@@ -74,7 +80,10 @@ export interface CumChart {
 }
 
 export function cumChart(M: Pick<MyGame, 'won'>[], W: number, H: number): CumChart | null {
-  const l = 40, r = 12, t = 10, b = 26;
+  const l = 40,
+    r = 12,
+    t = 10,
+    b = 26;
   if (!M.length || !W) return null;
   let w = 0;
   const pts = M.map((g, i) => {

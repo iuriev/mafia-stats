@@ -14,7 +14,11 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('ErrorBoundary', () => {
   it('без ошибки показывает содержимое', () => {
-    render(<ErrorBoundary><p>ок</p></ErrorBoundary>);
+    render(
+      <ErrorBoundary>
+        <p>ок</p>
+      </ErrorBoundary>,
+    );
     expect(screen.getByText('ок')).toBeInTheDocument();
   });
 
@@ -22,7 +26,11 @@ describe('ErrorBoundary', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const reload = vi.fn();
     vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, reload });
-    render(<ErrorBoundary><Boom /></ErrorBoundary>);
+    render(
+      <ErrorBoundary>
+        <Boom />
+      </ErrorBoundary>,
+    );
     expect(screen.getByRole('alert')).toHaveTextContent('Что-то пошло не так');
     expect(reported).toHaveLength(1);
     expect((reported[0] as Error).message).toBe('render failed');

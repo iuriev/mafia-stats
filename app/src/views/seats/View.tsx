@@ -21,7 +21,10 @@ function TeamCell({ list, color }: { list: MyGame[]; color: string }) {
         <span style={{ width: (w * 100) / n + '%', background: color }}></span>
       </span>
       <span className={css['tm-v']}>
-        <b>{pct(w, n)}</b> <span className="mut">{w}/{n}</span>
+        <b>{pct(w, n)}</b>{' '}
+        <span className="mut">
+          {w}/{n}
+        </span>
       </span>
     </span>
   );
@@ -34,7 +37,10 @@ function HeatCell({ list, all }: { list: MyGame[]; all?: boolean }) {
   const bg = heatBg(w, n);
   return (
     <td className={all ? css.allr : undefined} style={{ background: bg ?? 'transparent' }}>
-      <b>{pct(w, n)}</b> <span className="mut">{w}/{n}</span>
+      <b>{pct(w, n)}</b>{' '}
+      <span className="mut">
+        {w}/{n}
+      </span>
     </td>
   );
 }
@@ -90,7 +96,9 @@ export default function Seats() {
             );
           })}
         </div>
-        <p className="note">{t('«Я в городе» — мирный или шериф, «Я в мафии» — мафия или дон. Процент — как часто я выигрывал на этом месте за эту команду.')}</p>
+        <p className="note">
+          {t('«Я в городе» — мирный или шериф, «Я в мафии» — мафия или дон. Процент — как часто я выигрывал на этом месте за эту команду.')}
+        </p>
       </Panel>
       <Panel title="Мой процент побед по месту и роли" className="full">
         <ClipTable rows={r.length} className={css.heat}>
@@ -118,7 +126,11 @@ export default function Seats() {
             })}
           </tbody>
         </ClipTable>
-        <p className="note">{t('Зелёный — выигрываю чаще, чем проигрываю, красный — наоборот; чем ярче, тем сильнее отклонение от 50%. Клетки меньше чем с 3 играми не подкрашены.')}</p>
+        <p className="note">
+          {t(
+            'Зелёный — выигрываю чаще, чем проигрываю, красный — наоборот; чем ярче, тем сильнее отклонение от 50%. Клетки меньше чем с 3 играми не подкрашены.',
+          )}
+        </p>
       </Panel>
       <SeatRank M={M} />
     </div>

@@ -8,7 +8,11 @@ export async function onRequestPost({ request, env, data }) {
   if (!data.owner) return json({ error: 'unauthorized' }, 401);
   if (!env.ANTHROPIC_API_KEY) return json({ error: 'no_key' }, 503);
   let body;
-  try { body = await request.json(); } catch { return json({ error: 'bad_json' }, 400); }
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: 'bad_json' }, 400);
+  }
   if (!Array.isArray(body.messages) || !body.messages.length) return json({ error: 'no_messages' }, 400);
 
   const res = await fetch('https://api.anthropic.com/v1/messages', {

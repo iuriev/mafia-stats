@@ -117,9 +117,13 @@ export function FcResult({ res, me, fgn }: { res: ResRow[]; me: PlayerKey; fgn: 
 function Summary({ res, me, fgn }: { res: ResRow[]; me: PlayerKey; fgn: number }) {
   const { t } = useTranslation();
   const n = res.length;
-  const f = res[0]!, s2 = res[1]!;
+  const f = res[0]!,
+    s2 = res[1]!;
   const gap = res[Math.min(2, n - 1)]!.mean - res[Math.min(6, n - 1)]!.mean;
-  const dark = res.slice(3).filter((r) => r.top3 >= 0.25).map((r) => r.label);
+  const dark = res
+    .slice(3)
+    .filter((r) => r.top3 >= 0.25)
+    .map((r) => r.label);
   const unk = res.filter((r) => r.isNew || r.m.g < 20).map((r) => r.label);
   const meR = res.findIndex((r) => r.k === me);
   const out: ReactNode[] = [];
@@ -155,13 +159,26 @@ function Summary({ res, me, fgn }: { res: ResRow[]; me: PlayerKey; fgn: number }
       {t('Даже у фаворита шанс выиграть вечер редко выше 30%: в мафии за 4–8 игр решает рассадка ролей и удача.')}
     </p>,
   );
-  if (unk.length) out.push(<p key="unk" className="mut">{t('Мало данных: {{list}} — для них прогноз близок к среднему игроку клуба.', { list: unk.join(', ') })}</p>);
+  if (unk.length)
+    out.push(
+      <p key="unk" className="mut">
+        {t('Мало данных: {{list}} — для них прогноз близок к среднему игроку клуба.', { list: unk.join(', ') })}
+      </p>,
+    );
   if (n > 10)
     out.push(
       <p key="big" className="mut">
-        {t('Игроков {{n}} — больше одного стола. Считаю, что в каждой игре садятся 10 человек и все играют примерно поровну (≈{{per}} игр на человека).', { n, per: ((fgn * 10) / n).toFixed(1) })}
+        {t('Игроков {{n}} — больше одного стола. Считаю, что в каждой игре садятся 10 человек и все играют примерно поровну (≈{{per}} игр на человека).', {
+          n,
+          per: ((fgn * 10) / n).toFixed(1),
+        })}
       </p>,
     );
-  if (n < 10) out.push(<p key="small" className="mut">{t('Игроков меньше 10 — свободные места заполняю «средним игроком клуба», в таблице их нет.')}</p>);
+  if (n < 10)
+    out.push(
+      <p key="small" className="mut">
+        {t('Игроков меньше 10 — свободные места заполняю «средним игроком клуба», в таблице их нет.')}
+      </p>,
+    );
   return <>{out}</>;
 }

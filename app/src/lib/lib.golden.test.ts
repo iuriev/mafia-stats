@@ -12,7 +12,16 @@ it('тесты идут в поясе Europe/Kyiv (как эталоны)', () =
 
 const gameFull = (g: Game | MyGame) => {
   const m = g as MyGame;
-  return { id: g.id, src: g.src, kind: g.kind, no: g.no, date: g.date, win: g.win, seats: g.seats, ...(m.mi != null ? { mi: m.mi, role: m.role, won: m.won, ex: m.ex, fk: m.fk, bm: m.bm } : {}) };
+  return {
+    id: g.id,
+    src: g.src,
+    kind: g.kind,
+    no: g.no,
+    date: g.date,
+    win: g.win,
+    seats: g.seats,
+    ...(m.mi != null ? { mi: m.mi, role: m.role, won: m.won, ex: m.ex, fk: m.fk, bm: m.bm } : {}),
+  };
 };
 const sl = (a: (Game | MyGame)[]) => ({ first: a.slice(0, 5).map(gameFull), last: a.slice(-5).map(gameFull) });
 
@@ -22,9 +31,10 @@ describe.skipIf(!hasGolden('data'))('selectGames = data()', () => {
     it(`${c.input.part} ${c.input.src}/${c.input.per}${c.input.me != null ? ' ' + c.input.me : ''}`, () => {
       const ctx = ctxOf(D);
       const { A, M } = selectGames(D, makeKey(ctx), c.input, c.input.me ?? D.ME);
-      const out = c.input.part === 'A'
-        ? { n: A.length, ids: A.map((g) => g.id), ...sl(A) }
-        : { n: M.length, ids: M.map((g) => g.id), mi: M.map((g) => g.mi), role: M.map((g) => g.role), won: M.map((g) => g.won), ...sl(M) };
+      const out =
+        c.input.part === 'A'
+          ? { n: A.length, ids: A.map((g) => g.id), ...sl(A) }
+          : { n: M.length, ids: M.map((g) => g.id), mi: M.map((g) => g.mi), role: M.map((g) => g.role), won: M.map((g) => g.won), ...sl(M) };
       expect(plain(out)).toEqual(c.output);
     });
   }
@@ -58,11 +68,23 @@ describe.skipIf(!hasGolden('nicks'))('ники: normNick, lev, fcClean, fcMatch,
   const cases = hasGolden('nicks') ? golden<{ fn: string }, unknown>('nicks') : [];
   const D = hasGolden('nicks') ? fixture() : null!;
   const get = (fn: string) => cases.find((c) => c.input.fn === fn)!.output as [unknown, unknown][];
-  it('normNick', () => { for (const [x, v] of get('normNick')) expect(normNick(x)).toBe(v); });
-  it('lev', () => { for (const [[a, b], v] of get('lev') as [[string, string], number][]) expect(lev(a, b)).toBe(v); });
-  it('fcClean', () => { for (const [x, v] of get('fcClean')) expect(fcClean(x)).toBe(v); });
-  it('fcMatch', () => { const ctx = ctxOf(D); for (const [x, v] of get('fcMatch')) expect(plain(fcMatch(ctx, x))).toEqual(v); });
-  it('whoHits', () => { const ctx = ctxOf(D); for (const [q, v] of get('whoHits') as [string, unknown][]) expect(plain(whoHits(ctx, q))).toEqual(v); });
+  it('normNick', () => {
+    for (const [x, v] of get('normNick')) expect(normNick(x)).toBe(v);
+  });
+  it('lev', () => {
+    for (const [[a, b], v] of get('lev') as [[string, string], number][]) expect(lev(a, b)).toBe(v);
+  });
+  it('fcClean', () => {
+    for (const [x, v] of get('fcClean')) expect(fcClean(x)).toBe(v);
+  });
+  it('fcMatch', () => {
+    const ctx = ctxOf(D);
+    for (const [x, v] of get('fcMatch')) expect(plain(fcMatch(ctx, x))).toEqual(v);
+  });
+  it('whoHits', () => {
+    const ctx = ctxOf(D);
+    for (const [q, v] of get('whoHits') as [string, unknown][]) expect(plain(whoHits(ctx, q))).toEqual(v);
+  });
   it('fcIndex', () => {
     const out = fcIndex(ctxOf(D)).map((e) => ({ k: e.k, n: e.n, a: e.a, nn: e.nn, ws: e.ws }));
     expect(plain(out)).toEqual(cases.find((c) => c.input.fn === 'fcIndex')!.output);

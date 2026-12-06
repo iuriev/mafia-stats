@@ -33,8 +33,14 @@ export async function buildData({ out = 'dist/data.json', updated } = {}) {
     for (const i of imafia) {
       if (Math.abs(day(i[4]) - day(f[4])) > 10) continue;
       let same = 0;
-      i[6].forEach((s, k) => { if (s[0] === fp[k]) same++; });
-      if (same >= 8) { f[7] = i[0]; dups++; break; }
+      i[6].forEach((s, k) => {
+        if (s[0] === fp[k]) same++;
+      });
+      if (same >= 8) {
+        f[7] = i[0];
+        dups++;
+        break;
+      }
     }
   }
 

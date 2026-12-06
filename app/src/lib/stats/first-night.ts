@@ -36,7 +36,8 @@ export interface FirstNight {
 export function firstNight(M: MyGame[], fn: FnMode): FirstNight {
   const mine = M.filter((g) => (fn === 'don' ? g.role === 4 : g.role >= 3));
   const cnt = new Map<PlayerKey, number>();
-  let sher = 0, none = 0;
+  let sher = 0,
+    none = 0;
   for (const g of mine) {
     const v = g.seats.find((s) => s.fk);
     if (!v) {

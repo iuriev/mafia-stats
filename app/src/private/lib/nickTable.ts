@@ -71,7 +71,8 @@ export function nickFilter(c: NickCtx, rows: NickRow[], nf: NickFilter, nq: stri
         (nf === 'all' || (nf === 'check' && (r.m === 'likely' || r.m === 'manual')) || (nf === 'linked' && r.u != null) || (nf === 'none' && r.u == null)),
     )
     .sort((a, b) => {
-      const x = f(c, a), y = f(c, b);
+      const x = f(c, a),
+        y = f(c, b);
       if (blank(x)) return blank(y) ? b.g - a.g : 1;
       if (blank(y)) return -1;
       return (x! < y! ? -1 : x! > y! ? 1 : 0) * d || b.g - a.g;

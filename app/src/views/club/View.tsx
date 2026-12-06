@@ -19,7 +19,15 @@ import { ClubRecords } from './Records';
 
 const CMIN = [1, 5, 10, 20, 50, 100, 200, 300, 400, 500];
 const COLS: [string, string][] = [
-  ['name', 'Игрок'], ['n', 'Игр'], ['wp', 'Побед'], ['r1', 'Мирный'], ['r2', 'Шериф'], ['r3', 'Мафия'], ['r4', 'Дон'], ['ea', 'Доп/игра'], ['fk', 'Убит первым'],
+  ['name', 'Игрок'],
+  ['n', 'Игр'],
+  ['wp', 'Побед'],
+  ['r1', 'Мирный'],
+  ['r2', 'Шериф'],
+  ['r3', 'Мафия'],
+  ['r4', 'Дон'],
+  ['ea', 'Доп/игра'],
+  ['fk', 'Убит первым'],
 ];
 
 /** Профиль игрока: доном кого убивает, кто убивает его, лучшие партнёры. */
@@ -48,18 +56,28 @@ function Detail({ D, o }: { D: RawData; o: ClubAcc }) {
             {t('{{count}} игр', { count: o.dn })} {t('доном')} · {t('шериф первой ночью')} {t('{{count}} раз', { count: o.dsh })} ({pct(o.dsh, o.dn - o.dnone)})
           </p>
           <ClipBars>
-            {d.dv.length ? d.dv.slice(0, 10).map(([k, n]) => <Bar key={String(k)} name={nm(k)} v={n} max={d.dv[0]![1]} txt={n} cls="k" />) : <div className="empty">{t('Не был доном')}</div>}
+            {d.dv.length ? (
+              d.dv.slice(0, 10).map(([k, n]) => <Bar key={String(k)} name={nm(k)} v={n} max={d.dv[0]![1]} txt={n} cls="k" />)
+            ) : (
+              <div className="empty">{t('Не был доном')}</div>
+            )}
           </ClipBars>
         </div>
         <div>
           <h2>{t('Кто его убивает первым (дон)')}</h2>
           <ClipBars>
-            {d.kb.length ? d.kb.slice(0, 8).map(([k, n]) => <Bar key={String(k)} name={nm(k)} v={n} max={d.kb[0]![1]} txt={n} />) : <div className="empty">{t('Ни разу')}</div>}
+            {d.kb.length ? (
+              d.kb.slice(0, 8).map(([k, n]) => <Bar key={String(k)} name={nm(k)} v={n} max={d.kb[0]![1]} txt={n} />)
+            ) : (
+              <div className="empty">{t('Ни разу')}</div>
+            )}
           </ClipBars>
           <h2 style={{ marginTop: 20 }}>{t('Лучшие партнёры (от 5 игр в одной команде)')}</h2>
           <ClipBars>
             {d.mates.length ? (
-              d.mates.slice(0, 6).map(([k, x]) => <Bar key={String(k)} name={nm(k)} v={x[1] / x[0]} max={1} txt={`${pct(x[1], x[0])} · ${x[1]}/${x[0]}`} cls="g" />)
+              d.mates
+                .slice(0, 6)
+                .map(([k, x]) => <Bar key={String(k)} name={nm(k)} v={x[1] / x[0]} max={1} txt={`${pct(x[1], x[0])} · ${x[1]}/${x[0]}`} cls="g" />)
             ) : (
               <div className="empty">{t('Мало данных')}</div>
             )}
@@ -75,7 +93,10 @@ function RoleCell({ o, r }: { o: ClubRow; r: Role }) {
   if (!n) return <td>—</td>;
   return (
     <td>
-      {pct(w, n)} <span className="mut">{w}/{n}</span>
+      {pct(w, n)}{' '}
+      <span className="mut">
+        {w}/{n}
+      </span>
     </td>
   );
 }
@@ -113,8 +134,11 @@ export default function ClubView(_: ViewProps) {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   const kpis: [string | number, string][] = [
-    [A.length, 'игр в выборке'], [pct(redW, A.length), 'побед города'], [pct(A.filter((g) => g.win === 2).length, A.length), 'побед мафии'],
-    [pct(shFK, kills), 'шериф убит первым'], [P.size, 'игроков'],
+    [A.length, 'игр в выборке'],
+    [pct(redW, A.length), 'побед города'],
+    [pct(A.filter((g) => g.win === 2).length, A.length), 'побед мафии'],
+    [pct(shFK, kills), 'шериф убит первым'],
+    [P.size, 'игроков'],
   ];
 
   return (
@@ -170,7 +194,13 @@ export default function ClubView(_: ViewProps) {
           </thead>
           <tbody>
             {L.map((x) => (
-              <tr key={String(x.k)} className={'click' + (cp === x.k ? ' sel' : '')} data-cp={String(x.k)} style={shown(x) ? undefined : { display: 'none' }} onClick={() => pick(x.k)}>
+              <tr
+                key={String(x.k)}
+                className={'click' + (cp === x.k ? ' sel' : '')}
+                data-cp={String(x.k)}
+                style={shown(x) ? undefined : { display: 'none' }}
+                onClick={() => pick(x.k)}
+              >
                 <td>
                   {x.name}
                   {isF(x.k) && (
@@ -192,7 +222,9 @@ export default function ClubView(_: ViewProps) {
             ))}
           </tbody>
         </ClipTable>
-        <p className="note">{t('Все игры клуба за выбранный период и источник. Таблица прокручивается внутри, шапка остаётся на месте. Нажми на игрока — откроется профиль.')}</p>
+        <p className="note">
+          {t('Все игры клуба за выбранный период и источник. Таблица прокручивается внутри, шапка остаётся на месте. Нажми на игрока — откроется профиль.')}
+        </p>
       </Panel>
       <Panel title="Какое место убивают первым" className="full" id="sec-seat">
         <ClipBars>

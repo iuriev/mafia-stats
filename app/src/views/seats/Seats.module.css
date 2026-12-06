@@ -18,7 +18,7 @@ table.heat th {
 .tm-h,
 .tm-r {
   display: grid;
-  grid-template-columns: 4.6em minmax(0,1fr) minmax(0,1fr);
+  grid-template-columns: 4.6em minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
   align-items: center;
 }
@@ -80,7 +80,7 @@ table.heat th:first-child {
 
 .sr {
   display: grid;
-  grid-template-columns: 6em minmax(0,1fr) 7.5em 7.5em;
+  grid-template-columns: 6em minmax(0, 1fr) 7.5em 7.5em;
   gap: 12px;
   align-items: center;
 }
@@ -92,7 +92,7 @@ table.heat th:first-child {
 .sr-t {
   position: relative;
   height: 22px;
-  background: color-mix(in srgb,var(--ink) 6%,transparent);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
   border-radius: 6px;
 }
 
@@ -119,10 +119,10 @@ table.heat th:first-child {
 
 @media (max-width: 600px) {
   .sr {
-    grid-template-columns: 4.5em minmax(0,1fr) 6.5em;
+    grid-template-columns: 4.5em minmax(0, 1fr) 6.5em;
   }
 
-  .sr>span:last-child {
+  .sr > span:last-child {
     display: none;
   }
 }

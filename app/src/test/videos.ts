@@ -22,8 +22,15 @@ export function videoDb(D: RawData): VideoDbFull {
   const an: Analysis = {
     sum: 'Сводка разбора игры.',
     key: [2000, 'Решающий момент игры.'],
-    tl: [[1000, 'День 1', 'Первый круг.'], [null, 'Ночь 1', 'Ночью убит 5.']],
-    pl: [[1, 1, 'Шериф помог городу.'], [2, -1, 'KHARKIV ошибся.'], [8, 0, 'Дон без заметного влияния.']],
+    tl: [
+      [1000, 'День 1', 'Первый круг.'],
+      [null, 'Ночь 1', 'Ночью убит 5.'],
+    ],
+    pl: [
+      [1, 1, 'Шериф помог городу.'],
+      [2, -1, 'KHARKIV ошибся.'],
+      [8, 0, 'Дон без заметного влияния.'],
+    ],
   };
   db.G[AN_GAME] = ['vidA', 900, 5000, sp, an, '3x3'];
   db.G[NOEMBED_GAME] = ['vidB', 50, 3000, [], null, ''];
@@ -39,10 +46,7 @@ const HASH = 'test000000';
 /** fetch: data.json — фикстура, /videos.json — синтетическая база (или ошибка), остальное — 404.
  *  split: ещё и window.__DATA__ как после сборки — лёгкий список VLIST и файлы игр /assets/v/<id>-<хэш>.json
  *  (failList — список не отдаётся, failGames — эти файлы игр отдают 404). Сбросить — unstubVideos(). */
-export function stubFetchVideos(
-  D: RawData,
-  { fail = false, split = false, failList = false, failGames = [] as string[] } = {},
-) {
+export function stubFetchVideos(D: RawData, { fail = false, split = false, failList = false, failGames = [] as string[] } = {}) {
   const body = readFileSync(FIXTURE);
   const db = videoDb(D);
   const { list, det } = splitFull(db);

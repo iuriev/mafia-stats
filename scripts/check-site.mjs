@@ -24,7 +24,10 @@ const PRIVATE_MARKERS = ['run_analysis', 'Тёмные лошадки', 'Соп�
 
 const DIST = 'dist';
 let ok = true;
-const fail = (msg) => { ok = false; console.error('FAIL ' + msg); };
+const fail = (msg) => {
+  ok = false;
+  console.error('FAIL ' + msg);
+};
 const pass = (msg) => console.log('ок   ' + msg);
 
 const html = await readFile(join(DIST, 'index.html'), 'utf8');
@@ -54,7 +57,11 @@ let leaks = 0;
 for (const f of files) {
   if (f.startsWith('private/') || f === 'data.json' || /^assets\/data-[0-9a-f]{10}\.json$/.test(f) || !TEXT.test(f.split('/').pop())) continue;
   const txt = await readFile(join(DIST, f), 'utf8');
-  for (const m of PRIVATE_MARKERS) if (txt.includes(m)) { leaks++; fail(`приватный код в публичном файле ${f} (маркер «${m}»)`); }
+  for (const m of PRIVATE_MARKERS)
+    if (txt.includes(m)) {
+      leaks++;
+      fail(`приватный код в публичном файле ${f} (маркер «${m}»)`);
+    }
 }
 if (!leaks) pass(`маркеров приватного кода вне private/ нет (${PRIVATE_MARKERS.length} маркеров)`);
 
@@ -74,7 +81,10 @@ else {
   for (const name of ['data', 'videos']) {
     const u = urls[name] ?? '';
     const m = /^\/(assets\/(?:data|videos)-([0-9a-f]{10})\.json)$/.exec(u);
-    if (!m || !u.includes(`/${name}-`) || !files.includes(m[1])) { bad.push(`${name}: нет файла ${u}`); continue; }
+    if (!m || !u.includes(`/${name}-`) || !files.includes(m[1])) {
+      bad.push(`${name}: нет файла ${u}`);
+      continue;
+    }
     const buf = await readFile(join(DIST, m[1]));
     if (createHash('sha256').update(buf).digest('hex').slice(0, 10) !== m[2]) bad.push(`${name}: хэш ${m[2]} не совпадает с содержимым`);
     if (!buf.equals(await readFile(join(DIST, `${name}.json`)))) bad.push(`${name}: ${m[1]} отличается от ${name}.json`);
@@ -108,13 +118,22 @@ async function checkVideoParts(u = '') {
   const want = new Set();
   for (const [gid, f] of Object.entries(full.G)) {
     const e = list.G[gid];
-    if (!e) { bad.push(`${gid}: нет в списке`); continue; }
+    if (!e) {
+      bad.push(`${gid}: нет в списке`);
+      continue;
+    }
     if (JSON.stringify([...e.slice(0, 3), e[5]]) !== JSON.stringify([...f.slice(0, 3), f[5]]) || e[3] !== (f[3] ? 1 : 0) || e[4] !== (f[4] ? 1 : 0))
       bad.push(`${gid}: в списке не то, что в /videos.json`);
-    if (!f[3] && !f[4]) { if (e[6]) bad.push(`${gid}: файл игры без речей и разбора`); continue; }
+    if (!f[3] && !f[4]) {
+      if (e[6]) bad.push(`${gid}: файл игры без речей и разбора`);
+      continue;
+    }
     const name = `assets/v/${gid}-${e[6]}.json`;
     want.add(name);
-    if (!files.includes(name)) { bad.push(`${gid}: нет файла ${name}`); continue; }
+    if (!files.includes(name)) {
+      bad.push(`${gid}: нет файла ${name}`);
+      continue;
+    }
     const gb = await readFile(join(DIST, name));
     if (sha(gb) !== e[6]) bad.push(`${name}: хэш не совпадает с содержимым`);
     else if (gb.toString() !== JSON.stringify([f[3] ?? null, f[4] ?? null])) bad.push(`${name}: не совпадает с игрой в /videos.json`);
@@ -197,12 +216,21 @@ else {
 // Имена классов — как scopedName в vite.config.ts (сборка): '_' + sha256('<путь от app/src>:<класс>') → base64url без -_, 6 символов.
 // Положительный контроль: те же имена обязаны найтись в dist/private/*.css — иначе формула разошлась с vite.config.ts.
 const SRC = 'app/src';
-const privCss = (await readdir(join(SRC, 'private'), { recursive: true })).filter((f) => f.endsWith('.module.css')).map((f) => `private/${f.split(sep).join('/')}`);
+const privCss = (await readdir(join(SRC, 'private'), { recursive: true }))
+  .filter((f) => f.endsWith('.module.css'))
+  .map((f) => `private/${f.split(sep).join('/')}`);
 const hashed = [];
 for (const rel of privCss) {
   const css = (await readFile(join(SRC, rel), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '');
   for (const local of new Set([...css.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)].map((m) => m[1])))
-    hashed.push('_' + createHash('sha256').update(rel + ':' + local).digest('base64url').replace(/[-_]/g, '').slice(0, 6));
+    hashed.push(
+      '_' +
+        createHash('sha256')
+          .update(rel + ':' + local)
+          .digest('base64url')
+          .replace(/[-_]/g, '')
+          .slice(0, 6),
+    );
 }
 const readAll = async (pred) => (await Promise.all(files.filter(pred).map((f) => readFile(join(DIST, f), 'utf8')))).join('\n');
 const privOut = await readAll((f) => f.startsWith('private/') && f.endsWith('.css'));
@@ -211,7 +239,8 @@ const has = (txt, c) => new RegExp(`\\.${c}(?![\\w-])`).test(txt);
 const missingPriv = hashed.filter((c) => !has(privOut, c));
 const leaked = hashed.filter((c) => has(pubOut, c));
 if (!hashed.length) fail('не нашёл классов в app/src/private/**/*.module.css');
-else if (missingPriv.length) fail(`классы приватного CSS не найдены в dist/private/*.css (${missingPriv.length} из ${hashed.length}) — формула имён разошлась с vite.config.ts`);
+else if (missingPriv.length)
+  fail(`классы приватного CSS не найдены в dist/private/*.css (${missingPriv.length} из ${hashed.length}) — формула имён разошлась с vite.config.ts`);
 else if (leaked.length) fail(`приватный CSS попал в dist/assets/*.css: ${leaked.length} классов (${leaked.slice(0, 5).join(', ')})`);
 else pass(`приватный CSS только в dist/private/ (${hashed.length} классов из ${privCss.length} файлов)`);
 

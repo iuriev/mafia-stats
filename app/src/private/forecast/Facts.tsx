@@ -21,7 +21,17 @@ function Card({ D, f, onHide }: { D: RawData; f: Fact; onHide: () => void }) {
       <span className={css.ftag}>{t(f.type)}</span>
       <p>
         {factSegs(f, t).map((s, j) =>
-          typeof s === 'string' ? s : s.b ? <b key={j} data-notr>{name(D, s.k)}</b> : <span key={j} data-notr>{name(D, s.k)}</span>,
+          typeof s === 'string' ? (
+            s
+          ) : s.b ? (
+            <b key={j} data-notr>
+              {name(D, s.k)}
+            </b>
+          ) : (
+            <span key={j} data-notr>
+              {name(D, s.k)}
+            </span>
+          ),
         )}
       </p>
       <button type="button" className={css.fhide} title={t('Скрыть')} aria-label={t('Скрыть')} onClick={onHide}>
@@ -63,7 +73,9 @@ export function FcFacts({ D, fx, jb = [] }: { D: RawData; fx: FactsOut | null; j
       {fx && !allHidden && (
         <>
           <p className="mut" style={jbs.length ? undefined : { marginTop: -4 }}>
-            {t('Нашёл {{n}} необычных закономерностей. Показываю только то, что вряд ли объясняется случайностью малой выборки; самое неожиданное — сверху.', { n: fx.F.length - (fx.out.length - out.length) })}
+            {t('Нашёл {{n}} необычных закономерностей. Показываю только то, что вряд ли объясняется случайностью малой выборки; самое неожиданное — сверху.', {
+              n: fx.F.length - (fx.out.length - out.length),
+            })}
           </p>
           {fx.F.length ? (
             <>

@@ -18,7 +18,9 @@ window.matchMedia = ((q: string) => {
   const m = { cb: new Set<() => void>() };
   mqls.add(m);
   return {
-    get matches() { return q.includes('max-width:900px') ? mobile : false; },
+    get matches() {
+      return q.includes('max-width:900px') ? mobile : false;
+    },
     media: q,
     onchange: null,
     addEventListener: (_: string, f: () => void) => m.cb.add(f),
@@ -28,11 +30,19 @@ window.matchMedia = ((q: string) => {
     dispatchEvent: () => false,
   };
 }) as unknown as typeof window.matchMedia;
-globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+globalThis.ResizeObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
 window.scrollTo = (() => {}) as typeof window.scrollTo;
 Element.prototype.scrollIntoView ??= function () {};
-HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.setAttribute('open', ''); };
-HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.removeAttribute('open'); };
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
+  this.setAttribute('open', '');
+};
+HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
+  this.removeAttribute('open');
+};
 
 // Тесты ставят адрес через history.replaceState до render(); браузер при этом событий не шлёт,
 // поэтому стор адреса перечитывает location.hash сам (в приложении это делает replaceHash()).

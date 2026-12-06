@@ -150,7 +150,12 @@ export default function NicksView(_: ViewProps) {
                     <td>{r.lg ? fd(r.lg) : '—'}</td>
                     <td>
                       {edit ? (
-                        <select data-ns={r.n} aria-label={`${t('Аккаунт imafia для')} ${r.n}`} value={r.u == null ? '' : String(r.u)} onChange={(e) => choose(r.n, e.target.value)}>
+                        <select
+                          data-ns={r.n}
+                          aria-label={`${t('Аккаунт imafia для')} ${r.n}`}
+                          value={r.u == null ? '' : String(r.u)}
+                          onChange={(e) => choose(r.n, e.target.value)}
+                        >
                           <option value="">{t('— не связан —')}</option>
                           {opts.map(([id, n]) => (
                             <option key={id} value={id}>

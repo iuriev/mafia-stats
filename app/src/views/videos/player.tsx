@@ -79,7 +79,12 @@ export function VideoDialog() {
         </button>
       </div>
       <div className={css.vdframe}>
-        <iframe id="vdIf" src={at ? ytEmbed(at.vid, at.t) : 'about:blank'} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" title="YouTube"></iframe>
+        <iframe
+          id="vdIf"
+          src={at ? ytEmbed(at.vid, at.t) : 'about:blank'}
+          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+          title="YouTube"
+        ></iframe>
       </div>
     </dialog>
   );

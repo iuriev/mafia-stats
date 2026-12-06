@@ -39,7 +39,7 @@ export const isF = (k: PlayerKey): k is `f:${string}` => typeof k !== 'number';
 
 /** Имя игрока: ник imafia (или #uid) либо ник fiim. */
 export function name(D: Pick<RawData, 'PL'>, k: PlayerKey): string {
-  return typeof k === 'number' ? (D.PL[k] || '#' + k) : k.slice(2);
+  return typeof k === 'number' ? D.PL[k] || '#' + k : k.slice(2);
 }
 
 /** Буква для аватара. */

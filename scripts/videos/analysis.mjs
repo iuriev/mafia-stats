@@ -39,7 +39,9 @@ export function loadRoles() {
 }
 
 export function buildPrompt(g, speeches, transcript) {
-  const seats = g.seats.map(([r, ex, fk], i) => `${i + 1} — ${g.nicks[i]} — ${ROLE[r] || '?'} — ${ex > 0 ? '+' : ''}${ex}${fk ? ' — убит первым' : ''}`).join('\n');
+  const seats = g.seats
+    .map(([r, ex, fk], i) => `${i + 1} — ${g.nicks[i]} — ${ROLE[r] || '?'} — ${ex > 0 ? '+' : ''}${ex}${fk ? ' — убит первым' : ''}`)
+    .join('\n');
   const result = g.win === 1 ? 'победа города (красных)' : g.win === 2 ? 'победа мафии (чёрных)' : 'ничья';
   const sp = speeches.map(([s, a, b, k, t]) => `${s}: ${fmtTime(a)}–${fmtTime(b)} ${k} — ${t}`).join('\n');
   return PROMPT.replace('{{SEATS}}', seats).replace('{{RESULT}}', result).replace('{{SPEECHES}}', sp).replace('{{TRANSCRIPT}}', transcript);
@@ -47,28 +49,34 @@ export function buildPrompt(g, speeches, transcript) {
 
 /** Расшифровка в основном из мусора Whisper («Thank you.», «Продолжение следует.») или повторов — разбирать нельзя. */
 export function isJunk(transcript) {
-  const lines = transcript.split('\n').map((l) => l.replace(/^\[[\d:]+\]\s*/, '').trim()).filter(Boolean);
+  const lines = transcript
+    .split('\n')
+    .map((l) => l.replace(/^\[[\d:]+\]\s*/, '').trim())
+    .filter(Boolean);
   if (lines.length < 20) return true;
   const junk = lines.filter((l) => /^(thank you\.?|thanks for watching!?|продолжение следует\.?|дякую за перегляд!?|субтитр.*)$/i.test(l)).length;
   return junk / lines.length > 0.3 || new Set(lines).size / lines.length < 0.4;
 }
 
 export function parseObject(text) {
-  const a = text.indexOf('{'), b = text.lastIndexOf('}');
+  const a = text.indexOf('{'),
+    b = text.lastIndexOf('}');
   if (a < 0 || b < a) throw new Error('в ответе нет JSON-объекта');
   return JSON.parse(text.slice(a, b + 1));
 }
 
 const str = (x) => String(x ?? '').trim();
 /** Таймкод в секунды; вне игры (с запасом) — null. */
-const sec = (t, a, b) => { const s = typeof t === 'number' ? t : parseTime(t); return Number.isFinite(s) && s >= a - 60 && s <= b + 120 ? Math.round(s) : null; };
+const sec = (t, a, b) => {
+  const s = typeof t === 'number' ? t : parseTime(t);
+  return Number.isFinite(s) && s >= a - 60 && s <= b + 120 ? Math.round(s) : null;
+};
 
 /** Проверка ответа модели: всё лишнее отбрасывается, без сводки и игроков разбор не принимается. */
 export function validateAnalysis(raw, a, b) {
   if (!raw || typeof raw !== 'object') throw new Error('ответ не объект');
   const sum = str(raw.summary);
-  const tl = (Array.isArray(raw.timeline) ? raw.timeline : [])
-    .filter((x) => x && str(x.text)).map((x) => [sec(x.t, a, b), str(x.stage), str(x.text)]);
+  const tl = (Array.isArray(raw.timeline) ? raw.timeline : []).filter((x) => x && str(x.text)).map((x) => [sec(x.t, a, b), str(x.stage), str(x.text)]);
   const seen = new Set();
   const pl = (Array.isArray(raw.players) ? raw.players : [])
     .map((x) => [Number(x?.slot), [-1, 0, 1].includes(Number(x?.grade)) ? Number(x.grade) : 0, str(x?.text)])
@@ -102,12 +110,18 @@ export async function analyseGame(gid, seg, g, speeches, { model, api }, onTrans
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
-  const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
+  const opt = (k) => {
+    const i = args.indexOf(k);
+    return i >= 0 ? args[i + 1] : null;
+  };
   const api = args.includes('--api');
   if (api && !process.env.ANTHROPIC_API_KEY) throw new Error('--api требует ANTHROPIC_API_KEY');
   const model = opt('--model') || 'sonnet';
   const toQueue = args.includes('--queue');
-  if (args.includes('--save-transcripts')) { await saveAll(); process.exit(0); }
+  if (args.includes('--save-transcripts')) {
+    await saveAll();
+    process.exit(0);
+  }
   const limit = Number(opt('--limit')) || Infinity;
   const videos = readJSON(join(ROOT, 'data', 'videos.json'), { videos: {} }).videos;
   const sp = readJSON(join(ROOT, 'data', 'speeches.json'), {});
@@ -119,18 +133,27 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const s = speechesFor(sp[gid], seg);
     const w = sp[gid]?.w || 0; // версия расшифровки речей: переразметили с Whisper — разбираем заново
     if (!s || !s.length || !roles.has(gid)) continue; // нет речей (в том числе неудачная переразметка) — прежний разбор не трогаем
-    if (!args.includes('--force') && db[gid]?.v === seg.v && db[gid]?.a === seg.a && (db[gid].w || 0) === w) { dropQueued(gid); continue; }
+    if (!args.includes('--force') && db[gid]?.v === seg.v && db[gid]?.a === seg.a && (db[gid].w || 0) === w) {
+      dropQueued(gid);
+      continue;
+    }
     if (api && !queued(gid, seg)) continue; // на GitHub субтитров нет — только очередь
     if (todo.length < limit) todo.push([gid, seg, s, w]);
   }
   console.log(toQueue ? `В очередь: ${todo.length} игр` : `К разбору: ${todo.length} игр (модель ${api ? 'API' : model})`);
-  let k = 0, fails = 0, stop = '';
+  let k = 0,
+    fails = 0,
+    stop = '';
   const worker = async () => {
     for (let job; !stop && (job = todo.shift()); ) {
       const [gid, seg, s, w] = job;
       const t0 = Date.now();
       try {
-        if (toQueue) { await queueGame(gid, seg); console.log(`[${++k}] ${gid} → в очередь`); continue; }
+        if (toQueue) {
+          await queueGame(gid, seg);
+          console.log(`[${++k}] ${gid} → в очередь`);
+          continue;
+        }
         let text = '';
         db[gid] = { v: seg.v, a: seg.a, ...(w ? { w } : {}), ...(await analyseGame(gid, seg, roles.get(gid), s, { model, api }, (t) => (text = t))) };
         saveTranscript(gid, seg, w, text);
@@ -138,7 +161,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         dropQueued(gid);
         console.log(`[${++k}] ${gid} → ${db[gid].tl.length} событий, ${db[gid].pl.length} игроков [${Math.round((Date.now() - t0) / 1000)} с]`);
       } catch (e) {
-        if (e.skip) { console.log(`  ${gid} пропуск: ${e.message}`); continue; }
+        if (e.skip) {
+          console.log(`  ${gid} пропуск: ${e.message}`);
+          continue;
+        }
         fails++;
         if (e.limit) stop = 'лимит: ' + e.message.split('\n')[0].slice(0, 200);
         console.log(`  ${gid} ошибка: ${e.message.split('\n')[0]}`);
@@ -147,7 +173,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   };
   await Promise.all(Array.from({ length: Number(opt('--jobs')) || 2 }, worker));
   console.log(`Готово: ${k}, ошибок: ${fails}, всего разобрано: ${Object.keys(db).length}`);
-  if (stop) { console.log(`ПАУЗА: ${stop}`); process.exit(3); }
+  if (stop) {
+    console.log(`ПАУЗА: ${stop}`);
+    process.exit(3);
+  }
   if (fails && !k) process.exit(1); // ни одной игры не разобрали — пусть workflow покажет ошибку
 }
 
@@ -156,20 +185,29 @@ async function saveAll() {
   process.env.VIDEOS_CACHE_ONLY = '1';
   const videos = readJSON(join(ROOT, 'data', 'videos.json'), { videos: {} }).videos;
   const sp = readJSON(join(ROOT, 'data', 'speeches.json'), {});
-  let ok = 0, skip = 0;
+  let ok = 0,
+    skip = 0;
   for (const [gid, seg] of bestSegments(videos)) {
     if (!speechesFor(sp[gid], seg)) continue;
-    if (existsSync(join(TR, `${gid}.txt.gz`))) { skip++; continue; }
+    if (existsSync(join(TR, `${gid}.txt.gz`))) {
+      skip++;
+      continue;
+    }
     const w = sp[gid]?.w || 0;
     let text = queued(gid, seg) || '';
     if (text.length < 500) text = await transcriptFor(seg).catch(() => '');
-    if (text.length < 500 && !w) { // речи размечены по одним субтитрам — их и сохраняем
+    if (text.length < 500 && !w) {
+      // речи размечены по одним субтитрам — их и сохраняем
       const subs = await getSubs(seg.v).catch(() => null);
       const [from, to] = gameWindow(seg);
       if (subs) text = sliceSubs(subs, from, to);
     }
-    if (text.length < 500 || isJunk(text)) { console.log(`  ${gid}: расшифровки нет в кэше`); continue; }
-    saveTranscript(gid, seg, w, text); ok++;
+    if (text.length < 500 || isJunk(text)) {
+      console.log(`  ${gid}: расшифровки нет в кэше`);
+      continue;
+    }
+    saveTranscript(gid, seg, w, text);
+    ok++;
   }
   console.log(`Сохранено расшифровок: ${ok}, уже были: ${skip}`);
 }

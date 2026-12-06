@@ -38,9 +38,7 @@ export function GameGrid({ games, me, D, focus }: Props) {
     seed.current = { rowH: (el.offsetHeight + GAP) / Math.ceil(games.length / cols), cols };
   });
 
-  const card = (g: Game | MyGame, i: number) => (
-    <GameCard key={g.id} g={g} me={me} D={D} hl={g.id === focus} pos={i + 1} size={games.length} />
-  );
+  const card = (g: Game | MyGame, i: number) => <GameCard key={g.id} g={g} me={me} D={D} hl={g.id === focus} pos={i + 1} size={games.length} />;
 
   // Прокрутка к игре — один раз на переход: смена режима (порог при «Показать ещё», фильтр) не тянет страницу обратно.
   const done = useRef<string | null>(null);
@@ -66,7 +64,19 @@ interface Seed {
   cols: number;
 }
 
-function Windowed({ games, card, focus, seed, done }: { games: (Game | MyGame)[]; card: (g: Game | MyGame, i: number) => ReactNode; focus: string | null; seed: Seed; done: { current: string | null } }) {
+function Windowed({
+  games,
+  card,
+  focus,
+  seed,
+  done,
+}: {
+  games: (Game | MyGame)[];
+  card: (g: Game | MyGame, i: number) => ReactNode;
+  focus: string | null;
+  seed: Seed;
+  done: { current: string | null };
+}) {
   const ref = useRef<HTMLDivElement>(null);
   // Колонки и отступ списка от верха документа; null — ещё не измерены (до этого рядов нет).
   const [box, setBox] = useState<{ cols: number; top: number } | null>(null);
@@ -112,7 +122,12 @@ function Windowed({ games, card, focus, seed, done }: { games: (Game | MyGame)[]
   useFocus(v, games, cols, !!box, focus, done);
 
   return (
-    <div ref={ref} role="feed" aria-busy="false" style={{ position: 'relative', height: box ? v.getTotalSize() : Math.ceil(games.length / (seed.cols || 1)) * est.current.h }}>
+    <div
+      ref={ref}
+      role="feed"
+      aria-busy="false"
+      style={{ position: 'relative', height: box ? v.getTotalSize() : Math.ceil(games.length / (seed.cols || 1)) * est.current.h }}
+    >
       {v.getVirtualItems().map((r) => (
         <div
           key={r.key}
@@ -129,7 +144,14 @@ function Windowed({ games, card, focus, seed, done }: { games: (Game | MyGame)[]
 }
 
 /** Прокрутка к карточке focus, даже если её ряд ещё не нарисован. */
-function useFocus(v: Virtualizer<Window, HTMLDivElement>, games: (Game | MyGame)[], cols: number, ready: boolean, focus: string | null, done: { current: string | null }) {
+function useFocus(
+  v: Virtualizer<Window, HTMLDivElement>,
+  games: (Game | MyGame)[],
+  cols: number,
+  ready: boolean,
+  focus: string | null,
+  done: { current: string | null },
+) {
   useEffect(() => {
     if (!ready || !focus || done.current === focus) return;
     done.current = focus;

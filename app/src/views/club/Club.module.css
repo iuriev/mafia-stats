@@ -43,12 +43,12 @@
   text-decoration: none;
   padding: 8px 14px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb,var(--club) 40%,var(--line));
+  border: 1px solid color-mix(in srgb, var(--club) 40%, var(--line));
   min-height: 38px;
   display: inline-flex;
   align-items: center;
 }
 
 .jump a:hover {
-  background: color-mix(in srgb,var(--club) 12%,transparent);
+  background: color-mix(in srgb, var(--club) 12%, transparent);
 }

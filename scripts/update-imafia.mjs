@@ -23,7 +23,7 @@ async function fetchPage(page) {
     const res = await fetch(url, {
       headers: {
         'User-Agent': 'mafia-stats/1.0 (+https://github.com/iuriev/mafia-stats; daily club stats update)',
-        'Accept': 'text/html',
+        Accept: 'text/html',
         'Accept-Language': 'uk,ru;q=0.8,en;q=0.5',
       },
     });
@@ -31,14 +31,18 @@ async function fetchPage(page) {
     console.warn(`страница ${page}: HTTP ${res.status}, попытка ${attempt}`);
     if (res.status === 403 || res.status === 503) {
       const body = await res.text();
-      if (/cf-chl|challenge-platform|Just a moment/i.test(body)) throw new Error(`imafia.org отвечает проверкой Cloudflare (HTTP ${res.status}) — автоматический доступ заблокирован`);
+      if (/cf-chl|challenge-platform|Just a moment/i.test(body))
+        throw new Error(`imafia.org отвечает проверкой Cloudflare (HTTP ${res.status}) — автоматический доступ заблокирован`);
     }
     await sleep(2000 * attempt);
   }
   throw new Error(`не удалось загрузить страницу ${page}`);
 }
 
-const num = (s) => { const m = String(s).match(/-?\d+(?:[.,]\d+)?/); return m ? parseFloat(m[0].replace(',', '.')) : null; };
+const num = (s) => {
+  const m = String(s).match(/-?\d+(?:[.,]\d+)?/);
+  return m ? parseFloat(m[0].replace(',', '.')) : null;
+};
 
 export function parseGames(html) {
   const doc = parse(html);
@@ -66,7 +70,10 @@ export function parseGames(html) {
       players[uid] = a.text.trim();
       seats[seat - 1] = [uid, role, num(main), num(extra) ?? 0, tr.classList.contains('highlighted') ? 1 : 0, bmEl ? num(bmEl.text) : null];
     }
-    if (seats.filter(Boolean).length !== 10) { console.warn(`игра #${no}: разобрано мест ${seats.filter(Boolean).length} из 10 — пропускаю`); continue; }
+    if (seats.filter(Boolean).length !== 10) {
+      console.warn(`игра #${no}: разобрано мест ${seats.filter(Boolean).length} из 10 — пропускаю`);
+      continue;
+    }
     out.push({ game: { id: `club-${no}`, kind: 'c', no: String(no), date: `${dm[3]}-${dm[2]}-${dm[1]}`, win, seats }, players });
   }
   return out;
@@ -87,16 +94,28 @@ async function main() {
   }
   if (!parsed.length) throw new Error('не нашёл ни одной игры — возможно, изменилась вёрстка сайта');
 
-  let added = 0, changed = 0, same = 0, newPlayers = 0;
+  let added = 0,
+    changed = 0,
+    same = 0,
+    newPlayers = 0;
   for (const { game, players } of parsed) {
     for (const [uid, nick] of Object.entries(players)) {
       if (!db.players[uid]) newPlayers++;
       if (nick) db.players[uid] = nick;
     }
     const old = byId.get(game.id);
-    if (!old) { db.games.push(game); byId.set(game.id, game); added++; continue; }
-    const a = JSON.stringify([old.date, old.win, old.seats]), b = JSON.stringify([game.date, game.win, game.seats]);
-    if (a === b) { same++; continue; }
+    if (!old) {
+      db.games.push(game);
+      byId.set(game.id, game);
+      added++;
+      continue;
+    }
+    const a = JSON.stringify([old.date, old.win, old.seats]),
+      b = JSON.stringify([game.date, game.win, game.seats]);
+    if (a === b) {
+      same++;
+      continue;
+    }
     changed++;
     console.log(`изменилась игра ${game.id}:\n  было  ${a}\n  стало ${b}`);
     Object.assign(old, { date: game.date, win: game.win, seats: game.seats });
@@ -109,5 +128,8 @@ async function main() {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  main().catch((e) => { console.error('ОШИБКА:', e.message); process.exit(1); });
+  main().catch((e) => {
+    console.error('ОШИБКА:', e.message);
+    process.exit(1);
+  });
 }

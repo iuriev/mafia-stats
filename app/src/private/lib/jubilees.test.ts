@@ -30,14 +30,22 @@ describe('логика на искусственных играх', () => {
   // игрок 1: n игр по одной за вечер (каждая — своя дата); игрок 2 — в тех же играх
   const games = (n: number, ks: PlayerKey[] = [1, 2], perDay = 1): Game[] =>
     [...Array(n).keys()].map((i) => ({
-      id: 'g' + i, src: 'i', kind: '', no: String(i + 1), date: `2026-01-01T${String(Math.floor(i / perDay)).padStart(4, '0')}`, win: 1,
+      id: 'g' + i,
+      src: 'i',
+      kind: '',
+      no: String(i + 1),
+      date: `2026-01-01T${String(Math.floor(i / perDay)).padStart(4, '0')}`,
+      win: 1,
       seats: ks.map((k) => ({ k, r: 1 as const, pts: 0, ex: 0, fk: 0, bm: null })),
     }));
   const T = '2099-01-01';
 
   it('n+1 круглое — «первая же игра»; вечер считается отдельно', () => {
     const j = fcJubilees(games(49), [1], { G: 4, P: 8, today: T });
-    expect(j.map((f) => [f.kind, f.m])).toEqual([['ev', 50], ['g1', 50]]);
+    expect(j.map((f) => [f.kind, f.m])).toEqual([
+      ['ev', 50],
+      ['g1', 50],
+    ]);
   });
 
   it('круглое внутри n+2 … n+ожидаемо — «может сыграть», n в фразе', () => {
@@ -83,7 +91,14 @@ describe.skipIf(!hasGolden('forecast'))('на фикстуре', () => {
   const all = () => selectGames(D, makeKey(ctx), { src: 'all', per: 'all' }, D.ME).A;
   const nm = (k: PlayerKey) => name(D, k);
   /** Даты игр игрока (без дублей), по возрастанию, и число его игр раньше даты. */
-  const dates = (k: PlayerKey) => [...new Set(all().filter((g) => g.seats.some((s) => s.k === k)).map((g) => g.date))].sort();
+  const dates = (k: PlayerKey) =>
+    [
+      ...new Set(
+        all()
+          .filter((g) => g.seats.some((s) => s.k === k))
+          .map((g) => g.date),
+      ),
+    ].sort();
   const before = (k: PlayerKey, d: string) => all().filter((g) => g.date < d && g.seats.some((s) => s.k === k)).length;
   const FAR = '2099-01-01';
 
@@ -114,7 +129,8 @@ describe.skipIf(!hasGolden('forecast'))('на фикстуре', () => {
 
   it('дубли fiim не считаются дважды', () => {
     // Легенда8 есть в играх fiim, продублированных на imafia: в сырых данных до даты игр больше, чем без дублей
-    const key = makeKey(ctx), k = 5673;
+    const key = makeKey(ctx),
+      k = 5673;
     const d = dates(k).find((x) => before(k, x) >= 291)!;
     const n = before(k, d);
     const raw = D.G.filter((g) => g[4] < d && g[6].some((s) => key(s[0]) === k)).length;

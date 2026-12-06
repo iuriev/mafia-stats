@@ -63,13 +63,21 @@ describe('приватный перевод', () => {
   });
 
   it('параметры {{…}} в переводе те же, что в ключе', () => {
-    const ps = (s: string) => [...s.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort().join(',');
-    const bad = Object.entries(UK_PRIV).filter(([k, v]) => ps(k.replace(/_(one|few|many|other)$/, '')) !== ps(v)).map(([k, v]) => `${k} → ${v}`);
+    const ps = (s: string) =>
+      [...s.matchAll(/\{\{(\w+)\}\}/g)]
+        .map((m) => m[1])
+        .sort()
+        .join(',');
+    const bad = Object.entries(UK_PRIV)
+      .filter(([k, v]) => ps(k.replace(/_(one|few|many|other)$/, '')) !== ps(v))
+      .map(([k, v]) => `${k} → ${v}`);
     expect(bad).toEqual([]);
   });
 
   it('в украинском нет ы, э, ё, ъ', () => {
-    const bad = Object.entries(UK_PRIV).filter(([, v]) => /[ыэёъЫЭЁЪ]/.test(v)).map(([k, v]) => `${k} → ${v}`);
+    const bad = Object.entries(UK_PRIV)
+      .filter(([, v]) => /[ыэёъЫЭЁЪ]/.test(v))
+      .map(([k, v]) => `${k} → ${v}`);
     expect(bad).toEqual([]);
   });
 

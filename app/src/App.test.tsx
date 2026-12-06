@@ -110,7 +110,10 @@ describe('оболочка', () => {
   });
 
   it('ошибка загрузки', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 500 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('', { status: 500 })),
+    );
     render(<App />);
     expect(await screen.findByText('Не удалось загрузить данные. Обнови страницу.')).toBeInTheDocument();
   });

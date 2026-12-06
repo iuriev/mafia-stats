@@ -71,7 +71,16 @@ export function allStats(A: Game[]): Map<PlayerKey, PlayerStats> {
     let a = acc.get(k);
     if (!a) {
       const recs = Object.fromEntries(REC_KEYS.map((r) => [r, null])) as Recs;
-      a = { st: { k, recs, n: 0, sherW: 0, donW: 0, first: { perfect: null } }, run: { win: 0, sher: 0, don: 0 }, start: { win: null, sher: null, don: null }, perfN: 0, ev: '', evGames: 0, evWins: 0, evLast: null };
+      a = {
+        st: { k, recs, n: 0, sherW: 0, donW: 0, first: { perfect: null } },
+        run: { win: 0, sher: 0, don: 0 },
+        start: { win: null, sher: null, don: null },
+        perfN: 0,
+        ev: '',
+        evGames: 0,
+        evWins: 0,
+        evLast: null,
+      };
       acc.set(k, a);
     }
     return a;
@@ -189,11 +198,5 @@ export function achievements(p: PlayerStats): Ach[] {
     const when = p.first[k];
     return { k, v: when ? 1 : 0, tiers: [1], got: when ? 1 : 0, next: when ? null : 1, when };
   };
-  return [
-    tiered('games', p.n),
-    tiered('sherW', p.sherW),
-    tiered('donW', p.donW),
-    tiered('winStreak', p.recs.winStreak?.v ?? 0),
-    once('perfect'),
-  ];
+  return [tiered('games', p.n), tiered('sherW', p.sherW), tiered('donW', p.donW), tiered('winStreak', p.recs.winStreak?.v ?? 0), once('perfect')];
 }

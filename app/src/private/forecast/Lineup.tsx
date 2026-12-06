@@ -29,7 +29,9 @@ export function FcLineup({ D, lu }: { D: RawData; lu: Lineup }) {
         <p className="mut">{t('Такой компанией ещё не играли.')}</p>
       </Panel>
     );
-  const best = rows.filter((r) => r.n >= Math.min(5, NL)), b0 = best[0], b1 = best.at(-1);
+  const best = rows.filter((r) => r.n >= Math.min(5, NL)),
+    b0 = best[0],
+    b1 = best.at(-1);
   return (
     <Panel title={title} className="full" id="fcline">
       {lvl}

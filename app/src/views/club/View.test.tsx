@@ -15,7 +15,10 @@ type Out = { A: number; players: number; redW: number; shFK: number; kills: numb
 const gold = (cmin: number) =>
   golden<{ src: string; per: string; cmin: number }, Out>('club').find((c) => c.input.src === 'all' && c.input.per === 'all' && c.input.cmin === cmin)!.output;
 const pct = (a: number, b: number) => (b ? Math.round((a * 100) / b) + '%' : '—');
-const names = () => [...document.querySelectorAll<HTMLTableRowElement>('#ct tbody tr')].filter((r) => (r as HTMLElement).style.display !== 'none').map((r) => r.cells[0]!.textContent!.replace(/ fiim$/, ''));
+const names = () =>
+  [...document.querySelectorAll<HTMLTableRowElement>('#ct tbody tr')]
+    .filter((r) => (r as HTMLElement).style.display !== 'none')
+    .map((r) => r.cells[0]!.textContent!.replace(/ fiim$/, ''));
 
 describe.skipIf(!hasGolden('club'))('клуб', () => {
   beforeEach(async () => {
@@ -45,7 +48,11 @@ describe.skipIf(!hasGolden('club'))('клуб', () => {
     expect(await screen.findByText('Игроки клуба по ролям', { selector: 'h2' })).toBeInTheDocument();
     const g = gold(10);
     expect([...document.querySelectorAll('.kpi .v')].map((e) => e.textContent)).toEqual([
-      String(g.A), pct(g.redW, g.A), expect.stringMatching(/%$/), pct(g.shFK, g.kills), String(g.players),
+      String(g.A),
+      pct(g.redW, g.A),
+      expect.stringMatching(/%$/),
+      pct(g.shFK, g.kills),
+      String(g.players),
     ]);
     expect(names()).toEqual(g.L.map((o) => o.name));
     expect(screen.getByText(new RegExp(`^${g.L.length} игрок(а|ов)?$`))).toBeInTheDocument();
@@ -95,7 +102,11 @@ describe.skipIf(!hasGolden('club'))('клуб', () => {
     expect(useSettings.getState().S.cd).toBe(1);
 
     await user.type(document.getElementById('cq')!, 'kh');
-    expect(names()).toEqual(g.L.filter((o) => o.name.toLowerCase().includes('kh')).sort((a, b) => a.fk - b.fk || b.n - a.n).map((o) => o.name));
+    expect(names()).toEqual(
+      g.L.filter((o) => o.name.toLowerCase().includes('kh'))
+        .sort((a, b) => a.fk - b.fk || b.n - a.n)
+        .map((o) => o.name),
+    );
 
     fireEvent.change(document.getElementById('cmin')!, { target: { value: '1' } });
     expect(useSettings.getState().S.cmin).toBe(1);

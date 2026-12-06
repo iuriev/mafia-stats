@@ -81,8 +81,7 @@ export async function send(q0: string, c: AskCtx): Promise<void> {
   if (!q || useAsk.getState().busy) return;
   const my = ++run;
   const live = () => my === run;
-  const setA = (p: Partial<Msg>) =>
-    live() && useAsk.setState((s) => ({ log: [...s.log.slice(0, -1), { ...s.log[s.log.length - 1]!, ...p }] }));
+  const setA = (p: Partial<Msg>) => live() && useAsk.setState((s) => ({ log: [...s.log.slice(0, -1), { ...s.log[s.log.length - 1]!, ...p }] }));
   const setStatus = (status: string) => live() && useAsk.setState({ status });
 
   useAsk.setState((s) => ({ log: [...s.log, { role: 'user', content: q }, { role: 'assistant', content: '' }], busy: true, status: 'Думаю…' }));
@@ -99,7 +98,12 @@ export async function send(q0: string, c: AskCtx): Promise<void> {
   ctl = new AbortController();
   const signal = ctl.signal;
   const call = async (messages: unknown[]): Promise<Reply> => {
-    const r = await fetch('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages, tools: TOOLS }), signal });
+    const r = await fetch('/api/ask', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ messages, tools: TOOLS }),
+      signal,
+    });
     const j = (await r.json().catch(() => ({}))) as Reply;
     if (!r.ok) throw new AskError(j.error || 'HTTP ' + r.status, askErrCode(r.status, j.error));
     return j;
@@ -145,7 +149,13 @@ export async function send(q0: string, c: AskCtx): Promise<void> {
       return;
     }
     const note =
-      x.name === 'AbortError' ? 'Остановлено.' : x.code === 'rate_limited' ? 'Слишком много запросов подряд, подожди минуту.' : x.code === 'not_granted' ? 'Сессия истекла — войди заново.' : 'Ошибка:';
+      x.name === 'AbortError'
+        ? 'Остановлено.'
+        : x.code === 'rate_limited'
+          ? 'Слишком много запросов подряд, подожди минуту.'
+          : x.code === 'not_granted'
+            ? 'Сессия истекла — войди заново.'
+            : 'Ошибка:';
     setA(note === 'Ошибка:' ? { err: true, note, detail: x.message } : { err: true, note });
   }
   if (live()) useAsk.setState({ busy: false, status: '' });

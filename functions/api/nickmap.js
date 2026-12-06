@@ -14,7 +14,11 @@ export async function onRequestPut({ request, env, data }) {
   if (!data.owner) return json({ error: 'unauthorized' }, 401);
   if (!env.NICKMAP) return json({ error: 'no_storage' }, 501);
   let body;
-  try { body = await request.json(); } catch { return json({ error: 'bad_json' }, 400); }
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: 'bad_json' }, 400);
+  }
   const ov = body && body.ov;
   if (!ov || typeof ov !== 'object' || Array.isArray(ov)) return json({ error: 'bad_ov' }, 400);
   const clean = {};

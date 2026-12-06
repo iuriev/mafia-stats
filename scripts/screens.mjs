@@ -28,7 +28,9 @@ const flag = (n) => {
 if (cmd === 'shoot') await shoot();
 else if (cmd === 'diff') await diff();
 else {
-  console.error('использование:\n  node scripts/screens.mjs shoot <папка> [--url URL] [--only 390-dark]\n  node scripts/screens.mjs diff <до> <после> [--out папка]');
+  console.error(
+    'использование:\n  node scripts/screens.mjs shoot <папка> [--url URL] [--only 390-dark]\n  node scripts/screens.mjs diff <до> <после> [--out папка]',
+  );
   process.exit(2);
 }
 
@@ -53,19 +55,35 @@ async function shoot() {
   const D = await (await fetch(BASE + '/data.json')).json();
   const V = await (await fetch(BASE + '/videos.json')).json().catch(() => null);
   // Отпечаток сборки: index.html ссылается на ассеты с хэшами — другая сборка даёт другой отпечаток.
-  const build = createHash('sha256').update(await (await fetch(BASE + '/')).text()).digest('hex').slice(0, 12);
+  const build = createHash('sha256')
+    .update(await (await fetch(BASE + '/')).text())
+    .digest('hex')
+    .slice(0, 12);
   const meta = { url: BASE, build, updated: D.updated, games: D.G.length, videoGames: V ? Object.keys(V.G).length : null, owner: false };
   // список для «Подготовки к игре»: 10 самых частых игроков последних 300 игр (зависит только от данных)
   const cnt = new Map();
   for (const g of D.G.slice(-300)) for (const p of g[6]) if (p[0] > 0) cnt.set(p[0], (cnt.get(p[0]) ?? 0) + 1);
-  const fcList = [...cnt].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 10).map(([u], i) => `${i + 1}. ${D.PL[u]}`).join('\n');
+  const fcList = [...cnt]
+    .sort((a, b) => b[1] - a[1] || a[0] - b[0])
+    .slice(0, 10)
+    .map(([u], i) => `${i + 1}. ${D.PL[u]}`)
+    .join('\n');
 
   const pw = await ownerPassword();
   const roles = pw ? ['visitor', 'owner'] : ['visitor'];
   if (!pw) console.log('владелец пропущен: нет OWNER_PASSWORD и .dev.vars');
   // Детерминированная отрисовка текста и цвета: без GPU, LCD-сглаживания и хинтинга, sRGB.
   const browser = await chromium.launch({
-    args: ['--disable-gpu', '--disable-gpu-rasterization', '--disable-lcd-text', '--font-render-hinting=none', '--force-color-profile=srgb', '--disable-partial-raster', '--num-raster-threads=1', '--disable-font-subpixel-positioning'],
+    args: [
+      '--disable-gpu',
+      '--disable-gpu-rasterization',
+      '--disable-lcd-text',
+      '--font-render-hinting=none',
+      '--force-color-profile=srgb',
+      '--disable-partial-raster',
+      '--num-raster-threads=1',
+      '--disable-font-subpixel-positioning',
+    ],
   });
   const problems = [];
   let n = 0;
@@ -135,7 +153,10 @@ async function shoot() {
           }
           // разбор первой игры из «Видео»
           await open('videos');
-          const an = page.getByRole('main').getByRole('link', { name: /Разбор игры/ }).first();
+          const an = page
+            .getByRole('main')
+            .getByRole('link', { name: /Разбор игры/ })
+            .first();
           if (await an.count()) {
             await load(BASE + '/' + (await an.getAttribute('href')));
             await page.getByRole('heading', { level: 2, name: 'Ход игры' }).waitFor();
@@ -143,7 +164,11 @@ async function shoot() {
           }
           // сравнение с первым предложенным игроком
           await open('compare');
-          await page.getByRole('main').getByRole('button', { name: /\d+ игр/ }).first().click();
+          await page
+            .getByRole('main')
+            .getByRole('button', { name: /\d+ игр/ })
+            .first()
+            .click();
           await page.getByRole('button', { name: 'Поменять местами' }).waitFor();
           await snap('compare-pair');
           // выбор игрока (поповер)
@@ -189,7 +214,10 @@ async function shoot() {
   } finally {
     await browser.close();
   }
-  const build2 = createHash('sha256').update(await (await fetch(BASE + '/')).text()).digest('hex').slice(0, 12);
+  const build2 = createHash('sha256')
+    .update(await (await fetch(BASE + '/')).text())
+    .digest('hex')
+    .slice(0, 12);
   if (build2 !== build) problems.push(`сборка сменилась во время съёмки (${build} → ${build2}) — снимите заново`);
   await writeFile(join(out, 'meta.json'), JSON.stringify(meta, null, 2) + '\n');
   console.log(`${n} скриншотов в ${resolve(out)} (данные на ${meta.updated}, игр ${meta.games})`);
@@ -200,7 +228,11 @@ async function shoot() {
 async function ready(page) {
   await page.waitForFunction(() => {
     const t = document.body.innerText;
-    return !!document.querySelector('h1') && !document.querySelector('[data-busy]') && !/Загружаю данные…|Проверяю доступ…|Завантажую дані…|Перевіряю доступ…/.test(t);
+    return (
+      !!document.querySelector('h1') &&
+      !document.querySelector('[data-busy]') &&
+      !/Загружаю данные…|Проверяю доступ…|Завантажую дані…|Перевіряю доступ…/.test(t)
+    );
   });
 }
 
@@ -212,7 +244,16 @@ async function settle(page) {
     await document.fonts.ready;
     await Promise.all([...document.fonts].filter((f) => f.status !== 'loaded').map((f) => f.load().catch(() => {})));
     await document.fonts.ready;
-    await Promise.all([...document.images].filter((i) => !i.complete).map((i) => new Promise((r) => { i.onload = i.onerror = r; })));
+    await Promise.all(
+      [...document.images]
+        .filter((i) => !i.complete)
+        .map(
+          (i) =>
+            new Promise((r) => {
+              i.onload = i.onerror = r;
+            }),
+        ),
+    );
   });
   await page.waitForLoadState('networkidle').catch(() => {});
   // Страховка: раскладка с нуля (display:none на <body>), фокус и прокрутка возвращаются на место. Нестабильность
@@ -246,15 +287,24 @@ async function diff() {
   const out = outFlag || join(b, '_diff');
   await rm(out, { recursive: true, force: true });
   const ls = async (d) => (await readdir(d)).filter((f) => f.endsWith('.png')).sort();
-  const A = await ls(a), B = await ls(b);
+  const A = await ls(a),
+    B = await ls(b);
   const ma = JSON.parse(await readFile(join(a, 'meta.json'), 'utf8').catch(() => '{}'));
   const mb = JSON.parse(await readFile(join(b, 'meta.json'), 'utf8').catch(() => '{}'));
   if (ma.build !== mb.build) console.log(`внимание: разные сборки сайта (${ma.build} → ${mb.build}) — так и должно быть, если менялся код`);
   if (ma.updated !== mb.updated || ma.games !== mb.games || ma.videoGames !== mb.videoGames)
-    console.log(`ВНИМАНИЕ: разные данные (до: ${ma.updated}, ${ma.games} игр, видео ${ma.videoGames}; после: ${mb.updated}, ${mb.games} игр, видео ${mb.videoGames}) — отличия могут быть из-за данных`);
+    console.log(
+      `ВНИМАНИЕ: разные данные (до: ${ma.updated}, ${ma.games} игр, видео ${ma.videoGames}; после: ${mb.updated}, ${mb.games} игр, видео ${mb.videoGames}) — отличия могут быть из-за данных`,
+    );
   let bad = 0;
-  for (const f of A.filter((f) => !B.includes(f))) { console.log(`нет в «после»: ${f}`); bad++; }
-  for (const f of B.filter((f) => !A.includes(f))) { console.log(`нет в «до»:    ${f}`); bad++; }
+  for (const f of A.filter((f) => !B.includes(f))) {
+    console.log(`нет в «после»: ${f}`);
+    bad++;
+  }
+  for (const f of B.filter((f) => !A.includes(f))) {
+    console.log(`нет в «до»:    ${f}`);
+    bad++;
+  }
   let same = 0;
   for (const f of A.filter((f) => B.includes(f))) {
     const pa = PNG.sync.read(await readFile(join(a, f)));

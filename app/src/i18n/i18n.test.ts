@@ -53,10 +53,11 @@ describe('uk.json', () => {
 
   it('у ключей со склонением есть все формы в ru.json и uk.json', () => {
     const miss: string[] = [];
-    for (const [k, f] of plurals) for (const x of FORMS) {
-      if (!(`${k}_${x}` in UK)) miss.push(`${f}: uk ${k}_${x}`);
-      if (!(`${k}_${x}` in RU)) miss.push(`${f}: ru ${k}_${x}`);
-    }
+    for (const [k, f] of plurals)
+      for (const x of FORMS) {
+        if (!(`${k}_${x}` in UK)) miss.push(`${f}: uk ${k}_${x}`);
+        if (!(`${k}_${x}` in RU)) miss.push(`${f}: ru ${k}_${x}`);
+      }
     expect(miss).toEqual([]);
   });
 
@@ -68,7 +69,9 @@ describe('uk.json', () => {
   });
 
   it('в украинском нет ы, э, ё, ъ', () => {
-    const bad = Object.entries(UK).filter(([, v]) => /[ыэёъЫЭЁЪ]/.test(v)).map(([k, v]) => `${k} → ${v}`);
+    const bad = Object.entries(UK)
+      .filter(([, v]) => /[ыэёъЫЭЁЪ]/.test(v))
+      .map(([k, v]) => `${k} → ${v}`);
     expect(bad).toEqual([]);
   });
 
@@ -84,8 +87,26 @@ describe('uk.json', () => {
 describe('склонения', () => {
   const tr = (lng: string, key: string, count: number) => i18n.getFixedT(lng)(key, { count });
   it('игра / игры / игр', () => {
-    expect([1, 2, 5, 11, 21, 22, 25, 0].map((n) => tr('ru', '{{count}} игр', n))).toEqual(['1 игра', '2 игры', '5 игр', '11 игр', '21 игра', '22 игры', '25 игр', '0 игр']);
-    expect([1, 2, 5, 11, 21, 22, 25, 0].map((n) => tr('uk', '{{count}} игр', n))).toEqual(['1 гра', '2 гри', '5 ігор', '11 ігор', '21 гра', '22 гри', '25 ігор', '0 ігор']);
+    expect([1, 2, 5, 11, 21, 22, 25, 0].map((n) => tr('ru', '{{count}} игр', n))).toEqual([
+      '1 игра',
+      '2 игры',
+      '5 игр',
+      '11 игр',
+      '21 игра',
+      '22 игры',
+      '25 игр',
+      '0 игр',
+    ]);
+    expect([1, 2, 5, 11, 21, 22, 25, 0].map((n) => tr('uk', '{{count}} игр', n))).toEqual([
+      '1 гра',
+      '2 гри',
+      '5 ігор',
+      '11 ігор',
+      '21 гра',
+      '22 гри',
+      '25 ігор',
+      '0 ігор',
+    ]);
   });
   it('раз / раза', () => {
     expect([1, 2, 5, 12, 23].map((n) => tr('ru', '{{count}} раз', n))).toEqual(['1 раз', '2 раза', '5 раз', '12 раз', '23 раза']);

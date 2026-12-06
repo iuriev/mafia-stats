@@ -36,7 +36,12 @@ export function NetBubbles({ D, L, vsel, onPick }: Props) {
             </circle>
             {big ? (
               <>
-                <text x={b.x} y={b.y - 2} textAnchor="middle" style={{ fontSize: Math.min(14, b.r / 3.2) + 'px', fontWeight: 700, fill: '#fff', pointerEvents: 'none' }}>
+                <text
+                  x={b.x}
+                  y={b.y - 2}
+                  textAnchor="middle"
+                  style={{ fontSize: Math.min(14, b.r / 3.2) + 'px', fontWeight: 700, fill: '#fff', pointerEvents: 'none' }}
+                >
                   {short}
                 </text>
                 <text x={b.x} y={b.y + 14} textAnchor="middle" style={{ fontSize: '12px', fill: '#fff', opacity: 0.85, pointerEvents: 'none' }}>
@@ -44,7 +49,12 @@ export function NetBubbles({ D, L, vsel, onPick }: Props) {
                 </text>
               </>
             ) : (
-              <text x={b.x} y={b.y + 3.5} textAnchor="middle" style={{ fontSize: (b.r < 14 ? 9 : 10) + 'px', fontWeight: 700, fill: '#fff', pointerEvents: 'none' }}>
+              <text
+                x={b.x}
+                y={b.y + 3.5}
+                textAnchor="middle"
+                style={{ fontSize: (b.r < 14 ? 9 : 10) + 'px', fontWeight: 700, fill: '#fff', pointerEvents: 'none' }}
+              >
                 {nmx.slice(0, b.r < 14 ? 3 : 5)}
               </text>
             )}

@@ -10,8 +10,16 @@ import { takeFocusGame } from './focus';
 import { GameGrid } from './GameGrid';
 import css from './Games.module.css';
 
-const MY_ROLE: [string, string][] = [['1', 'Я мирный'], ['2', 'Я шериф'], ['3', 'Я мафия'], ['4', 'Я дон']];
-const SCOPE: [string, string][] = [['0', 'Игры игрока'], ['1', 'Все игры клуба']];
+const MY_ROLE: [string, string][] = [
+  ['1', 'Я мирный'],
+  ['2', 'Я шериф'],
+  ['3', 'Я мафия'],
+  ['4', 'Я дон'],
+];
+const SCOPE: [string, string][] = [
+  ['0', 'Игры игрока'],
+  ['1', 'Все игры клуба'],
+];
 
 export default function Games() {
   const { t } = useTranslation();
@@ -85,7 +93,13 @@ export default function Games() {
         </select>
         <span className="mut">{t('{{count}} игр', { count: L.length })}</span>
       </div>
-      {L.length ? <GameGrid games={L.slice(0, glim)} me={me} D={ctx.D} focus={focus} /> : <div className={css.gcards}><div className="empty">{t('Нет игр под эти фильтры')}</div></div>}
+      {L.length ? (
+        <GameGrid games={L.slice(0, glim)} me={me} D={ctx.D} focus={focus} />
+      ) : (
+        <div className={css.gcards}>
+          <div className="empty">{t('Нет игр под эти фильтры')}</div>
+        </div>
+      )}
       {L.length > glim && (
         <div className="row" style={{ marginTop: 16 }}>
           <button type="button" className="btn ghost" id="more" onClick={() => setS({ glim: glim + 40 })}>

@@ -56,7 +56,10 @@ export const joinVideo = (e: VideoEntry, d: VideoDetail | undefined): VideoFull 
 /** Время в видео: м:сс или ч:мм:сс. */
 export function fmtT(s: number): string {
   s = Math.round(s);
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60, p = (n: number) => String(n).padStart(2, '0');
+  const h = Math.floor(s / 3600),
+    m = Math.floor((s % 3600) / 60),
+    x = s % 60,
+    p = (n: number) => String(n).padStart(2, '0');
   return h ? `${h}:${p(m)}:${p(x)}` : `${m}:${p(x)}`;
 }
 
@@ -85,10 +88,11 @@ export function dupPairs(D: Pick<RawData, 'G'>): Map<string, string> {
   let m = pairs.get(D as RawData);
   if (!m) {
     m = new Map();
-    for (const g of D.G) if (g[7]) {
-      m.set(g[0], g[7]);
-      m.set(g[7], g[0]);
-    }
+    for (const g of D.G)
+      if (g[7]) {
+        m.set(g[0], g[7]);
+        m.set(g[7], g[0]);
+      }
     pairs.set(D as RawData, m);
   }
   return m;
@@ -127,13 +131,22 @@ export function analysisGame(D: Pick<RawData, 'G'>, keyFn: (p: number) => Player
   const raw = D.G.find((x) => x[0] === gid);
   if (!raw) return null;
   return {
-    id: raw[0], src: raw[1], kind: raw[2], no: raw[3], date: raw[4], win: raw[5],
+    id: raw[0],
+    src: raw[1],
+    kind: raw[2],
+    no: raw[3],
+    date: raw[4],
+    win: raw[5],
     seats: raw[6].map((s) => ({ k: keyFn(s[0]), r: s[1], pts: null, ex: s[3] || 0, fk: s[4], bm: null })),
   };
 }
 
 /** Слоты мафии (мафия и дон) через запятую. */
-export const mafiaSlots = (g: Pick<Game, 'seats'>): string => g.seats.map((s, i) => (s.r >= 3 ? i + 1 : 0)).filter(Boolean).join(', ');
+export const mafiaSlots = (g: Pick<Game, 'seats'>): string =>
+  g.seats
+    .map((s, i) => (s.r >= 3 ? i + 1 : 0))
+    .filter(Boolean)
+    .join(', ');
 
 /** Секунда, с которой открывать видео (на 3 с раньше речи). */
 const from = (t: number) => Math.max(0, t - 3);

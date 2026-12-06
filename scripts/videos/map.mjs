@@ -10,8 +10,8 @@ import { sampleFrames } from './frames.mjs';
 
 const run = promisify(execFile);
 const OUT = join(ROOT, 'data', 'videos.json');
-const STEP = 150;      // шаг грубой выборки кадров, с
-const PRECISION = 20;  // точность границы игры, с
+const STEP = 150; // шаг грубой выборки кадров, с
+const PRECISION = 20; // точность границы игры, с
 
 /** Игры сайта: {id, no, date, nicks[10]}. По умолчанию только imafia; fiim — с all=true. */
 export function loadGames({ all = false } = {}) {
@@ -20,7 +20,14 @@ export function loadGames({ all = false } = {}) {
   const nick = (v) => (v < 0 ? f.nicks[-v - 1] : im.players[v]) ?? '';
   const games = [];
   if (all) for (const g of f.games) games.push({ id: g.id, no: null, date: g.date, nicks: g.seats.map((s) => nick(s[0])) });
-  for (const g of im.games) games.push({ id: g.id, no: g.kind === 'c' || g.kind === 't' ? g.no : null, date: g.date, nicks: g.seats.map((s) => nick(s[0])), fk: g.seats.map((s) => !!s[4]) });
+  for (const g of im.games)
+    games.push({
+      id: g.id,
+      no: g.kind === 'c' || g.kind === 't' ? g.no : null,
+      date: g.date,
+      nicks: g.seats.map((s) => nick(s[0])),
+      fk: g.seats.map((s) => !!s[4]),
+    });
   return games;
 }
 
@@ -30,7 +37,9 @@ async function embeddable(id) {
   try {
     const { stdout } = await run('yt-dlp', ['--no-update', '--skip-download', '--print', '%(playable_in_embed)s', `https://youtu.be/${id}`]);
     return stdout.trim() !== 'False';
-  } catch { return true; }
+  } catch {
+    return true;
+  }
 }
 
 /** Граница игры gid между кадрами a и b бинарным поиском; inA — кадр a внутри игры (ищем конец), иначе ищем начало. */
@@ -38,7 +47,8 @@ async function edge(id, a, b, gid, cands, inA) {
   while (b - a > PRECISION) {
     const mid = Math.round((a + b) / 2);
     const [x] = await sampleFrames(id, [mid]);
-    if ((labelSample(x, cands) === gid) === inA) a = mid; else b = mid;
+    if ((labelSample(x, cands) === gid) === inA) a = mid;
+    else b = mid;
   }
   return inA ? a : b;
 }
@@ -51,7 +61,10 @@ async function edge(id, a, b, gid, cands, inA) {
  *    Только если в этот день одна трансляция: при двух столах номера игр чередуются.
  */
 export function fillGaps(out, samples, cands, dur, { guess = true } = {}) {
-  const lab = (t) => { const s = samples.find((x) => x.t === t); return s ? labelSample(s, cands) : null; };
+  const lab = (t) => {
+    const s = samples.find((x) => x.t === t);
+    return s ? labelSample(s, cands) : null;
+  };
   out.sort((a, b) => a[1] - b[1]);
   const first = out[0];
   if (first && guess) {
@@ -85,7 +98,8 @@ export async function mapVideo(v, games, { single = true } = {}) {
   // Уточнить начало и конец каждой игры.
   const out = [];
   for (const [gid, s, e] of segs) {
-    const i = times.indexOf(s), j = times.indexOf(e);
+    const i = times.indexOf(s),
+      j = times.indexOf(e);
     const prev = i > 0 ? times[i - 1] : Math.max(0, s - STEP);
     const next = j < times.length - 1 ? times[j + 1] : Math.min(v.dur, e + STEP);
     const start = await edge(v.id, prev, s, gid, cands, false);
@@ -98,13 +112,19 @@ export async function mapVideo(v, games, { single = true } = {}) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
-  const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
+  const opt = (k) => {
+    const i = args.indexOf(k);
+    return i >= 0 ? args[i + 1] : null;
+  };
   const force = args.includes('--force');
   const all = args.includes('--all');
   const limit = Number(opt('--limit')) || Infinity;
   const only = opt('--video');
   const channel = readJSON(join(CACHE, 'channel.json'));
-  if (!channel) { console.error('Нет списка видео: сначала node scripts/videos/list.mjs'); process.exit(1); }
+  if (!channel) {
+    console.error('Нет списка видео: сначала node scripts/videos/list.mjs');
+    process.exit(1);
+  }
   const db = readJSON(OUT, { updated: null, videos: {} });
   const games = loadGames({ all });
   const todo = [];
@@ -115,8 +135,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const retry = old && ((old.note === 'короткое видео' && !old.dur) || old.note === 'нет игр на эту дату');
     if (old?.manual || (old && !force && !retry)) continue;
     if (v.date && v.date < FROM && !all) continue; // архив fiim не разбираем
-    if (v.date && !v.dur) { delete db.videos[v.id]; continue; } // трансляция ещё идёт — разберём, когда закончится
-    if (!v.date || v.dur < 600) { db.videos[v.id] = { title: v.title, date: v.date, dur: v.dur, embed: true, games: [], note: v.date ? 'короткое видео' : 'нет даты в названии' }; continue; }
+    if (v.date && !v.dur) {
+      delete db.videos[v.id];
+      continue;
+    } // трансляция ещё идёт — разберём, когда закончится
+    if (!v.date || v.dur < 600) {
+      db.videos[v.id] = { title: v.title, date: v.date, dur: v.dur, embed: true, games: [], note: v.date ? 'короткое видео' : 'нет даты в названии' };
+      continue;
+    }
     if (todo.length < limit) todo.push(v);
   }
   console.log(`К обработке: ${todo.length} видео`);
@@ -132,7 +158,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         continue;
       }
       const r = db.videos[v.id];
-      console.log(`[${++k}] ${v.id} ${v.date} «${v.title}» → ${r.games.length} игр${r.note ? ' (' + r.note + ')' : ''}${r.embed ? '' : ', без встраивания'} [${Math.round((Date.now() - t0) / 1000)} с]`);
+      console.log(
+        `[${++k}] ${v.id} ${v.date} «${v.title}» → ${r.games.length} игр${r.note ? ' (' + r.note + ')' : ''}${r.embed ? '' : ', без встраивания'} [${Math.round((Date.now() - t0) / 1000)} с]`,
+      );
       db.updated = new Date().toISOString();
       writeJSON(OUT, db, true);
     }

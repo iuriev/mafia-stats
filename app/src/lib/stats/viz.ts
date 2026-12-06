@@ -43,7 +43,14 @@ export function profile(G: Game[], k: PlayerKey): number[] {
     return a.length ? a.filter((g) => g.won).length / a.length : 0;
   };
   const red = mine.filter((g) => g.role < 3);
-  return [wr(1), wr(2), wr(3), wr(4), red.length ? 1 - red.filter((g) => g.fk).length / red.length : 0, Math.max(0, Math.min(1, avg(mine.map((g) => g.ex)) / 0.5))];
+  return [
+    wr(1),
+    wr(2),
+    wr(3),
+    wr(4),
+    red.length ? 1 - red.filter((g) => g.fk).length / red.length : 0,
+    Math.max(0, Math.min(1, avg(mine.map((g) => g.ex)) / 0.5)),
+  ];
 }
 
 /** Средний игрок клуба по тем же осям (серая область радара). */
@@ -51,24 +58,28 @@ export function clubProfile(A: Game[]): number[] {
   const club = ([1, 2, 3, 4] as const).map((r) => {
     let n = 0;
     let w = 0;
-    A.forEach((g) => g.seats.forEach((s) => {
-      if (s.r === r) {
-        n++;
-        w += +(team(s.r) === g.win);
-      }
-    }));
+    A.forEach((g) =>
+      g.seats.forEach((s) => {
+        if (s.r === r) {
+          n++;
+          w += +(team(s.r) === g.win);
+        }
+      }),
+    );
     return n ? w / n : 0;
   });
   let rn = 0;
   let rk = 0;
   const ex: number[] = [];
-  A.forEach((g) => g.seats.forEach((s) => {
-    if (s.r < 3) {
-      rn++;
-      rk += s.fk;
-    }
-    ex.push(s.ex);
-  }));
+  A.forEach((g) =>
+    g.seats.forEach((s) => {
+      if (s.r < 3) {
+        rn++;
+        rk += s.fk;
+      }
+      ex.push(s.ex);
+    }),
+  );
   club.push(rn ? 1 - rk / rn : 0, Math.min(1, avg(ex) / 0.5));
   return club;
 }
@@ -206,12 +217,22 @@ export function netSummary(M: MyGame[], me: PlayerKey): NetSummary | null {
   const L = partners(M, me);
   const big = L.filter((o) => o.sn >= 10 && o.on >= 10);
   const skew = [...big].map((o) => ({ ...o, d: o.ow / o.on - o.sw / o.sn })).sort((a, b) => Math.abs(b.d) * Math.sqrt(b.n) - Math.abs(a.d) * Math.sqrt(a.n));
-  const bestP = L.filter((o) => o.sn >= 15 && o.sw / o.sn >= AV + 0.07).sort((a, b) => b.sw / b.sn - a.sw / a.sn).slice(0, 4);
-  const worstP = L.filter((o) => o.sn >= 15 && o.sw / o.sn <= AV - 0.08).sort((a, b) => a.sw / a.sn - b.sw / b.sn).slice(0, 4);
-  const hardO = L.filter((o) => o.on >= 15 && o.ow / o.on <= AV - 0.08).sort((a, b) => a.ow / a.on - b.ow / b.on).slice(0, 4);
-  const easyO = L.filter((o) => o.on >= 15 && o.ow / o.on >= AV + 0.08).sort((a, b) => b.ow / b.on - a.ow / a.on).slice(0, 4);
+  const bestP = L.filter((o) => o.sn >= 15 && o.sw / o.sn >= AV + 0.07)
+    .sort((a, b) => b.sw / b.sn - a.sw / a.sn)
+    .slice(0, 4);
+  const worstP = L.filter((o) => o.sn >= 15 && o.sw / o.sn <= AV - 0.08)
+    .sort((a, b) => a.sw / a.sn - b.sw / b.sn)
+    .slice(0, 4);
+  const hardO = L.filter((o) => o.on >= 15 && o.ow / o.on <= AV - 0.08)
+    .sort((a, b) => a.ow / a.on - b.ow / b.on)
+    .slice(0, 4);
+  const easyO = L.filter((o) => o.on >= 15 && o.ow / o.on >= AV + 0.08)
+    .sort((a, b) => b.ow / b.on - a.ow / a.on)
+    .slice(0, 4);
   const green = L.filter((o) => o.sn >= 15 && o.on >= 15 && o.sw / o.sn >= AV + 0.04 && o.ow / o.on >= AV + 0.04).slice(0, 4);
-  const neutral = L.slice(0, 8).filter((o) => Math.abs(o.sw / o.sn - AV) < 0.04 && Math.abs(o.ow / o.on - AV) < 0.04).slice(0, 4);
+  const neutral = L.slice(0, 8)
+    .filter((o) => Math.abs(o.sw / o.sn - AV) < 0.04 && Math.abs(o.ow / o.on - AV) < 0.04)
+    .slice(0, 4);
   const sk = skew.find((o) => Math.abs(o.d) >= 0.15) ?? null;
   return { AV, w, n: M.length, skew, sk, bestP, worstP, hardO, easyO, green, neutral };
 }
@@ -249,6 +270,8 @@ export function pairDetail(M: MyGame[], k: PlayerKey): PairDetail | null {
   });
   const hk = G.filter((g) => his(g).r === 4 && g.role < 3 && g.fk).length;
   const ik = G.filter((g) => g.role === 4 && his(g).fk).length;
-  const last = G.slice(-5).reverse().map((g) => ({ g, his: his(g).r }));
+  const last = G.slice(-5)
+    .reverse()
+    .map((g) => ({ g, his: his(g).r }));
   return { rows, hk, ik, last };
 }

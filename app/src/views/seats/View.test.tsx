@@ -12,7 +12,8 @@ import { fixture, golden, hasGolden } from '../../test/golden';
 afterEach(() => vi.unstubAllGlobals());
 
 type Out = { r: SeatRow[]; rank: { AV: number; R: RankRow[] } | null };
-const gold = (me: PlayerKey) => golden<{ src: string; per: string; me: PlayerKey }, Out>('seats').find((c) => c.input.src === 'all' && c.input.per === 'all' && c.input.me === me)!.output;
+const gold = (me: PlayerKey) =>
+  golden<{ src: string; per: string; me: PlayerKey }, Out>('seats').find((c) => c.input.src === 'all' && c.input.per === 'all' && c.input.me === me)!.output;
 const pan = (title: string) => screen.getByText(title, { selector: 'h2' }).closest('.pan')!;
 const vals = (title: string) => [...pan(title).querySelectorAll('.bar .v')].map((e) => e.textContent);
 
@@ -23,7 +24,9 @@ async function check(me: PlayerKey) {
   expect(vals('Меня убили первым, по месту')).toEqual(g.r.map((x) => `${x.k} из ${x.n}`));
   const rows = pan('Мой процент побед по месту и роли').querySelectorAll('tbody tr');
   expect(rows).toHaveLength(10);
-  expect([...rows].map((tr) => (tr as HTMLTableRowElement).cells[1]!.textContent)).toEqual(g.r.map((x) => (x.n ? `${Math.round((x.w * 100) / x.n)}% ${x.w}/${x.n}` : '—')));
+  expect([...rows].map((tr) => (tr as HTMLTableRowElement).cells[1]!.textContent)).toEqual(
+    g.r.map((x) => (x.n ? `${Math.round((x.w * 100) / x.n)}% ${x.w}/${x.n}` : '—')),
+  );
   const sr = [...pan('На каком месте мне лучше играть').querySelectorAll('[data-seat]')];
   const sorted = [...g.rank!.R].sort((a, b) => b.p - a.p);
   expect(sr.map((e) => e.firstElementChild!.textContent)).toEqual(sorted.map((r) => `Место ${r.s}`));

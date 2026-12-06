@@ -17,7 +17,9 @@ test('переход к самой старой игре из «Вечер за 
   const uid = topPlayer(await siteData(request));
   await page.goto(`/#overview-p${uid}`);
   await waitReady(page, main(page).getByRole('heading', { level: 2, name: 'Вечер за вечером' }));
-  await main(page).getByRole('button', { name: /^Показать все \d+ вечер/ }).click();
+  await main(page)
+    .getByRole('button', { name: /^Показать все \d+ вечер/ })
+    .click();
   // фишка игры: текст — буква роли, название игры — в title
   const chip = main(page).locator('button[data-g]').last();
   // «fiim · игра 12 · Я мирный · победа» → заголовок карточки «fiim · игра 12»
@@ -96,7 +98,9 @@ test('после перехода к старой игре смена игрок
   await waitReady(page, main(page).getByRole('heading', { level: 2, name: 'Вечер за вечером' }));
   // ссылка на другого игрока (новая запись в истории) и переход к его самой старой игре — лимит в сотни
   await page.evaluate((u) => (location.hash = `overview-p${u}`), top);
-  await main(page).getByRole('button', { name: /^Показать все \d+ вечер/ }).click();
+  await main(page)
+    .getByRole('button', { name: /^Показать все \d+ вечер/ })
+    .click();
   await main(page).locator('button[data-g]').last().click();
   await expect(page).toHaveURL(new RegExp(`#games-p${top}$`));
   // лимит поднят под самую старую игру: в списке все игры (setsize > 200)
@@ -122,15 +126,17 @@ test('«Рекорды клуба» → самая старая игра дру�
   await waitReady(page, recs);
   const me = await page.evaluate(() => location.hash.match(/-(p\d+|f\d+)$/)?.[1]);
   // даты рекордов (кнопки «Открыть игру») с держателем; самая старая — у игрока не me
-  const items = await main(page).locator('[data-rec]').evaluateAll((els) =>
-    els.flatMap((el) =>
-      [...el.querySelectorAll<HTMLButtonElement>('button[title="Открыть игру"]')].map((b) => ({
-        rec: el.getAttribute('data-rec')!,
-        date: b.textContent!.split('.').reverse().join('-'),
-        i: [...el.querySelectorAll('button[title="Открыть игру"]')].indexOf(b),
-      })),
-    ),
-  );
+  const items = await main(page)
+    .locator('[data-rec]')
+    .evaluateAll((els) =>
+      els.flatMap((el) =>
+        [...el.querySelectorAll<HTMLButtonElement>('button[title="Открыть игру"]')].map((b) => ({
+          rec: el.getAttribute('data-rec')!,
+          date: b.textContent!.split('.').reverse().join('-'),
+          i: [...el.querySelectorAll('button[title="Открыть игру"]')].indexOf(b),
+        })),
+      ),
+    );
   items.sort((a, b) => a.date.localeCompare(b.date));
   const pick = items[0]!;
   await main(page).locator(`[data-rec="${pick.rec}"] button[title="Открыть игру"]`).nth(pick.i).click();

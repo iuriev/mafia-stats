@@ -37,9 +37,13 @@ const SYSTEM = 'Ты аккуратный аналитик расшифрово�
 
 export function askCli(prompt, model = process.env.SPEECH_CLI_MODEL || 'opus') {
   return new Promise((resolve, reject) => {
-    const p = spawn('claude', ['-p', '--model', model, '--tools', '', '--safe-mode', '--no-session-persistence',
-      '--system-prompt', SYSTEM], { cwd: tmpdir(), stdio: ['pipe', 'pipe', 'pipe'], env: noKeyEnv() });
-    let out = '', err = '';
+    const p = spawn('claude', ['-p', '--model', model, '--tools', '', '--safe-mode', '--no-session-persistence', '--system-prompt', SYSTEM], {
+      cwd: tmpdir(),
+      stdio: ['pipe', 'pipe', 'pipe'],
+      env: noKeyEnv(),
+    });
+    let out = '',
+      err = '';
     p.stdout.on('data', (d) => (out += d));
     p.stderr.on('data', (d) => (err += d));
     p.on('close', (code) => (code === 0 ? resolve(out) : reject(new Error(`claude exit ${code}: ${err.slice(0, 300)}`))));
@@ -59,7 +63,8 @@ export async function askApi(prompt, model = API_MODEL, maxTokens = 8000) {
 }
 
 export function parseAnswer(text) {
-  const a = text.indexOf('['), b = text.lastIndexOf(']');
+  const a = text.indexOf('['),
+    b = text.lastIndexOf(']');
   if (a < 0 || b < a) throw new Error('в ответе нет JSON-массива');
   return JSON.parse(text.slice(a, b + 1));
 }
@@ -79,7 +84,8 @@ export async function gameSpeeches(seg, game, prev = 0) {
   if (transcript.length < 500) throw new Error('пустая расшифровка');
   const prompt = buildPrompt(game.nicks, transcript, game.fk);
   const ask = USE_API ? askApi : askCli;
-  let lastErr, best = null;
+  let lastErr,
+    best = null;
   for (let k = 0; k < 2; k++) {
     try {
       const raw = parseAnswer(await ask(prompt));
@@ -102,7 +108,10 @@ export async function gameSpeeches(seg, game, prev = 0) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
-  const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
+  const opt = (k) => {
+    const i = args.indexOf(k);
+    return i >= 0 ? args[i + 1] : null;
+  };
   const force = args.includes('--force');
   const limit = Number(opt('--limit')) || Infinity;
   const videos = readJSON(VIDEOS, { videos: {} }).videos;
@@ -113,12 +122,15 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (opt('--video') && seg.v !== opt('--video')) continue;
     if (opt('--game') && !opt('--game').split(',').includes(gid)) continue;
     if (!games.has(gid)) continue; // игра fiim без --all
-    if (speechesFor(db[gid], seg) && !force && (db[gid].w >= VER)) continue;
+    if (speechesFor(db[gid], seg) && !force && db[gid].w >= VER) continue;
     if (db[gid]?.nosound && db[gid].v === seg.v && db[gid].a === seg.a && !force) continue; // в этом отрезке видео нет звука
     if (todo.length < limit) todo.push([gid, seg]);
   }
   console.log(`К разметке: ${todo.length} игр`);
-  let k = 0, fails = 0, row = 0, stop = '';
+  let k = 0,
+    fails = 0,
+    row = 0,
+    stop = '';
   const worker = async () => {
     for (let job; !stop && (job = todo.shift()); ) {
       const [gid, seg] = job;
@@ -162,7 +174,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   console.log(`Готово: ${k}, ошибок: ${fails}, всего игр с речами: ${Object.values(db).filter((e) => !e.nosound).length}`);
   // Звук (~200 МБ на видео) больше не нужен, когда все игры видео размечены по новой расшифровке.
   const left = new Set();
-  for (const [gid, seg] of bestSegments(videos)) if (games.has(gid) && !(db[gid] && (db[gid].w >= VER))) left.add(seg.v);
+  for (const [gid, seg] of bestSegments(videos)) if (games.has(gid) && !(db[gid] && db[gid].w >= VER)) left.add(seg.v);
   for (const v of Object.keys(videos)) if (!left.has(v)) dropAudio(v);
-  if (stop) { console.log(`ПАУЗА: ${stop}`); process.exit(3); }
+  if (stop) {
+    console.log(`ПАУЗА: ${stop}`);
+    process.exit(3);
+  }
 }

@@ -12,7 +12,9 @@ afterEach(() => vi.unstubAllGlobals());
 
 type Out = { mine: number; sher: number; none: number; killed: number; red: number; vs: unknown[]; dk: unknown[]; dvr: unknown[] };
 const gold = (me: number | string, fn: string) =>
-  golden<{ src: string; per: string; me: number | string; fn: string }, Out>('firstNight').find((c) => c.input.src === 'all' && c.input.per === 'all' && c.input.me === me && c.input.fn === fn)!.output;
+  golden<{ src: string; per: string; me: number | string; fn: string }, Out>('firstNight').find(
+    (c) => c.input.src === 'all' && c.input.per === 'all' && c.input.me === me && c.input.fn === fn,
+  )!.output;
 const barsOf = (title: string) => screen.getByText(title, { selector: 'h2' }).closest('.pan')!.querySelectorAll('.bars > .bar');
 
 describe.skipIf(!hasGolden('firstNight'))('первая ночь', () => {

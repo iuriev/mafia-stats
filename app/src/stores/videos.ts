@@ -6,7 +6,19 @@
 //    (речи всех игр идут в ответ Claude) и запасной путь: без __DATA__ (vite dev, тесты), если список или файл игры
 //    не загрузился (вкладка, открытая до деплоя, спрашивает уже удалённую версию).
 import { create } from 'zustand';
-import { dupPairs, findVideo, joinVideo, splitFull, videoFile, type VideoDbFull, type VideoDetail, type VideoEntry, type VideoFull, type VideoList, type VideoMeta } from '../lib/stats/videos';
+import {
+  dupPairs,
+  findVideo,
+  joinVideo,
+  splitFull,
+  videoFile,
+  type VideoDbFull,
+  type VideoDetail,
+  type VideoEntry,
+  type VideoFull,
+  type VideoList,
+  type VideoMeta,
+} from '../lib/stats/videos';
 import { fetchVersioned, useData } from './data';
 
 type Status = 'idle' | 'loading' | 'ok' | 'err';
@@ -30,7 +42,7 @@ let pending: Promise<void> | null = null;
 let fullPending: Promise<boolean> | null = null;
 const gamePending = new Map<string, Promise<void>>();
 
-const getJson = async <T,>(url: string): Promise<T> => {
+const getJson = async <T>(url: string): Promise<T> => {
   const r = await fetch(url);
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return (await r.json()) as T;

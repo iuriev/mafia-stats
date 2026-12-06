@@ -22,7 +22,12 @@ describe('parseHash', () => {
 
 describe('buildHash', () => {
   it('собирает и разбирается обратно', () => {
-    for (const [t, a, c] of [['compare', 'p123', 'p5686'], ['analysis', 'club-12', 'f3'], ['overview', '', 'p1'], ['first-night', '', 'f0']] as const) {
+    for (const [t, a, c] of [
+      ['compare', 'p123', 'p5686'],
+      ['analysis', 'club-12', 'f3'],
+      ['overview', '', 'p1'],
+      ['first-night', '', 'f0'],
+    ] as const) {
       const h = buildHash(t, a, c);
       expect(parseHash(h)).toEqual({ tab: t, arg: a, code: c });
     }
@@ -61,7 +66,9 @@ describe('resolveTab', () => {
 });
 
 describe('прочее', () => {
-  it('у каждой вкладки есть заголовок', () => { for (const t of TABS) expect(TITLES[t as keyof typeof TITLES]).toBeTruthy(); });
+  it('у каждой вкладки есть заголовок', () => {
+    for (const t of TABS) expect(TITLES[t as keyof typeof TITLES]).toBeTruthy();
+  });
   it('isPriv / navTab', () => {
     expect(isPriv('nicks')).toBe(true);
     expect(isPriv('club')).toBe(false);

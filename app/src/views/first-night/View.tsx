@@ -12,7 +12,10 @@ import { useData } from '../../stores/data';
 import { setS, useS } from '../../stores/settings';
 import type { ViewProps } from '../registry';
 
-const MODES: [string, string][] = [['don', 'Я дон'], ['blk', 'Я мафия или дон']];
+const MODES: [string, string][] = [
+  ['don', 'Я дон'],
+  ['blk', 'Я мафия или дон'],
+];
 
 export default function FirstNightView(_: ViewProps) {
   const { t } = useTranslation();
@@ -40,19 +43,34 @@ export default function FirstNightView(_: ViewProps) {
           </div>
         </div>
         <p className="mut">
-          {t('{{count}} игр', { count: o.mine.length })} · {t('шериф убит первым')} {t('{{count}} раз', { count: o.sher })} ({pct(o.sher, o.mine.length - o.none)}) · {t('без отстрела')} {o.none}
+          {t('{{count}} игр', { count: o.mine.length })} · {t('шериф убит первым')} {t('{{count}} раз', { count: o.sher })} (
+          {pct(o.sher, o.mine.length - o.none)}) · {t('без отстрела')} {o.none}
         </p>
         <ClipBars>
-          {o.vs.length ? o.vs.slice(0, 20).map(([k, n]) => <Bar key={String(k)} name={nm(k)} v={n} max={o.vs[0]![1]} txt={n} />) : <div className="empty">{t('Нет таких игр')}</div>}
+          {o.vs.length ? (
+            o.vs.slice(0, 20).map(([k, n]) => <Bar key={String(k)} name={nm(k)} v={n} max={o.vs[0]![1]} txt={n} />)
+          ) : (
+            <div className="empty">{t('Нет таких игр')}</div>
+          )}
         </ClipBars>
       </Panel>
       <Panel title="Кто был доном, когда меня убили первым">
         <p className="mut">
-          {t('Убит первым')} {t('{{count}} раз', { count: o.killed.length })} {t('из')} {o.red.length} {t('игр за город')} ({pct(o.killed.length, o.red.length)})
-          {o.bms.length > 0 && <> · {t('лучший ход: в среднем')} {avg(o.bms.map((g) => g.bm!)).toFixed(1)} {t('из 3')}</>}
+          {t('Убит первым')} {t('{{count}} раз', { count: o.killed.length })} {t('из')} {o.red.length} {t('игр за город')} ({pct(o.killed.length, o.red.length)}
+          )
+          {o.bms.length > 0 && (
+            <>
+              {' '}
+              · {t('лучший ход: в среднем')} {avg(o.bms.map((g) => g.bm!)).toFixed(1)} {t('из 3')}
+            </>
+          )}
         </p>
         <ClipBars>
-          {o.dks.length ? o.dks.slice(0, 20).map(([k, n]) => <Bar key={String(k)} name={nm(k)} v={n} max={o.dks[0]![1]} txt={n} cls="k" />) : <div className="empty">{t('Ни разу')}</div>}
+          {o.dks.length ? (
+            o.dks.slice(0, 20).map(([k, n]) => <Bar key={String(k)} name={nm(k)} v={n} max={o.dks[0]![1]} txt={n} cls="k" />)
+          ) : (
+            <div className="empty">{t('Ни разу')}</div>
+          )}
         </ClipBars>
       </Panel>
       <Panel title="Доны против меня: как часто начинали с меня" className="full">
@@ -63,7 +81,9 @@ export default function FirstNightView(_: ViewProps) {
             <div className="empty">{t('Мало данных')}</div>
           )}
         </ClipBars>
-        <p className="note">{t('Только игры, где я был красным, и доны, с которыми таких игр не меньше двух. Полоса — доля игр, где дон начал отстрел с меня.')}</p>
+        <p className="note">
+          {t('Только игры, где я был красным, и доны, с которыми таких игр не меньше двух. Полоса — доля игр, где дон начал отстрел с меня.')}
+        </p>
       </Panel>
     </div>
   );

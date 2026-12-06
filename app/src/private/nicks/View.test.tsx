@@ -45,7 +45,8 @@ const open = async (f = stub()) => {
 describe.skipIf(!hasGolden('nickTable'))('ники', () => {
   it('плитки, фильтр «Проверить», «Все», поиск, сортировка', async () => {
     await open();
-    const D = fixture(), ctx = useData.getState().ctx!;
+    const D = fixture(),
+      ctx = useData.getState().ctx!;
     const rows = nickRows(ctx);
     expect(document.querySelectorAll('.kpis .kpi')).toHaveLength(4);
     expect(document.querySelector('.kpis .kpi .v')!.textContent).toBe(String(rows.filter((r) => r.u != null).length));

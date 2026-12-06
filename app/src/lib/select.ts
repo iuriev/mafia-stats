@@ -30,13 +30,18 @@ export function selectGames(D: RawData, keyFn: (p: number) => PlayerKey, f: Filt
   if (!byKey) caches.set(D, (byKey = new WeakMap()));
   let c = byKey.get(keyFn);
   if (!c) byKey.set(keyFn, (c = new Map()));
-  const ck = f.src + '|' + f.per + '|' + (typeof me) + ':' + me;
+  const ck = f.src + '|' + f.per + '|' + typeof me + ':' + me;
   const hit = c.get(ck);
   if (hit) return hit;
 
   const [lo, hi] = periodRange(D, f.per);
   const A: Game[] = D.G.filter((g) => (f.src === 'all' ? !(g[1] === 'f' && g[7]) : g[1] === f.src) && g[4] >= lo && g[4] <= hi).map((g) => ({
-    id: g[0], src: g[1], kind: g[2], no: g[3], date: g[4], win: g[5],
+    id: g[0],
+    src: g[1],
+    kind: g[2],
+    no: g[3],
+    date: g[4],
+    win: g[5],
     seats: g[6].map((s) => ({ k: keyFn(s[0]), r: s[1], pts: s[2], ex: s[3] || 0, fk: s[4], bm: s[5] })),
   }));
   const M: MyGame[] = [];

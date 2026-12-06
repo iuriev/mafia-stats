@@ -1,15 +1,41 @@
 // Сопоставление кадров видео (номер игры с плашки, ники по слотам) с играми сайта.
 
 /** Нормализация ника для сравнения: регистр, похожие латинские/кириллические буквы, без пробелов и знаков. */
-const HOMO = { a: 'а', b: 'в', c: 'с', e: 'е', h: 'н', i: 'і', k: 'к', m: 'м', o: 'о', p: 'р', t: 'т', x: 'х', y: 'у', ї: 'і', и: 'і', ы: 'і', й: 'і', ё: 'е', є: 'е', э: 'е', ґ: 'г' };
+const HOMO = {
+  a: 'а',
+  b: 'в',
+  c: 'с',
+  e: 'е',
+  h: 'н',
+  i: 'і',
+  k: 'к',
+  m: 'м',
+  o: 'о',
+  p: 'р',
+  t: 'т',
+  x: 'х',
+  y: 'у',
+  ї: 'і',
+  и: 'і',
+  ы: 'і',
+  й: 'і',
+  ё: 'е',
+  є: 'е',
+  э: 'е',
+  ґ: 'г',
+};
 export function normNick(s) {
-  return String(s || '').toLowerCase().replace(/^\s*\d{1,2}\s+/, '')
-    .replace(/[\s._\-()'"`’,•·…*]+/g, '').replace(/./g, (c) => HOMO[c] || c);
+  return String(s || '')
+    .toLowerCase()
+    .replace(/^\s*\d{1,2}\s+/, '')
+    .replace(/[\s._\-()'"`’,•·…*]+/g, '')
+    .replace(/./g, (c) => HOMO[c] || c);
 }
 
 function lev(a, b) {
   if (a === b) return 0;
-  const m = a.length, n = b.length;
+  const m = a.length,
+    n = b.length;
   if (!m || !n) return m || n;
   let prev = Array.from({ length: n + 1 }, (_, j) => j);
   for (let i = 1; i <= m; i++) {
@@ -22,7 +48,8 @@ function lev(a, b) {
 
 /** Похожесть ников 0..1. Обрезанный на плашке ник («Пані з При…») сравнивается с началом полного. */
 export function nickSim(ocr, real) {
-  const a = normNick(ocr), b = normNick(real);
+  const a = normNick(ocr),
+    b = normNick(real);
   if (a.length < 2 || !b) return 0;
   const bb = a.length < b.length ? b.slice(0, Math.max(a.length, 3)) : b;
   return 1 - lev(a, bb) / Math.max(a.length, bb.length);
@@ -58,7 +85,10 @@ export function labelSample(sample, candidates) {
       const vs = [sample.nicks, ...(sample.alt || [])].filter(Boolean);
       const score = (c) => (vs.length ? Math.max(...vs.map((v) => seatScore(v, c.nicks))) : 0);
       const own = score(hits[0]);
-      const other = candidates.filter((c) => c !== hits[0]).map((c) => [c.id, score(c)]).sort((a, b) => b[1] - a[1])[0];
+      const other = candidates
+        .filter((c) => c !== hits[0])
+        .map((c) => [c.id, score(c)])
+        .sort((a, b) => b[1] - a[1])[0];
       if (String(hits[0].no).includes('.') && other && other[1] >= 2 && other[1] - own >= 2) return other[0];
       return hits[0].id;
     }
@@ -91,8 +121,14 @@ export function matchSegments(samples, candidates) {
   const byId = new Map();
   for (const s of segs) {
     const p = byId.get(s[0]);
-    if (!p) { byId.set(s[0], s); continue; }
-    if (s[2] - s[1] > p[2] - p[1]) { byId.set(s[0], s); p[0] = null; } else s[0] = null;
+    if (!p) {
+      byId.set(s[0], s);
+      continue;
+    }
+    if (s[2] - s[1] > p[2] - p[1]) {
+      byId.set(s[0], s);
+      p[0] = null;
+    } else s[0] = null;
   }
   return segs.filter((s) => s[0]);
 }

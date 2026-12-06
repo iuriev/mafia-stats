@@ -44,7 +44,15 @@ export function Calendar({ M }: { M: MyGame[] }) {
                       ) : null,
                     )}
                     {Y.cells.map((c) => (
-                      <rect key={c.key} x={30 + c.col * (cs + g)} y={16 + c.row * (cs + g)} width={cs} height={cs} rx="3" fill={c.o ? hue(c.o[1] / c.o[0], 9) : 'color-mix(in srgb,var(--ink) 6%,transparent)'}>
+                      <rect
+                        key={c.key}
+                        x={30 + c.col * (cs + g)}
+                        y={16 + c.row * (cs + g)}
+                        width={cs}
+                        height={cs}
+                        rx="3"
+                        fill={c.o ? hue(c.o[1] / c.o[0], 9) : 'color-mix(in srgb,var(--ink) 6%,transparent)'}
+                      >
                         {c.o && <title>{t('{{d}}: {{count}} побед из {{n}}', { count: c.o[1], d: fd(c.key), n: c.o[0] })}</title>}
                       </rect>
                     ))}

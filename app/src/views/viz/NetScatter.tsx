@@ -113,7 +113,11 @@ export function NetScatter({ D, L, AV, vmin, vsel, onPick }: Props) {
           <text x={(x(x0) + x(x1)) / 2} y={H - 8} textAnchor="middle" style={{ fill: 'var(--ink)', fontWeight: 700, fontSize: (NAR ? 12 : 14) + 'px' }}>
             {NAR ? t('% побед, когда мы в ОДНОЙ команде →') : t('мой % побед, когда мы в ОДНОЙ команде →')}
           </text>
-          <text transform={`translate(${NAR ? 11 : 16},${(y(y0) + y(y1)) / 2}) rotate(-90)`} textAnchor="middle" style={{ fill: 'var(--ink)', fontWeight: 700 }}>
+          <text
+            transform={`translate(${NAR ? 11 : 16},${(y(y0) + y(y1)) / 2}) rotate(-90)`}
+            textAnchor="middle"
+            style={{ fill: 'var(--ink)', fontWeight: 700 }}
+          >
             {t('мой % побед, когда мы в РАЗНЫХ командах →')}
           </text>
           {ql.map(([q, a, c, an, tx]) => (
@@ -125,14 +129,28 @@ export function NetScatter({ D, L, AV, vmin, vsel, onPick }: Props) {
             const sel = String(o.k) === vsel;
             return (
               <g key={String(o.k)} data-nk={String(o.k)} className="dot" style={{ cursor: 'pointer' }} onClick={() => onPick(String(o.k))}>
-                <circle cx={o.px} cy={o.py} r={o.r} fill={QC[o.q]} fillOpacity={sel ? 0.95 : 0.55} stroke={sel ? 'var(--ink)' : QC[o.q]} strokeWidth={sel ? 3.5 : 2}>
+                <circle
+                  cx={o.px}
+                  cy={o.py}
+                  r={o.r}
+                  fill={QC[o.q]}
+                  fillOpacity={sel ? 0.95 : 0.55}
+                  stroke={sel ? 'var(--ink)' : QC[o.q]}
+                  strokeWidth={sel ? 3.5 : 2}
+                >
                   <title>{partnerTip(t, D, o)}</title>
                 </circle>
               </g>
             );
           })}
           {S.labels.map((lb) => (
-            <text key={String(lb.k)} x={lb.x} y={lb.y} className={css.lbl} style={{ fontSize: (NAR ? 11.5 : 12.5) + 'px', fill: 'var(--ink)', pointerEvents: 'none' }}>
+            <text
+              key={String(lb.k)}
+              x={lb.x}
+              y={lb.y}
+              className={css.lbl}
+              style={{ fontSize: (NAR ? 11.5 : 12.5) + 'px', fill: 'var(--ink)', pointerEvents: 'none' }}
+            >
               {name(D, lb.k)}
             </text>
           ))}

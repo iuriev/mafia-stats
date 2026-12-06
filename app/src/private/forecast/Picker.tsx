@@ -20,7 +20,8 @@ interface Item {
 
 /** Пункты списка: без поиска — новичок, похожие (sc > 0.35), все игроки; с поиском — совпадения по нику. */
 export function fpItems(ctx: NickCtx, q: string, text: string): Item[] {
-  const t = text.trim().toLowerCase(), tn = normNick(t);
+  const t = text.trim().toLowerCase(),
+    tn = normNick(t);
   const items: Item[] = [{ v: 'none', k: null, n: null, h: null }];
   const seen = new Set<PlayerKey>();
   const add = (k: PlayerKey, n: number, h: string | null) => {
@@ -71,7 +72,9 @@ export function FcPicker({ ctx, q, anchor, onPick, onClose }: Props) {
   useLayoutEffect(() => {
     const box = el.current;
     if (!box) return;
-    const r = anchor.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;
+    const r = anchor.getBoundingClientRect(),
+      w = box.offsetWidth,
+      h = box.offsetHeight;
     const left = Math.min(Math.max(12, r.left), innerWidth - w - 12);
     let top = r.bottom + 6;
     if (top + Math.min(h, 440) > innerHeight - 8) top = Math.max(8, r.top - 6 - Math.min(h, 440));

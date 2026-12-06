@@ -17,7 +17,10 @@ const DIST = resolve(import.meta.dirname, '../dist');
 const TEST_DATE = '2099-12-31';
 
 let fails = 0;
-const check = (name, cond, extra = '') => { console.log(`${cond ? 'ок  ' : 'FAIL'} ${name}${extra ? ' — ' + extra : ''}`); if (!cond) fails++; };
+const check = (name, cond, extra = '') => {
+  console.log(`${cond ? 'ок  ' : 'FAIL'} ${name}${extra ? ' — ' + extra : ''}`);
+  if (!cond) fails++;
+};
 const kb = (n) => (n / 1024).toFixed(1) + ' КБ';
 const served = async () => JSON.parse((await (await fetch(BASE + '/')).text()).match(/window\.__DATA__=(\{[^<]*\})/)?.[1] ?? 'null');
 /** Дождаться, пока сервер отдаёт страницу с нужной версией data и сам файл (wrangler dev подхватывает dist не мгновенно
@@ -38,8 +41,14 @@ async function visit(ctx) {
   const paths = [];
   page.on('request', (r) => paths.push(new URL(r.url()).pathname));
   await page.goto(BASE + '/#videos');
-  await page.getByRole('main').getByRole('link', { name: /Разбор игры/ }).first().waitFor({ timeout: 60_000 });
-  await page.waitForFunction(() => document.querySelector('main article') && !document.querySelector('main article[aria-busy]'), null, { timeout: 60_000 }).catch(() => {});
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: /Разбор игры/ })
+    .first()
+    .waitFor({ timeout: 60_000 });
+  await page
+    .waitForFunction(() => document.querySelector('main article') && !document.querySelector('main article[aria-busy]'), null, { timeout: 60_000 })
+    .catch(() => {});
   const r = await page.evaluate(() => {
     const ver = window.__DATA__;
     const size = (u) => performance.getEntriesByName(new URL(u, location.href).href)[0]?.transferSize ?? -1;
@@ -47,8 +56,15 @@ async function visit(ctx) {
     const games = all.filter((e) => new URL(e.name).pathname.startsWith('/assets/v/'));
     const status = performance.getEntriesByName(new URL(ver.data, location.href).href)[0]?.responseStatus ?? 0;
     return {
-      ver, data: size(ver.data), list: size(ver.vlist), games: games.length, videos: size(ver.vlist) + games.reduce((a, e) => a + e.transferSize, 0),
-      full: size(ver.videos), status, total: all.reduce((a, e) => a + e.transferSize, 0), text: document.body.textContent,
+      ver,
+      data: size(ver.data),
+      list: size(ver.vlist),
+      games: games.length,
+      videos: size(ver.vlist) + games.reduce((a, e) => a + e.transferSize, 0),
+      full: size(ver.videos),
+      status,
+      total: all.reduce((a, e) => a + e.transferSize, 0),
+      text: document.body.textContent,
     };
   });
   await page.close();
@@ -70,11 +86,19 @@ try {
     `data ${kb(v1.data)}, видео ${kb(v1.videos)} (список и ${v1.games} файлов игр), всего ${kb(v1.total)}`,
   );
   const v2 = await visit(ctx);
-  check('второй вход: те же адреса, data и видео из кэша', v2.ver.data === v1.ver.data && v2.data === 0 && v2.list === 0 && v2.games > 0 && v2.videos === 0, `всего ${kb(v2.total)}`);
+  check(
+    'второй вход: те же адреса, data и видео из кэша',
+    v2.ver.data === v1.ver.data && v2.data === 0 && v2.list === 0 && v2.games > 0 && v2.videos === 0,
+    `всего ${kb(v2.total)}`,
+  );
 
   await buildData({ out: 'dist/data.json', updated: TEST_DATE });
   const changed = await versionData(DIST);
-  check('новые данные — новый адрес data, те же адреса видео', changed.data !== v1.ver.data && changed.videos === v1.ver.videos && changed.vlist === v1.ver.vlist, changed.data);
+  check(
+    'новые данные — новый адрес data, те же адреса видео',
+    changed.data !== v1.ver.data && changed.videos === v1.ver.videos && changed.vlist === v1.ver.vlist,
+    changed.data,
+  );
   check('сервер отдаёт страницу с новым адресом', await waitServed(changed.data));
   const v3 = await visit(ctx);
   check(
@@ -87,7 +111,11 @@ try {
   await browser.close();
   await buildData({ out: 'dist/data.json' });
   const back = await versionData(DIST);
-  check('dist возвращён: адреса как в начале (хэш стабилен)', back.data === start.data && back.videos === start.videos && back.vlist === start.vlist, back.data);
+  check(
+    'dist возвращён: адреса как в начале (хэш стабилен)',
+    back.data === start.data && back.videos === start.videos && back.vlist === start.vlist,
+    back.data,
+  );
 }
 console.log(fails ? `\n${fails} проверок не прошло` : '\nвсё в порядке');
 process.exit(fails ? 1 : 0);

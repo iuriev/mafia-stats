@@ -17,7 +17,14 @@ export interface SeatRow {
 export function seatRows(M: MyGame[]): SeatRow[] {
   return [...Array(10)].map((_, i) => {
     const a = M.filter((g) => g.mi === i);
-    return { s: i + 1, n: a.length, w: a.filter((g) => g.won).length, k: a.filter((g) => g.fk).length, b: a.filter((g) => g.role >= 3).length, sh: a.filter((g) => g.role === 2).length };
+    return {
+      s: i + 1,
+      n: a.length,
+      w: a.filter((g) => g.won).length,
+      k: a.filter((g) => g.fk).length,
+      b: a.filter((g) => g.role >= 3).length,
+      sh: a.filter((g) => g.role === 2).length,
+    };
   });
 }
 
@@ -57,7 +64,8 @@ export function seatRank(M: MyGame[]): SeatRank | null {
   const R = [...Array(10)]
     .map((_, i) => {
       const a = M.filter((g) => g.mi === i);
-      const n = a.length, w = a.filter((g) => g.won).length;
+      const n = a.length,
+        w = a.filter((g) => g.won).length;
       const p = n ? w / n : 0;
       const se = n ? Math.sqrt((AV * (1 - AV)) / n) : 1;
       return { s: i + 1, n, w, p, d: p - AV, z: n ? (p - AV) / se : 0 };

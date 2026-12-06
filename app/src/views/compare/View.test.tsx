@@ -30,7 +30,9 @@ describe.skipIf(!hasGolden('compare'))('сравнение', () => {
     history.replaceState(null, '', '/#compare-p5686');
     render(<App />);
     expect(await screen.findByText('Сравнить KHARKIV с игроком', { selector: 'h2' })).toBeInTheDocument();
-    const mates = golden<{ fn: string; k: unknown }, [number | string, number][]>('compare').find((c) => c.input.fn === 'cmpMates' && c.input.k === 5686)!.output;
+    const mates = golden<{ fn: string; k: unknown }, [number | string, number][]>('compare').find(
+      (c) => c.input.fn === 'cmpMates' && c.input.k === 5686,
+    )!.output;
     const btns = document.querySelectorAll('#cql .wi');
     expect(btns).toHaveLength(8);
     expect(btns[0]).toHaveAttribute('data-cmp', 'p' + mates[0]![0]);
@@ -42,8 +44,10 @@ describe.skipIf(!hasGolden('compare'))('сравнение', () => {
     history.replaceState(null, '', '/#compare.p2554-p5686');
     render(<App />);
     expect(await screen.findByText('Общее', { selector: 'section > h3' })).toBeInTheDocument();
-    const D = fixture(), ctx = ctxOf(D);
-    const a = cmpStat(ctx, 5686), b = cmpStat(ctx, 2554);
+    const D = fixture(),
+      ctx = ctxOf(D);
+    const a = cmpStat(ctx, 5686),
+      b = cmpStat(ctx, 2554);
     expect(a).toMatchObject({ n: 256, w: 113 });
     const who = document.querySelectorAll('[data-who]');
     expect(who[0]).toHaveTextContent('KHARKIV256 игр · 44% побед');

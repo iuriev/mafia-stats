@@ -18,9 +18,7 @@ export function ClubRecords({ ctx, A, f, onPlayer }: { ctx: NickCtx; A: Game[]; 
       <div className={s.list}>
         {recs.map((r) => (
           <div className={s.rec} key={r.k} data-rec={r.k}>
-            <span className={s.lab}>
-              {t(REC_LABEL[r.k])}
-            </span>
+            <span className={s.lab}>{t(REC_LABEL[r.k])}</span>
             <span className={s.val}>{recValue(t, r.k, r.v)}</span>
             <span className={s.who}>
               <button type="button" className={s.link} onClick={() => onPlayer(r.who)}>

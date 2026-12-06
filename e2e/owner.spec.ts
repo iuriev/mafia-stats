@@ -47,7 +47,10 @@ test('«Подготовка к игре»: список ников → прог
   const d = await siteData(request);
   const cnt = new Map<number, number>();
   for (const g of d.G.slice(-300)) for (const p of g[6]) if (p[0] > 0) cnt.set(p[0], (cnt.get(p[0]) ?? 0) + 1);
-  const nicks = [...cnt].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([u]) => d.PL[u]!);
+  const nicks = [...cnt]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)
+    .map(([u]) => d.PL[u]!);
   const box = main(page).getByRole('textbox', { name: 'Кто сегодня играет' });
   await box.fill(nicks.map((n, i) => `${i + 1}. ${n}`).join('\n'));
   await main(page).getByRole('button', { name: 'Составить прогноз' }).click();
@@ -63,7 +66,10 @@ test('«Подготовка к игре»: «Скрыть» убирает фа
   const d = await siteData(request);
   const cnt = new Map<number, number>();
   for (const g of d.G.slice(-300)) for (const p of g[6]) if (p[0] > 0) cnt.set(p[0], (cnt.get(p[0]) ?? 0) + 1);
-  const nicks = [...cnt].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([u]) => d.PL[u]!);
+  const nicks = [...cnt]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)
+    .map(([u]) => d.PL[u]!);
   await main(page).getByRole('textbox', { name: 'Кто сегодня играет' }).fill(nicks.join('\n'));
   await main(page).getByRole('button', { name: 'Составить прогноз' }).click();
   const panel = page.locator('#fcfacts');
@@ -84,7 +90,7 @@ test('«Подготовка к игре»: «Скрыть» убирает фа
   await expect(panel.getByText(txt, { exact: true })).toBeVisible();
 });
 
-test('прогноз считается в Web Worker\'е из dist/private/: владельцу JS без кэша, посетителю 404', async ({ page, mobile, request, playwright, baseURL }) => {
+test("прогноз считается в Web Worker'е из dist/private/: владельцу JS без кэша, посетителю 404", async ({ page, mobile, request, playwright, baseURL }) => {
   await openPriv(page, mobile, 'Подготовка к игре', 'Подготовка к игре');
   const d = await siteData(request);
   const nicks = Object.values(d.PL).slice(0, 2);

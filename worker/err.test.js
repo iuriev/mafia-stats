@@ -28,7 +28,16 @@ function memKV() {
 }
 
 const URL0 = 'https://site.dev/api/err';
-const report = { message: 'TypeError: x', stack: 'at f', url: 'https://site.dev/?tok=1#club', ver: 'index-a', ua: 'UA', t: '2026-12-06T10:00:00Z', owner: false, ip: '1.2.3.4' };
+const report = {
+  message: 'TypeError: x',
+  stack: 'at f',
+  url: 'https://site.dev/?tok=1#club',
+  ver: 'index-a',
+  ua: 'UA',
+  t: '2026-12-06T10:00:00Z',
+  owner: false,
+  ip: '1.2.3.4',
+};
 const post = (body, headers = { Origin: 'https://site.dev' }) =>
   new Request(URL0, { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body), headers });
 
@@ -41,7 +50,15 @@ describe('POST /api/err', () => {
     const key = keys.find((k) => k.startsWith('err:'));
     expect(key).toMatch(/^err:\d{4}-\d\d-\d\dT[\d:.]+Z:[0-9a-f]{12}$/);
     const saved = JSON.parse(env.NICKMAP.m.get(key).value);
-    expect(saved).toEqual({ message: 'TypeError: x', stack: 'at f', url: 'https://site.dev/#club', ver: 'index-a', ua: 'UA', t: '2026-12-06T10:00:00Z', owner: false });
+    expect(saved).toEqual({
+      message: 'TypeError: x',
+      stack: 'at f',
+      url: 'https://site.dev/#club',
+      ver: 'index-a',
+      ua: 'UA',
+      t: '2026-12-06T10:00:00Z',
+      owner: false,
+    });
     expect(env.NICKMAP.m.get(key).opt).toEqual({ expirationTtl: 30 * 86400 });
     expect(keys.some((k) => k === 'ov')).toBe(false);
   });

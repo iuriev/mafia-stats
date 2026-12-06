@@ -12,8 +12,14 @@ import { fixture, golden, hasGolden } from '../../test/golden';
 
 afterEach(() => vi.unstubAllGlobals());
 
-type Out = { text: (string | number)[]; roles: { pct: string; n: number; w: number; exS: string }[]; evenings: [string, [string, number, boolean][]][]; years: unknown[] };
-const gold = (me: PlayerKey) => golden<{ src: string; per: string; me: PlayerKey }, Out>('overview').find((c) => c.input.src === 'all' && c.input.per === 'all' && c.input.me === me)!.output;
+type Out = {
+  text: (string | number)[];
+  roles: { pct: string; n: number; w: number; exS: string }[];
+  evenings: [string, [string, number, boolean][]][];
+  years: unknown[];
+};
+const gold = (me: PlayerKey) =>
+  golden<{ src: string; per: string; me: PlayerKey }, Out>('overview').find((c) => c.input.src === 'all' && c.input.per === 'all' && c.input.me === me)!.output;
 const kpis = () => [...document.querySelectorAll('.kpi .v')].map((e) => e.textContent);
 
 describe.skipIf(!hasGolden('overview'))('обзор', () => {
@@ -30,7 +36,9 @@ describe.skipIf(!hasGolden('overview'))('обзор', () => {
     const g = gold(5686);
     expect(kpis()).toEqual(g.text.map(String));
     expect([...document.querySelectorAll('[data-rc]')].map((e) => e.children[1]!.textContent)).toEqual(g.roles.map((r) => r.pct));
-    expect(document.querySelector('[data-rc="1"]')!.lastElementChild).toHaveTextContent(new RegExp(`^${g.roles[0]!.w} побед[аы]? из ${g.roles[0]!.n} · допы ${g.roles[0]!.exS.replace('.', '\\.')}$`));
+    expect(document.querySelector('[data-rc="1"]')!.lastElementChild).toHaveTextContent(
+      new RegExp(`^${g.roles[0]!.w} побед[аы]? из ${g.roles[0]!.n} · допы ${g.roles[0]!.exS.replace('.', '\\.')}$`),
+    );
     expect(document.querySelectorAll('.pan tbody tr')).toHaveLength(g.years.length);
     expect(document.querySelectorAll('[data-day]')).toHaveLength(12);
     expect(document.querySelector('svg#cum')).toBeInTheDocument();
@@ -97,7 +105,9 @@ describe.skipIf(!hasGolden('overview'))('обзор', () => {
     expect(screen.getByText('Вечір за вечором', { selector: 'h2' })).toBeInTheDocument();
     const g = gold(5686);
     expect(screen.getByRole('button', { name: `Показати всі ${g.evenings.length} вечорів` })).toBeInTheDocument();
-    expect(document.querySelector('[data-rc="1"]')!.lastElementChild).toHaveTextContent(new RegExp(`^${g.roles[0]!.w} перемог[аи]? (з|із) ${g.roles[0]!.n} · допи`));
+    expect(document.querySelector('[data-rc="1"]')!.lastElementChild).toHaveTextContent(
+      new RegExp(`^${g.roles[0]!.w} перемог[аи]? (з|із) ${g.roles[0]!.n} · допи`),
+    );
     await act(() => setLang('ru'));
   });
 });

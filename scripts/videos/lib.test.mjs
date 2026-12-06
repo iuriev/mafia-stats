@@ -20,7 +20,11 @@ test('tableFromTitle', () => {
 });
 
 test('sliceSubs: только строки внутри отрезка', () => {
-  const lines = [{ t: 5, text: 'a' }, { t: 65, text: 'b' }, { t: 3700, text: 'c' }];
+  const lines = [
+    { t: 5, text: 'a' },
+    { t: 65, text: 'b' },
+    { t: 3700, text: 'c' },
+  ];
   assert.equal(sliceSubs(lines, 60, 4000), '[1:05] b\n[1:01:40] c');
 });
 
@@ -39,8 +43,12 @@ test('validateSpeeches: отбрасывает чужие слоты и врем
 });
 
 test('parseVtt: убирает повторы бегущих субтитров и теги', () => {
-  const vtt = 'WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nпривіт<00:00:01.500><c> місто</c>\n\n00:00:02.000 --> 00:00:03.000\nпривіт місто\n\n01:00:03.000 --> 01:00:04.000\n&gt;&gt; час';
-  assert.deepEqual(parseVtt(vtt), [{ t: 1, text: 'привіт місто' }, { t: 3603, text: '>> час' }]);
+  const vtt =
+    'WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nпривіт<00:00:01.500><c> місто</c>\n\n00:00:02.000 --> 00:00:03.000\nпривіт місто\n\n01:00:03.000 --> 01:00:04.000\n&gt;&gt; час';
+  assert.deepEqual(parseVtt(vtt), [
+    { t: 1, text: 'привіт місто' },
+    { t: 3603, text: '>> час' },
+  ]);
 });
 
 import { bestSegments, speechesFor } from './lib.mjs';
@@ -48,7 +56,12 @@ import { matchSegments } from './match.mjs';
 
 test('bestSegments: игра в двух частях трансляции — берётся самый длинный отрезок; границы соседей', () => {
   const m = bestSegments({
-    A: { games: [['g2', 4000, 6000], ['g1', 100, 3000]] },
+    A: {
+      games: [
+        ['g2', 4000, 6000],
+        ['g1', 100, 3000],
+      ],
+    },
     B: { games: [['g2', 50, 900]] },
   });
   assert.deepEqual(m.get('g2'), { v: 'A', a: 4000, b: 6000, prevEnd: 3000, nextStart: Infinity });
@@ -64,9 +77,15 @@ test('speechesFor: речи с другого видео или отрезка �
 });
 
 test('matchSegments: прерванная игра не растягивается поверх другой', () => {
-  const C = [{ id: 'a', no: '1', nicks: [] }, { id: 'b', no: '2', nicks: [] }];
+  const C = [
+    { id: 'a', no: '1', nicks: [] },
+    { id: 'b', no: '2', nicks: [] },
+  ];
   const s = [1, 1, 1, 2, 2, 2, 1, 1].map((no, i) => ({ t: i * 100, no }));
-  assert.deepEqual(matchSegments(s, C), [['a', 0, 200], ['b', 300, 500]]);
+  assert.deepEqual(matchSegments(s, C), [
+    ['a', 0, 200],
+    ['b', 300, 500],
+  ]);
 });
 
 import { coverage } from './whisper.mjs';
@@ -84,7 +103,13 @@ import { gaps, isNoise, dedupe } from './whisper.mjs';
 
 test('gaps: «[сміх]» не закрывает дыру — пропущенная речь видна', () => {
   // 18.11.2026, игра 149: после «Пан Харків.» в 36:51 только «[сміх]» в 36:56, следующая речь — 37:53
-  const lines = [{ t: 2205, text: 'Все, що зв’язано' }, { t: 2211, text: 'Пан Харків.' }, { t: 2216, text: '>> [сміх]' }, { t: 2273, text: 'Час не продовжуйте.' }, { t: 2275, text: 'на голосування' }];
+  const lines = [
+    { t: 2205, text: 'Все, що зв’язано' },
+    { t: 2211, text: 'Пан Харків.' },
+    { t: 2216, text: '>> [сміх]' },
+    { t: 2273, text: 'Час не продовжуйте.' },
+    { t: 2275, text: 'на голосування' },
+  ];
   assert.ok(isNoise('>> [сміх]'));
   assert.ok(!isNoise('>> Дякую'));
   assert.deepEqual(gaps(lines, 2205, 2280), [[2214, 2273]]);
@@ -97,18 +122,42 @@ test('dedupe: зацикливание Whisper схлопывается', () => 
 });
 
 test('validateSpeeches: этап речи — число игроков, попил, причина ухода', () => {
-  const out = validateSpeeches([
-    { slot: 1, start: '1:00', end: '2:00', kind: 'day', alive: 10, text: 'в 0' },
-    { slot: 3, start: '3:00', end: '3:40', kind: 'last', alive: 9, why: 'night', text: 'ПУ' },
-    { slot: 4, start: '4:00', end: '4:30', kind: 'split', alive: 8, text: 'попил' },
-    { slot: 5, start: '5:00', end: '5:30', kind: 'day', alive: 15, text: 'без этапа' },
-  ], 0, 600);
-  assert.deepEqual(out.map((r) => r.slice(3)), [['day', 'в 0', 10, ''], ['last', 'ПУ', 9, 'night'], ['split', 'попил', 8, ''], ['day', 'без этапа']]);
+  const out = validateSpeeches(
+    [
+      { slot: 1, start: '1:00', end: '2:00', kind: 'day', alive: 10, text: 'в 0' },
+      { slot: 3, start: '3:00', end: '3:40', kind: 'last', alive: 9, why: 'night', text: 'ПУ' },
+      { slot: 4, start: '4:00', end: '4:30', kind: 'split', alive: 8, text: 'попил' },
+      { slot: 5, start: '5:00', end: '5:30', kind: 'day', alive: 15, text: 'без этапа' },
+    ],
+    0,
+    600,
+  );
+  assert.deepEqual(
+    out.map((r) => r.slice(3)),
+    [
+      ['day', 'в 0', 10, ''],
+      ['last', 'ПУ', 9, 'night'],
+      ['split', 'попил', 8, ''],
+      ['day', 'без этапа'],
+    ],
+  );
 });
 
 import { clean } from './whisper.mjs';
 
 test('clean: мусор Whisper на тишине убирается', () => {
-  const out = clean([{ t: 1, text: 'Thank you.' }, { t: 2, text: 'Продолжение следует...' }, { t: 3, text: 'Выставляю 7.' }, { t: 4, text: 'Выставляю 7.' }, { t: 5, text: '...' }, { t: 6, text: 'Субтитры сделал DimaTorzok' }, { t: 6.5, text: 'Ммммммммммммммм' }, { t: 7, text: 'Дякую, пані Кобра.' }]);
-  assert.deepEqual(out.map((l) => l.t), [3, 7]);
+  const out = clean([
+    { t: 1, text: 'Thank you.' },
+    { t: 2, text: 'Продолжение следует...' },
+    { t: 3, text: 'Выставляю 7.' },
+    { t: 4, text: 'Выставляю 7.' },
+    { t: 5, text: '...' },
+    { t: 6, text: 'Субтитры сделал DimaTorzok' },
+    { t: 6.5, text: 'Ммммммммммммммм' },
+    { t: 7, text: 'Дякую, пані Кобра.' },
+  ]);
+  assert.deepEqual(
+    out.map((l) => l.t),
+    [3, 7],
+  );
 });

@@ -23,13 +23,18 @@ test('все вкладки открываются из меню', async ({ page
 
 test('«Разбор игры» открывается из «Видео с играми»', async ({ page }) => {
   await openTab(page, PUBLIC_TABS.find((s) => s.tab === 'videos')!);
-  await main(page).getByRole('link', { name: /Разбор игры/ }).first().click();
+  await main(page)
+    .getByRole('link', { name: /Разбор игры/ })
+    .first()
+    .click();
   await expect(title(page)).toHaveText('Разбор игры');
   await expect(page).toHaveURL(/#analysis\.[\w.-]+-p\d+$/);
   await expect(main(page).getByRole('heading', { level: 2, name: 'Игроки' })).toBeVisible();
   await expect(main(page).getByRole('heading', { level: 2, name: 'Ход игры' })).toBeVisible();
   await expectNoHScroll(page);
-  await main(page).getByRole('link', { name: /К видео с играми/ }).click();
+  await main(page)
+    .getByRole('link', { name: /К видео с играми/ })
+    .click();
   await expect(title(page)).toHaveText('Видео с играми');
 });
 
@@ -105,7 +110,10 @@ test.describe('мобильная версия', () => {
     }
     // «Разбор игры» — по первой ссылке из «Видео с играми»; «Настройки» — страница мобильной версии
     await openTab(page, PUBLIC_TABS.find((s) => s.tab === 'videos')!);
-    await main(page).getByRole('link', { name: /Разбор игры/ }).first().click();
+    await main(page)
+      .getByRole('link', { name: /Разбор игры/ })
+      .first()
+      .click();
     await expect(title(page)).toHaveText('Разбор игры');
     await expect(main(page).getByRole('heading', { level: 2, name: 'Ход игры' })).toBeVisible();
     await expectNoHScroll(page);
@@ -133,7 +141,13 @@ test.describe('предзагрузка чанка вкладки (плагин 
     return JSON.parse(html.match(/var m=(\{.*?\});try\{/)![1]!) as Record<string, string[]>;
   }
   const started = (page: Page) =>
-    page.evaluate(() => (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).map((e) => ({ u: new URL(e.name).pathname, s: e.startTime, end: e.responseEnd })));
+    page.evaluate(() =>
+      (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).map((e) => ({
+        u: new URL(e.name).pathname,
+        s: e.startTime,
+        end: e.responseEnd,
+      })),
+    );
 
   test('чанк открытой вкладки качается параллельно с главным, а не после него', async ({ page, request }) => {
     const map = await preloadMap(request);

@@ -44,7 +44,16 @@ describe.skipIf(!hasGolden('forecast'))('подготовка к игре', () =
     expect(rows[6]).toHaveTextContent('Еріх');
     expect(rows[7]).toHaveTextContent('— новичок / нет в базе');
     expect(screen.getByText('· 7 из 8')).toBeInTheDocument();
-    expect([...document.querySelectorAll('[data-fst]')].map((e) => e.textContent)).toEqual(['узнал', 'узнал', 'узнал', 'узнал', 'узнал', 'узнал', 'узнал', 'не нашёл']);
+    expect([...document.querySelectorAll('[data-fst]')].map((e) => e.textContent)).toEqual([
+      'узнал',
+      'узнал',
+      'узнал',
+      'узнал',
+      'узнал',
+      'узнал',
+      'узнал',
+      'не нашёл',
+    ]);
 
     const sim = golden<{ fn: string; keys: unknown[]; G: number }, SimRow[]>('forecast').find((c) => c.input.fn === 'fcSim' && c.input.G === 6)!;
     expect(sim.input.keys).toEqual(KEYS);
@@ -72,7 +81,8 @@ describe.skipIf(!hasGolden('forecast'))('подготовка к игре', () =
   it('состав за столом, факты и советы', async () => {
     await open();
     await result();
-    const D = fixture(), ctx = ctxOf(D);
+    const D = fixture(),
+      ctx = ctxOf(D);
     const { A } = selectGames(D, makeKey(ctx), { src: 'all', per: 'all' }, D.ME);
     const keys = KEYS.filter((k): k is PlayerKey => k != null);
     const lu = fcLineup(A, keys)!;
@@ -108,7 +118,8 @@ describe.skipIf(!hasGolden('forecast'))('подготовка к игре', () =
     stubFetch();
     render(<App />);
     await result();
-    const D = fixture(), ctx = ctxOf(D);
+    const D = fixture(),
+      ctx = ctxOf(D);
     const { A } = selectGames(D, makeKey(ctx), { src: 'all', per: 'all' }, D.ME);
     const jb = fcJubilees(A, KEYS, { G: 6, P: 8, today: localToday() });
     // в фикстуре у Еріх 199 игр (последняя игра фикстуры — 2026-12-04, раньше сегодняшней даты)
@@ -133,9 +144,13 @@ describe.skipIf(!hasGolden('forecast'))('подготовка к игре', () =
     const user = userEvent.setup();
     await open();
     await result();
-    const D = fixture(), ctx = ctxOf(D);
+    const D = fixture(),
+      ctx = ctxOf(D);
     const { A } = selectGames(D, makeKey(ctx), { src: 'all', per: 'all' }, D.ME);
-    const fx = fcFacts(A, KEYS.filter((k): k is PlayerKey => k != null))!;
+    const fx = fcFacts(
+      A,
+      KEYS.filter((k): k is PlayerKey => k != null),
+    )!;
     const facts = document.querySelector<HTMLElement>('#fcfacts')!;
     const list = facts.querySelector<HTMLElement>('[data-facts]')!;
     const first = within(list).getAllByRole('listitem')[0]!;

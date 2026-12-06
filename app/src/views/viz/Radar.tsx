@@ -20,7 +20,11 @@ export function Radar({ D, A, me, cmp }: { D: RawData; A: Game[]; me: PlayerKey;
     const pts = (v: number[]) => v.map((x, i) => pt(i, x).join(',')).join(' ');
     const club = clubProfile(A);
     const mine = profile(A, me);
-    const leg: [string, string][] = [['var(--red)', name(D, me)], ...(cmp != null ? [['var(--club)', name(D, cmp)] as [string, string]] : []), ['var(--mut)', t('Клуб в среднем')]];
+    const leg: [string, string][] = [
+      ['var(--red)', name(D, me)],
+      ...(cmp != null ? [['var(--club)', name(D, cmp)] as [string, string]] : []),
+      ['var(--mut)', t('Клуб в среднем')],
+    ];
     body = (
       <>
         {[0.25, 0.5, 0.75, 1].map((v) => (

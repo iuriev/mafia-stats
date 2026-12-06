@@ -36,14 +36,16 @@ function Card({ D, title, sub, list, why, empty }: CardProps) {
                   <span className={css.fst + ' ' + css.mb}>{t('мало игр')}</span>
                 </>
               )}
-              <div className={css['tip-w']}>{w.length
+              <div className={css['tip-w']}>
+                {w.length
                   ? w.map((x, i) => (
                       <Fragment key={i}>
                         {i ? ' · ' : ''}
                         {x}
                       </Fragment>
                     ))
-                  : t(empty)}</div>
+                  : t(empty)}
+              </div>
             </li>
           );
         })}
@@ -90,7 +92,12 @@ export function FcTips({ D, tp, me, inList }: { D: RawData; tp: Tips; me: Player
         if (r.hb.n)
           o.push(
             <>
-              {t('он чёрный, ты красный — ты выиграл {{w}} из {{n}} ({{p}}; обычно {{b}})', { w: r.hb.w, n: r.hb.n, p: P100(r.hb.w / r.hb.n), b: P100(r.hb.base) })}
+              {t('он чёрный, ты красный — ты выиграл {{w}} из {{n}} ({{p}}; обычно {{b}})', {
+                w: r.hb.w,
+                n: r.hb.n,
+                p: P100(r.hb.w / r.hb.n),
+                b: P100(r.hb.base),
+              })}
               {few(r.hb.n)}
             </>,
           );
@@ -127,7 +134,12 @@ export function FcTips({ D, tp, me, inList }: { D: RawData; tp: Tips; me: Player
         if (r.hr.n)
           o.push(
             <>
-              {t('он красный, ты чёрный — ты выиграл {{w}} из {{n}} ({{p}}; обычно {{b}})', { w: r.hr.w, n: r.hr.n, p: P100(r.hr.w / r.hr.n), b: P100(r.hr.base) })}
+              {t('он красный, ты чёрный — ты выиграл {{w}} из {{n}} ({{p}}; обычно {{b}})', {
+                w: r.hr.w,
+                n: r.hr.n,
+                p: P100(r.hr.w / r.hr.n),
+                b: P100(r.hr.base),
+              })}
               {few(r.hr.n)}
             </>,
           );
@@ -163,7 +175,9 @@ export function FcTips({ D, tp, me, inList }: { D: RawData; tp: Tips; me: Player
       id="fctips"
     >
       <p className="mut" style={{ marginTop: -4 }}>
-        {inList ? '' : t('{{name}} нет в списке игроков — советы всё равно посчитаны для него. Сменить игрока можно в главном выборе сверху.', { name: meName }) + ' '}
+        {inList
+          ? ''
+          : t('{{name}} нет в списке игроков — советы всё равно посчитаны для него. Сменить игрока можно в главном выборе сверху.', { name: meName }) + ' '}
         {t('Учитываю только тех, кто сегодня за столом.')}
       </p>
       <h3 className={css.tgh + ' red'}>{t('Если я красный')}</h3>

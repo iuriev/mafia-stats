@@ -18,8 +18,17 @@ describe.skipIf(!hasGolden('firstNight'))('firstNight = firstNight()', () => {
       const ctx = ctxOf(D);
       const { M } = selectGames(D, makeKey(ctx), c.input, c.input.me);
       const o = firstNight(M, c.input.fn);
-      const out = { mine: o.mine.length, vs: o.vs, sher: o.sher, none: o.none, dk: o.dks, dvr: o.dvr, killed: o.killed.length, red: o.red.length,
-        bm: o.bms.length ? avg(o.bms.map((g) => g.bm!)) : null };
+      const out = {
+        mine: o.mine.length,
+        vs: o.vs,
+        sher: o.sher,
+        none: o.none,
+        dk: o.dks,
+        dvr: o.dvr,
+        killed: o.killed.length,
+        red: o.red.length,
+        bm: o.bms.length ? avg(o.bms.map((g) => g.bm!)) : null,
+      };
       expect(plain(out)).toEqual(c.output);
     });
   }

@@ -40,7 +40,7 @@
 
 .vdcards {
   display: grid;
-  grid-template-columns: repeat(auto-fill,minmax(min(100%,420px),1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
   gap: 14px;
 }
 
@@ -128,12 +128,12 @@
   background: var(--pan);
   color: var(--ink);
   padding: 10px;
-  width: min(960px,calc(100vw - 16px),calc((100dvh - 80px) * 16 / 9 + 20px));
+  width: min(960px, calc(100vw - 16px), calc((100dvh - 80px) * 16 / 9 + 20px));
   max-width: none;
 }
 
 :global(#vidDlg)::backdrop {
-  background: rgb(0 0 0/.7);
+  background: rgb(0 0 0 / 0.7);
 }
 
 .vdbar {
@@ -146,7 +146,7 @@
 
 .vdframe {
   position: relative;
-  aspect-ratio: 16/9;
+  aspect-ratio: 16 / 9;
   background: #000;
   border-radius: 8px;
   overflow: hidden;

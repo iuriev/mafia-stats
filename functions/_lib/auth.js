@@ -5,7 +5,11 @@ const COOKIE = 'ms_owner';
 const DAYS = 90;
 const enc = new TextEncoder();
 
-const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64url = (buf) =>
+  btoa(String.fromCharCode(...new Uint8Array(buf)))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
 
 async function key(env) {
   if (!env.OWNER_PASSWORD) throw new Error('OWNER_PASSWORD is not set');

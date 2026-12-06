@@ -30,7 +30,13 @@ const open = async (hash: string) => {
   render(<App />);
   await screen.findByText('Все графики считаются для выбранного игрока и фильтров. Наведи на элемент — увидишь цифры.');
 };
-const TABS: [string, string][] = [['net', 'Партнёры'], ['table', 'Стол'], ['radar', 'Роли'], ['form', 'Форма'], ['cal', 'Календарь']];
+const TABS: [string, string][] = [
+  ['net', 'Партнёры'],
+  ['table', 'Стол'],
+  ['radar', 'Роли'],
+  ['form', 'Форма'],
+  ['cal', 'Календарь'],
+];
 
 describe.skipIf(!hasGolden('viz'))('визуализации', () => {
   beforeEach(async () => {

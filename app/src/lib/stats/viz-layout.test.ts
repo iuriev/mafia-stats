@@ -47,7 +47,11 @@ describe.skipIf(!hasGolden('viz'))('карта «с ним и против»', (
     const { D, M } = sel();
     const L = partners(M, D.ME);
     const AV = M.filter((g) => g.won).length / M.length;
-    for (const [W, H, vmin] of [[1000, 760, 20], [390, 520, 5], [800, 700, 5]] as const) {
+    for (const [W, H, vmin] of [
+      [1000, 760, 20],
+      [390, 520, 5],
+      [800, 700, 5],
+    ] as const) {
       const S = scatterLayout(L, AV, W, H, vmin, (k) => name(D, k).length)!;
       expect(S.NAR).toBe(W < 560);
       expect(S.pts.length).toBeGreaterThan(0);
@@ -72,10 +76,12 @@ describe.skipIf(!hasGolden('viz'))('карта «с ним и против»', (
         expect(c).toBeLessThanOrEqual(W - S.r);
         expect(d).toBeLessThanOrEqual(H - S.b);
       }
-      for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
-        const p = bs[i]!, q = bs[j]!;
-        expect(p[0] < q[2] && p[2] > q[0] && p[1] < q[3] && p[3] > q[1]).toBe(false);
-      }
+      for (let i = 0; i < bs.length; i++)
+        for (let j = i + 1; j < bs.length; j++) {
+          const p = bs[i]!,
+            q = bs[j]!;
+          expect(p[0] < q[2] && p[2] > q[0] && p[1] < q[3] && p[3] > q[1]).toBe(false);
+        }
       // детерминированность
       expect(scatterLayout(L, AV, W, H, vmin, (k) => name(D, k).length)!.labels).toEqual(S.labels);
     }
@@ -96,10 +102,12 @@ describe.skipIf(!hasGolden('viz'))('круг соседей', () => {
     expect(B).toHaveLength(Math.min(40, L.length));
     expect(bubbleLayout(L, 640, 640)).toEqual(B);
     expect(B[0]!.r).toBeCloseTo(640 / 11);
-    for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
-      const a = B[i]!, c = B[j]!;
-      expect(Math.hypot(a.x - c.x, a.y - c.y)).toBeGreaterThan(Math.max(a.r, c.r));
-    }
+    for (let i = 0; i < B.length; i++)
+      for (let j = i + 1; j < B.length; j++) {
+        const a = B[i]!,
+          c = B[j]!;
+        expect(Math.hypot(a.x - c.x, a.y - c.y)).toBeGreaterThan(Math.max(a.r, c.r));
+      }
     for (const b of B) expect(Math.hypot(b.x - 320, b.y - 320)).toBeLessThan(400);
     expect(bubbleLayout([], 640, 640)).toEqual([]);
   });

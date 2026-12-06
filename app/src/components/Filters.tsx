@@ -4,10 +4,19 @@ import { setLang, type Lang } from '../i18n';
 import type { SrcFilter } from '../lib/types';
 import { setS, useS } from '../stores/settings';
 
-const SRC: [SrcFilter, string][] = [['all', 'Всё'], ['i', 'imafia'], ['f', 'fiim']];
+const SRC: [SrcFilter, string][] = [
+  ['all', 'Всё'],
+  ['i', 'imafia'],
+  ['f', 'fiim'],
+];
 /** Подписи периодов (русский — ключ перевода; годы не переводятся). */
 export const PERIODS: [string, string][] = [
-  ['all', 'За всё время'], ['2026', '2026'], ['2025', '2025'], ['2024', '2024'], ['d90', 'Последние 3 месяца'], ['d365', 'Последние 12 месяцев'],
+  ['all', 'За всё время'],
+  ['2026', '2026'],
+  ['2025', '2025'],
+  ['2024', '2024'],
+  ['d90', 'Последние 3 месяца'],
+  ['d365', 'Последние 12 месяцев'],
 ];
 const tr = (t: (k: string) => string, s: string) => (/[А-Яа-яЁё]/.test(s) ? t(s) : s);
 

@@ -11,7 +11,13 @@ export function GameCard({ g, me, D, hl, pos, size }: { g: Game; me: PlayerKey; 
   const { t } = useTranslation();
   const c = g.win === 1 ? 'var(--red)' : g.win === 2 ? 'var(--blk)' : 'var(--gold)';
   return (
-    <article className="gc" id={'g-' + g.id} style={{ borderTopColor: c, outline: hl ? '3px solid var(--red)' : undefined }} aria-posinset={pos} aria-setsize={size}>
+    <article
+      className="gc"
+      id={'g-' + g.id}
+      style={{ borderTopColor: c, outline: hl ? '3px solid var(--red)' : undefined }}
+      aria-posinset={pos}
+      aria-setsize={size}
+    >
       <h3>
         <span>{gameTitle(t, g)}</span>
         <span className="mut">

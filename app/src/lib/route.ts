@@ -9,9 +9,20 @@ export type Tab = (typeof PUBLIC_TABS)[number] | (typeof PRIV)[number];
 
 /** Заголовки вкладок (русский — ключ перевода). */
 export const TITLES: Record<Tab, string> = {
-  ask: 'Спросить', overview: 'Обзор', 'first-night': 'Первая ночь', rivals: 'Соперники', compare: 'Сравнение', viz: 'Визуализации',
-  club: 'Игроки и рейтинг клуба', seats: 'Рассадка', games: 'Игры', nicks: 'Ники imafia ↔ fiim', forecast: 'Подготовка к игре',
-  videos: 'Видео с играми', analysis: 'Разбор игры', settings: 'Настройки',
+  ask: 'Спросить',
+  overview: 'Обзор',
+  'first-night': 'Первая ночь',
+  rivals: 'Соперники',
+  compare: 'Сравнение',
+  viz: 'Визуализации',
+  club: 'Игроки и рейтинг клуба',
+  seats: 'Рассадка',
+  games: 'Игры',
+  nicks: 'Ники imafia ↔ fiim',
+  forecast: 'Подготовка к игре',
+  videos: 'Видео с играми',
+  analysis: 'Разбор игры',
+  settings: 'Настройки',
 };
 
 export const isPriv = (t: string): boolean => (PRIV as readonly string[]).includes(t);

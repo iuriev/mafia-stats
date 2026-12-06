@@ -14,7 +14,11 @@ export const holeSeconds = (subs, from, to) => gaps(subs, from, to).reduce((n, [
 /** Строки [{t, text}] игры; log — куда писать, что пришлось расшифровывать. */
 export async function gameLines(seg, log = () => {}) {
   let subs = null;
-  try { subs = await getSubs(seg.v); } catch { /* нет субтитров — расшифруем звук */ }
+  try {
+    subs = await getSubs(seg.v);
+  } catch {
+    /* нет субтитров — расшифруем звук */
+  }
   const [from, to] = gameWindow(seg);
   const holes = gaps(subs, from, to);
   const sec = holes.reduce((n, [a, b]) => n + b - a, 0);
@@ -22,7 +26,13 @@ export async function gameLines(seg, log = () => {}) {
   // Whisper только дополняет субтитры YouTube и никогда их не заменяет: если звук в записи испорчен
   // (25.11.2026, стол 2: тишина и «Ммм»), Whisper вернёт мусор, а субтитры YouTube останутся.
   log(`  ${seg.v} ${Math.round(from / 60)}–${Math.round(to / 60)} мин: в субтитрах дыры ${Math.round(sec / 60)} мин — дорасшифровываю (Whisper)`);
-  return merge(subs, await transcribe(seg.v, holes.map(([a, b]) => [a - 2, b + 2])));
+  return merge(
+    subs,
+    await transcribe(
+      seg.v,
+      holes.map(([a, b]) => [a - 2, b + 2]),
+    ),
+  );
 }
 
 export async function gameTranscript(seg, log) {

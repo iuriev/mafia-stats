@@ -56,7 +56,14 @@ export interface CmpStat {
 export function cmpStat(c: NickCtx, k: PlayerKey): CmpStat {
   const R = (): NW => ({ n: 0, w: 0 });
   const o: CmpStat = {
-    k, n: 0, w: 0, pts: [], ex: [], rn: 0, fk: 0, seq: [],
+    k,
+    n: 0,
+    w: 0,
+    pts: [],
+    ex: [],
+    rn: 0,
+    fk: 0,
+    seq: [],
     role: { 1: R(), 2: R(), 3: R(), 4: R() },
     slot: Array.from({ length: 10 }, () => ({ n: 0, w: 0, rn: 0, fk: 0 })),
     last20: { n: 0, w: 0 },
@@ -110,10 +117,12 @@ export interface CmpPair {
 export function cmpPair(c: NickCtx, a: PlayerKey, b: PlayerKey): CmpPair {
   const o: CmpPair = { n: 0, same: { n: 0, w: 0 }, opp: { n: 0, aw: 0, bw: 0 }, donA: 0, donB: 0 };
   for (const g of cmpAll(c)) {
-    const sa = g.seats.find((s) => s.k === a), sb = g.seats.find((s) => s.k === b);
+    const sa = g.seats.find((s) => s.k === a),
+      sb = g.seats.find((s) => s.k === b);
     if (!sa || !sb) continue;
     o.n++;
-    const wa = team(sa.r) === g.win, wb = team(sb.r) === g.win;
+    const wa = team(sa.r) === g.win,
+      wb = team(sb.r) === g.win;
     if (team(sa.r) === team(sb.r)) {
       o.same.n++;
       o.same.w += wa ? 1 : 0;
@@ -131,7 +140,8 @@ export function cmpPair(c: NickCtx, a: PlayerKey, b: PlayerKey): CmpPair {
 /** Заметна ли разница долей x1/n1 и x2/n2: 1 — больше у первого, −1 — у второго, 0 — нет (|z|<2 или меньше 10 игр). */
 export function cmpSig(x1: number, n1: number, x2: number, n2: number): -1 | 0 | 1 {
   if (n1 < 10 || n2 < 10) return 0;
-  const p = (x1 + x2) / (n1 + n2), se = Math.sqrt(p * (1 - p) * (1 / n1 + 1 / n2));
+  const p = (x1 + x2) / (n1 + n2),
+    se = Math.sqrt(p * (1 - p) * (1 / n1 + 1 / n2));
   if (!se) return 0;
   const z = (x1 / n1 - x2 / n2) / se;
   return z >= 2 ? 1 : z <= -2 ? -1 : 0;
@@ -167,10 +177,19 @@ export interface CmpPick {
 }
 
 export function cmpPick(o: CmpStat): CmpPick {
-  const rs = ([1, 2, 3, 4] as Role[]).filter((r) => o.role[r].n >= 10).map((r): Pick2 => [r, o.role[r].w / o.role[r].n]).sort((x, y) => y[1] - x[1]);
+  const rs = ([1, 2, 3, 4] as Role[])
+    .filter((r) => o.role[r].n >= 10)
+    .map((r): Pick2 => [r, o.role[r].w / o.role[r].n])
+    .sort((x, y) => y[1] - x[1]);
   const sl = o.slot.map((s, i) => [i + 1, s] as const);
-  const ss = sl.filter(([, s]) => s.n >= 8).map(([i, s]): Pick2 => [i, s.w / s.n]).sort((x, y) => y[1] - x[1]);
-  const fs = sl.filter(([, s]) => s.rn >= 8).map(([i, s]): Pick2 => [i, s.fk / s.rn]).sort((x, y) => y[1] - x[1]);
+  const ss = sl
+    .filter(([, s]) => s.n >= 8)
+    .map(([i, s]): Pick2 => [i, s.w / s.n])
+    .sort((x, y) => y[1] - x[1]);
+  const fs = sl
+    .filter(([, s]) => s.rn >= 8)
+    .map(([i, s]): Pick2 => [i, s.fk / s.rn])
+    .sort((x, y) => y[1] - x[1]);
   return { bestR: rs[0], worstR: rs.length > 1 ? rs.at(-1)! : null, bestS: ss[0], worstS: ss.length > 1 ? ss.at(-1)! : null, fkS: fs[0] };
 }
 

@@ -40,17 +40,29 @@ export function FcInput({ ctx, rows, known, onGo, onClear, onPick, onTake }: Pro
     <Panel title={t('Кто сегодня играет')} className="full">
       <div className={css['fc-in']}>
         <div>
-          <textarea id="fq" ref={ta} spellCheck={false} placeholder={ph} value={fq} onChange={(e) => setS({ fq: e.target.value })} aria-label={t('Кто сегодня играет')} />
+          <textarea
+            id="fq"
+            ref={ta}
+            spellCheck={false}
+            placeholder={ph}
+            value={fq}
+            onChange={(e) => setS({ fq: e.target.value })}
+            aria-label={t('Кто сегодня играет')}
+          />
           <div className={css['fc-ctl']}>
             <button className="btn" id="fgo" type="button" onClick={onGo}>
               {t('Составить прогноз')}
             </button>
             <label htmlFor="fgn">
               {t('Игр за вечер')}{' '}
-              <select id="fgn" value={fgn} onChange={(e) => {
+              <select
+                id="fgn"
+                value={fgn}
+                onChange={(e) => {
                   setS({ fgn: +e.target.value });
                   onTake();
-                }}>
+                }}
+              >
                 {GAMES.map((v) => (
                   <option key={v} value={v}>
                     {v}
@@ -104,8 +116,7 @@ function Recognized({ ctx, rows, onPick }: { ctx: NickCtx; rows: Line[]; onPick:
   const { t } = useTranslation();
   const [open, setOpen] = useState<{ q: string; el: HTMLElement } | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  const focusBtn = (q: string) =>
-    setTimeout(() => box.current?.querySelector<HTMLElement>(`[data-fpb="${CSS.escape(q)}"]`)?.focus(), 0);
+  const focusBtn = (q: string) => setTimeout(() => box.current?.querySelector<HTMLElement>(`[data-fpb="${CSS.escape(q)}"]`)?.focus(), 0);
   const close = useCallback((back?: boolean) => {
     setOpen((o) => {
       if (o && back) focusBtn(o.q);

@@ -43,7 +43,13 @@ function stub() {
   return f;
 }
 
-const TOOL_USE = { content: [{ type: 'text', text: 'Считаю.' }, { type: 'tool_use', id: 'tu1', name: 'run_analysis', input: { code: 'return 42;' } }], stop_reason: 'tool_use' };
+const TOOL_USE = {
+  content: [
+    { type: 'text', text: 'Считаю.' },
+    { type: 'tool_use', id: 'tu1', name: 'run_analysis', input: { code: 'return 42;' } },
+  ],
+  stop_reason: 'tool_use',
+};
 const DONE = { content: [{ type: 'text', text: 'Ответ: <b>42</b> игры.' }], stop_reason: 'end_turn' };
 
 async function open(hash = 'ask-p5686') {
@@ -130,7 +136,10 @@ describe.skipIf(!hasGolden('videos'))('Спросить', () => {
   });
 
   it('429 и 401 — понятные ошибки', async () => {
-    replies = [{ status: 429, body: { error: 'x' } }, { status: 401, body: { error: 'unauthorized' } }];
+    replies = [
+      { status: 429, body: { error: 'x' } },
+      { status: 401, body: { error: 'unauthorized' } },
+    ];
     await open();
     await userEvent.click(screen.getByRole('button', { name: SUG[0] }));
     expect(await screen.findByText('Слишком много запросов подряд, подожди минуту.')).toHaveAttribute('data-err');

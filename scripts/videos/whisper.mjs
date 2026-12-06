@@ -18,11 +18,15 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const MODEL = 'mlx-community/whisper-large-v3-turbo';
 const PROMPT = 'Спортивная мафия, клуб Cappuccino. Час. Доброго ранку, місто. Выставляю игрока номер семь. Голосування. Шериф, дон, красные, черные.';
 const PY = join(process.env.HOME, '.local/share/uv/tools/mlx-whisper/bin/python');
-const GAP = 12;          // секунд без строк речи — дыра
+const GAP = 12; // секунд без строк речи — дыра
 const AUDIO_PAUSE = 60e3; // между скачиваниями звука разных видео
 
 /** Строка — не речь, а пометка автосубтитров: «[сміх]», «[оплески]», «>> [сопіння]». */
-export const isNoise = (text) => !String(text).replace(/>>/g, '').replace(/\[[^\]]*\]/g, '').trim();
+export const isNoise = (text) =>
+  !String(text)
+    .replace(/>>/g, '')
+    .replace(/\[[^\]]*\]/g, '')
+    .trim();
 
 /** Доля минут отрезка [from, to], в которых есть хотя бы одна строка речи (0..1). */
 export function coverage(lines, from, to) {
@@ -33,11 +37,15 @@ export function coverage(lines, from, to) {
 
 /** Дыры в речи: отрезки [a, b] длиннее GAP секунд внутри [from, to], где нет ни одной строки речи. */
 export function gaps(lines, from, to, min = GAP) {
-  const ts = (lines || []).filter((l) => l.t >= from && l.t <= to && !isNoise(l.text)).map((l) => l.t).sort((a, b) => a - b);
+  const ts = (lines || [])
+    .filter((l) => l.t >= from && l.t <= to && !isNoise(l.text))
+    .map((l) => l.t)
+    .sort((a, b) => a - b);
   const pts = [from - 3, ...ts, to]; // −3: строка у начала окна покрывает и пару секунд до себя
   const out = [];
   for (let i = 1; i < pts.length; i++) {
-    const a = pts[i - 1] + 3, b = pts[i]; // строка субтитров звучит ~3 с после своего времени
+    const a = pts[i - 1] + 3,
+      b = pts[i]; // строка субтитров звучит ~3 с после своего времени
     if (b - a >= min) out.push([Math.max(from, a), b]);
   }
   return out;
@@ -51,7 +59,8 @@ export function dedupe(text) {
 }
 
 // Галлюцинации Whisper на тишине и шуме: титры, «спасибо за просмотр», подписи субтитровщиков.
-const JUNK = /^(?:thank you|thanks for watching|продолжение следует|спасибо за (?:внимание|просмотр)|дякую за (?:увагу|перегляд)|підписуйтесь|подписывайтесь|субтитры (?:сделал|создавал|делал)|редактор субтитров|корректор|dimatorzok|amara\.org)/iu;
+const JUNK =
+  /^(?:thank you|thanks for watching|продолжение следует|спасибо за (?:внимание|просмотр)|дякую за (?:увагу|перегляд)|підписуйтесь|подписывайтесь|субтитры (?:сделал|создавал|делал)|редактор субтитров|корректор|dimatorzok|amara\.org)/iu;
 
 /** Убирает мусор Whisper: титры-галлюцинации, строки без букв, ту же строку подряд. */
 export function clean(lines) {
@@ -78,7 +87,9 @@ async function audioFile(id) {
   // Скачивание могло оборваться (процесс остановили) — неполный файл качаем заново.
   if (have()) {
     const want = readJSON(join(ROOT, 'data', 'videos.json'), { videos: {} }).videos[id]?.dur || 0;
-    const { stdout } = await run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', join(dir, have())]).catch(() => ({ stdout: '0' }));
+    const { stdout } = await run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', join(dir, have())]).catch(() => ({
+      stdout: '0',
+    }));
     if (!want || Number(stdout) >= want - 120) return join(dir, have());
     console.log(`  звук ${id}: файл неполный (${Math.round(Number(stdout) / 60)} из ${Math.round(want / 60)} мин), качаю заново`);
     rmSync(join(dir, have()), { force: true });
@@ -88,7 +99,11 @@ async function audioFile(id) {
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
     lastAudio = Date.now();
     try {
-      await run('yt-dlp', ['--no-update', '--sleep-requests', '3', '-f', 'bestaudio[ext=m4a]/bestaudio', '-o', join(dir, 'audio.%(ext)s'), `https://youtu.be/${id}`], { maxBuffer: 16 << 20 });
+      await run(
+        'yt-dlp',
+        ['--no-update', '--sleep-requests', '3', '-f', 'bestaudio[ext=m4a]/bestaudio', '-o', join(dir, 'audio.%(ext)s'), `https://youtu.be/${id}`],
+        { maxBuffer: 16 << 20 },
+      );
     } catch (e) {
       if (/429|Too Many|not a bot|Sign in/i.test(String(e.stderr || e.message))) {
         const min = 15 * 2 ** k;
@@ -96,7 +111,13 @@ async function audioFile(id) {
         await new Promise((r) => setTimeout(r, min * 60000));
         continue;
       }
-      throw new Error('не удалось скачать звук: ' + String(e.stderr || e.message).split('\n').filter(Boolean).pop());
+      throw new Error(
+        'не удалось скачать звук: ' +
+          String(e.stderr || e.message)
+            .split('\n')
+            .filter(Boolean)
+            .pop(),
+      );
     }
     if (have()) return join(dir, have());
   }
@@ -105,7 +126,11 @@ async function audioFile(id) {
 
 // По одной тяжёлой операции за раз: скачивание звука и расшифровка не идут параллельно.
 let queue = Promise.resolve();
-const serial = (fn) => { const p = queue.then(fn); queue = p.catch(() => {}); return p; };
+const serial = (fn) => {
+  const p = queue.then(fn);
+  queue = p.catch(() => {});
+  return p;
+};
 
 /** Расшифровка кусков [[a, b], …] видео → [{t, text}] с абсолютным временем видео. */
 export function transcribe(id, clips) {

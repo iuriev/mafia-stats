@@ -107,24 +107,40 @@ export function placeLabels(pts: ScatterPoint[], a: LabelArea, nameLen: (k: Play
   const placed: Box[] = pts.map((o) => [o.px - o.r, o.py - o.r, o.px + o.r, o.py + o.r]);
   const lab: Box[] = [];
   const out: { k: PlayerKey; x: number; y: number }[] = [];
-  [...pts].sort((p, q) => q.n - p.n).slice(0, NAR ? 12 : 999).forEach((o) => {
-    const w = nameLen(o.k) * (NAR ? 6.4 : 7.2) + 4;
-    const h = 14;
-    const cands: [number, number][] = [
-      [o.px + o.r + 4, o.py + 5], [o.px - o.r - 4 - w, o.py + 5], [o.px - w / 2, o.py - o.r - 4],
-      [o.px - w / 2, o.py + o.r + 14], [o.px + o.r + 2, o.py - o.r], [o.px - o.r - w, o.py + o.r + 10],
-    ];
-    const ok = ([x, c]: [number, number]) =>
-      x >= l &&
-      !(!NAR && x + w > xRight - 124 && c > yAV - 36 && c - h < yAV - 10) &&
-      x + w <= W - r && c - h >= tp && c <= H - b &&
-      !lab.some((p) => x < p[2] && x + w > p[0] && c - h < p[3] && c > p[1]) &&
-      !placed.some((p) => x < p[2] - 2 && x + w > p[0] + 2 && c - h < p[3] - 2 && c > p[1] + 2 && !(Math.abs((p[0] + p[2]) / 2 - o.px) < 0.1 && Math.abs((p[1] + p[3]) / 2 - o.py) < 0.1));
-    const c = cands.find(ok);
-    if (!c) return;
-    lab.push([c[0], c[1] - h, c[0] + w, c[1]]);
-    out.push({ k: o.k, x: c[0], y: c[1] });
-  });
+  [...pts]
+    .sort((p, q) => q.n - p.n)
+    .slice(0, NAR ? 12 : 999)
+    .forEach((o) => {
+      const w = nameLen(o.k) * (NAR ? 6.4 : 7.2) + 4;
+      const h = 14;
+      const cands: [number, number][] = [
+        [o.px + o.r + 4, o.py + 5],
+        [o.px - o.r - 4 - w, o.py + 5],
+        [o.px - w / 2, o.py - o.r - 4],
+        [o.px - w / 2, o.py + o.r + 14],
+        [o.px + o.r + 2, o.py - o.r],
+        [o.px - o.r - w, o.py + o.r + 10],
+      ];
+      const ok = ([x, c]: [number, number]) =>
+        x >= l &&
+        !(!NAR && x + w > xRight - 124 && c > yAV - 36 && c - h < yAV - 10) &&
+        x + w <= W - r &&
+        c - h >= tp &&
+        c <= H - b &&
+        !lab.some((p) => x < p[2] && x + w > p[0] && c - h < p[3] && c > p[1]) &&
+        !placed.some(
+          (p) =>
+            x < p[2] - 2 &&
+            x + w > p[0] + 2 &&
+            c - h < p[3] - 2 &&
+            c > p[1] + 2 &&
+            !(Math.abs((p[0] + p[2]) / 2 - o.px) < 0.1 && Math.abs((p[1] + p[3]) / 2 - o.py) < 0.1),
+        );
+      const c = cands.find(ok);
+      if (!c) return;
+      lab.push([c[0], c[1] - h, c[0] + w, c[1]]);
+      out.push({ k: o.k, x: c[0], y: c[1] });
+    });
   return out;
 }
 

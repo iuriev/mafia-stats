@@ -73,7 +73,7 @@
 .bfh,
 .bfb {
   display: grid;
-  grid-template-columns: minmax(84px,.9fr) minmax(0,1fr) minmax(0,1fr);
+  grid-template-columns: minmax(84px, 0.9fr) minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
 }
 
@@ -110,11 +110,11 @@
 }
 
 .bfb:hover {
-  background: color-mix(in srgb,var(--ink) 4%,transparent);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
 }
 
-.bfb[aria-expanded=true] {
-  background: color-mix(in srgb,var(--ink) 6%,transparent);
+.bfb[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 
 .bn {
@@ -176,7 +176,7 @@
 
 .bfg {
   display: grid;
-  grid-template-columns: minmax(0,1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 5px 12px;
   font-size: 13.5px;
 }

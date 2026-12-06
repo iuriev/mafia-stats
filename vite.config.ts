@@ -17,13 +17,22 @@ const isPrivate = (id: string | null | undefined) => !!id && resolve(APP, id.spl
 /** Имена классов CSS Modules: в dev читаемые «папка_Файл__класс» (overview_Records__wrap), в сборке — короткий хэш
  *  от пути файла и имени класса (стабилен между сборками, пока файл и класс не переименованы). */
 const scopedName = (dev: boolean) => (local: string, file: string) => {
-  const rel = relative(resolve(APP, 'src'), file.split('?')[0] ?? file).split(sep).join('/');
+  const rel = relative(resolve(APP, 'src'), file.split('?')[0] ?? file)
+    .split(sep)
+    .join('/');
   if (dev) {
     const parts = rel.split('/');
     const base = (parts.at(-1) ?? '').replace(/\.module\.css$/, '');
     return `${parts.at(-2) ?? 'src'}_${base}__${local}`;
   }
-  return '_' + createHash('sha256').update(rel + ':' + local).digest('base64url').replace(/[-_]/g, '').slice(0, 6);
+  return (
+    '_' +
+    createHash('sha256')
+      .update(rel + ':' + local)
+      .digest('base64url')
+      .replace(/[-_]/g, '')
+      .slice(0, 6)
+  );
 };
 
 /** Предзагрузка чанка открытой вкладки. Без неё чанк раздела начинает качаться только после главного скрипта
@@ -85,8 +94,7 @@ function preloadTab(): Plugin {
         // Сразу за флагом владельца и до любых <link rel="stylesheet">: иначе скрипт ждал бы загрузки CSS.
         const OWNER = '<script>window.__OWNER__=/*@@OWNER@@*/false</script>';
         const at = html.indexOf(OWNER);
-        if (at < 0 || /<link[^>]*rel="stylesheet"/.test(html.slice(0, at)))
-          throw new Error('preload-tab: флаг владельца должен стоять в <head> до стилей');
+        if (at < 0 || /<link[^>]*rel="stylesheet"/.test(html.slice(0, at))) throw new Error('preload-tab: флаг владельца должен стоять в <head> до стилей');
         return html.replace(OWNER, `${OWNER}\n<script>${js}</script>`);
       },
     },
@@ -144,9 +152,7 @@ export default defineConfig(({ command }) => ({
         codeSplitting: { groups: [{ name: 'vendor', test: /[\\/]node_modules[\\/](?!@tanstack[\\/])/ }] },
         chunkFileNames: jsName,
         assetFileNames: (a) =>
-          a.originalFileNames.length > 0 && a.originalFileNames.every(isPrivate)
-            ? 'private/[name]-[hash][extname]'
-            : 'assets/[name]-[hash][extname]',
+          a.originalFileNames.length > 0 && a.originalFileNames.every(isPrivate) ? 'private/[name]-[hash][extname]' : 'assets/[name]-[hash][extname]',
       },
     },
   },
