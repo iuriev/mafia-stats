@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { avg, fd, pct, team } from './format';
-import { code, fromCode, gamesOf, initial, isF, makeKey, mapNick, method, name, resolveMe, roster } from './players';
+import { cmpPlayers, code, fromCode, gamesOf, initial, isF, makeKey, mapNick, method, name, resolveMe, roster } from './players';
 import { periodRange, selectGames } from './select';
 import type { NickCtx, RawData } from './types';
 
@@ -64,6 +64,17 @@ describe('players', () => {
     expect(fromCode(ctx(), 'f0')).toBe(1);
     expect(fromCode(ctx(), 'f2')).toBe('f:Eps');
     expect(fromCode(ctx(), 'f9')).toBeNull();
+  });
+  it('cmpPlayers: старый вид B, пара A.B, неизвестные и одинаковые', () => {
+    const c = ctx();
+    expect(cmpPlayers(c, '', 1)).toEqual({ A: 1, B: null });
+    expect(cmpPlayers(c, 'p2', 1)).toEqual({ A: 1, B: 2 });
+    expect(cmpPlayers(c, 'f2.p2', 1)).toEqual({ A: 'f:Eps', B: 2 });
+    expect(cmpPlayers(c, 'p99.p2', 1)).toEqual({ A: 1, B: 2 });
+    expect(cmpPlayers(c, 'p2.p99', 1)).toEqual({ A: 2, B: null });
+    // f0 связан с uid 1 — тот же игрок, что слева
+    expect(cmpPlayers(c, 'p1.f0', 2)).toEqual({ A: 1, B: null });
+    expect(cmpPlayers(c, 'p1', 1)).toEqual({ A: 1, B: null });
   });
   it('roster: дубли fiim не считаются, кэш на контекст', () => {
     const c = ctx();

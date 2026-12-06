@@ -1,5 +1,6 @@
 // Игроки: связь ников fiim с uid imafia (с учётом правок), ключи, имена, коды для адреса, ростер.
 // Перенос mapNick/method/KEY/name/isF/initial/code/fromCode/roster/resolveMe из site/index.html.
+import { cmpCodes } from './route';
 import type { NickCtx, NickMethod, PlayerKey, RawData } from './types';
 
 const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
@@ -103,4 +104,13 @@ export function resolveMe(c: NickCtx, saved: PlayerKey | null): PlayerKey {
 /** Число игр игрока по ростеру. */
 export function gamesOf(c: NickCtx, k: PlayerKey): number {
   return (roster(c).list.find(([x]) => x === k) || [0, 0])[1];
+}
+
+/** Пара «Сравнения» из аргумента адреса: A — слева (по умолчанию игрок сайта me), B — справа или null
+ *  (нет, неизвестен или тот же, что слева). */
+export function cmpPlayers(c: NickCtx, arg: string, me: PlayerKey): { A: PlayerKey; B: PlayerKey | null } {
+  const { a, b } = cmpCodes(arg);
+  const A = (a ? fromCode(c, a) : null) ?? me;
+  const B = b ? fromCode(c, b) : null;
+  return { A, B: B != null && B !== A ? B : null };
 }

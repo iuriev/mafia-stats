@@ -1,4 +1,5 @@
 // Адрес страницы: #<вкладка>[.<аргумент>]-<p123|f45> (как render() в site/index.html; ссылки уже разосланы).
+// «Сравнение»: #compare.<B>-<игрок сайта> (слева игрок сайта, старые ссылки) или #compare.<A>.<B>-<игрок сайта>.
 
 export const PUBLIC_TABS = ['overview', 'first-night', 'rivals', 'compare', 'seats', 'games', 'viz', 'videos', 'analysis', 'club', 'settings'] as const;
 /** Вкладки только для владельца («Видео с играми» и «Разбор игры» — публичные). */
@@ -60,4 +61,15 @@ export function tabForPlayerSwitch(p: ParsedHash): { tab: string; arg: string } 
   let tab = p.tab || 'overview';
   if (tab === 'analysis') tab = 'videos';
   return { tab, arg: tab === 'compare' ? p.arg : '' };
+}
+
+/** Коды игроков «Сравнения» из аргумента: 'B' (слева — игрок сайта, a = '') или 'A.B'. */
+export function cmpCodes(arg: string): { a: string; b: string } {
+  const i = arg.indexOf('.');
+  return i < 0 ? { a: '', b: arg } : { a: arg.slice(0, i), b: arg.slice(i + 1) };
+}
+
+/** Аргумент «Сравнения» для пары кодов: слева игрок сайта — короткий вид 'B' (как старые ссылки), иначе 'A.B'. */
+export function cmpArg(a: string, b: string, meCode: string): string {
+  return !a || a === meCode ? b : a + '.' + b;
 }

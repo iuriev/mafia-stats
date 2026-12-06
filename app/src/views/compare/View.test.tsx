@@ -1,4 +1,5 @@
-// «Сравнение»: экран выбора второго игрока, карточки с цифрами эталона, «⇄», поиск, украинский.
+// «Сравнение»: экран выбора второго игрока, карточки с цифрами эталона, «⇄», поиск справа и слева,
+// пара в адресе не меняет игрока сайта, подзаголовок, украинский.
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,6 +8,7 @@ import { cmpMates, cmpStat } from '../../lib/stats/compare';
 import { resetApp, stubFetch } from '../../test/app';
 import { ctxOf, fixture, golden, hasGolden } from '../../test/golden';
 import { setLang } from '../../i18n';
+import { useSettings } from '../../stores/settings';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -67,14 +69,51 @@ describe.skipIf(!hasGolden('compare'))('сравнение', () => {
     expect(b.n).toBe(342);
   });
 
-  it('«⇄» меняет игроков местами в адресе', async () => {
+  it('«⇄» меняет игроков местами в адресе, игрок сайта остаётся', async () => {
     const user = userEvent.setup();
     history.replaceState(null, '', '/#compare.p2554-p5686');
     render(<App />);
     await user.click(await screen.findByRole('button', { name: 'Поменять местами' }));
-    await waitFor(() => expect(location.hash).toBe('#compare.p5686-p2554'));
+    await waitFor(() => expect(location.hash).toBe('#compare.p2554.p5686-p5686'));
     await waitFor(() => expect(document.querySelector('[data-who="pa"] b')).toHaveTextContent(fixture().PL[2554]!));
     expect(document.querySelector('[data-who="pb"] b')).toHaveTextContent('KHARKIV');
+    expect(useSettings.getState().S.me).toBe(5686);
+    // обратно — снова короткий вид
+    await user.click(screen.getByRole('button', { name: 'Поменять местами' }));
+    await waitFor(() => expect(location.hash).toBe('#compare.p2554-p5686'));
+  });
+
+  it('пара без игрока сайта: выбор слева, ⇄, подзаголовок; другая вкладка — снова игрок сайта', async () => {
+    const user = userEvent.setup();
+    const PL = fixture().PL;
+    history.replaceState(null, '', '/#compare.p2554-p5686');
+    render(<App />);
+    const left = await screen.findByLabelText('Заменить игрока слева');
+    expect(screen.getAllByPlaceholderText('Другой игрок…')[0]).toBe(left);
+    // справа стоит 2554 — его нет в списке слева
+    await user.type(left, PL[2554]!.slice(0, 4).toLowerCase());
+    expect(within(document.getElementById('cqal')!).queryByRole('button', { name: new RegExp('^.' + PL[2554]!) })).toBeNull();
+    await user.clear(left);
+    await user.type(left, 'notsur');
+    await user.click(within(document.getElementById('cqal')!).getByRole('button', { name: /Notsure/ }));
+    await waitFor(() => expect(location.hash).toMatch(/^#compare\.f\d+\.p2554-p5686$/));
+    expect(await screen.findByText('Notsure', { selector: '[data-who="pa"] b' })).toBeInTheDocument();
+    expect(document.querySelector('[data-who="pb"] b')).toHaveTextContent(PL[2554]!);
+    expect(useSettings.getState().S.me).toBe(5686);
+    expect(document.getElementById('whoName')).toHaveTextContent('KHARKIV');
+    expect(document.getElementById('sub')).toHaveTextContent(`Notsure и ${PL[2554]}: все игры imafia и fiim, без фильтров`);
+    // замена справа сохраняет левого
+    const fcode = location.hash.match(/^#compare\.(f\d+)\./)![1];
+    await user.type(screen.getByLabelText('Сравнить с другим игроком'), 'kharkiv');
+    await user.click(within(document.getElementById('cql')!).getByRole('button', { name: /KHARKIV/ }));
+    await waitFor(() => expect(location.hash).toBe(`#compare.${fcode}.p5686-p5686`));
+    await user.click(screen.getByRole('button', { name: 'Поменять местами' }));
+    await waitFor(() => expect(location.hash).toBe(`#compare.${fcode}-p5686`));
+    expect(document.querySelector('[data-who="pa"] b')).toHaveTextContent('KHARKIV');
+    // переход на другую вкладку — игрок сайта прежний
+    await user.click(screen.getByRole('link', { name: 'Соперники' }));
+    await waitFor(() => expect(location.hash).toBe('#rivals-p5686'));
+    expect(await screen.findByText(/^KHARKIV:/, { selector: '#sub' })).toBeInTheDocument();
   });
 
   it('поиск находит игрока и открывает сравнение; клик вне поля закрывает список', async () => {

@@ -57,6 +57,43 @@ test('#compare.<код>-<код>: сравнение двух игроков п�
   await expect(main(page).getByRole('heading', { level: 2, name: /^Сравнить .+ с игроком$/ })).toBeVisible();
 });
 
+test('#compare.<A>.<B>-<код>: любые два игрока, ⇄, ссылка; игрок сайта не меняется', async ({ page, mobile, request }) => {
+  const d = await siteData(request);
+  await openTab(page, tab('compare'));
+  // двое частых соседей с imafia: первый — справа, второй — слева
+  const codes = (await main(page).locator('[data-cmp^="p"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-cmp')!))).slice(0, 2);
+  expect(codes).toHaveLength(2);
+  const [b, a] = codes as [string, string];
+  await main(page).locator(`[data-cmp="${b}"]`).click();
+  await expect(page).toHaveURL(new RegExp(`#compare\\.${b}-p5686$`));
+  const left = main(page).getByRole('searchbox', { name: 'Заменить игрока слева' });
+  await left.fill(d.PL[a.slice(1)]!);
+  await main(page).getByRole('button', { name: new RegExp(d.PL[a.slice(1)]!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }).first().click();
+  await expect(page).toHaveURL(new RegExp(`#compare\\.${a}\\.${b}-p5686$`));
+  await expect(page.locator('#sub')).toHaveText(`${d.PL[a.slice(1)]} и ${d.PL[b.slice(1)]}: все игры imafia и fiim, без фильтров`);
+  await expect(who(page)).toContainText('KHARKIV');
+  // «Скопировать ссылку» даёт адрес с обоими (кнопка на мобильном — в меню)
+  if (!mobile) {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.getByRole('button', { name: 'Скопировать ссылку' }).click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(new RegExp(`#compare\\.${a}\\.${b}-p5686$`));
+  }
+  // прямая ссылка открывает ту же пару
+  const p2 = await page.context().newPage();
+  await p2.goto(page.url());
+  await expect(p2.getByText(d.PL[a.slice(1)]!, { exact: true }).first()).toBeVisible();
+  await expect(p2).toHaveURL(page.url());
+  await p2.close();
+  // ⇄ меняет местами, игрок сайта тот же
+  await main(page).getByRole('button', { name: 'Поменять местами' }).click();
+  await expect(page).toHaveURL(new RegExp(`#compare\\.${b}\\.${a}-p5686$`));
+  // другая вкладка — снова статистика игрока сайта
+  await (await menuLink(page, mobile, 'Соперники')).click();
+  await expect(page).toHaveURL(/#rivals-p5686$/);
+  await expect(who(page)).toContainText('KHARKIV');
+  await expect(page.locator('#sub')).toHaveText(/^KHARKIV:/);
+});
+
 test('«назад» и «вперёд» переключают вкладки', async ({ page, mobile }) => {
   await openTab(page, tab('overview'));
   await (await menuLink(page, mobile, 'Соперники')).click();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildHash, isPriv, navTab, parseHash, resolveTab, tabForPlayerSwitch, TITLES, TABS } from './route';
+import { buildHash, cmpArg, cmpCodes, isPriv, navTab, parseHash, resolveTab, tabForPlayerSwitch, TITLES, TABS } from './route';
 
 describe('parseHash', () => {
   it.each([
@@ -11,6 +11,7 @@ describe('parseHash', () => {
     ['#first-night-f12', { tab: 'first-night', arg: '', code: 'f12' }],
     ['#compare.p123-p5686', { tab: 'compare', arg: 'p123', code: 'p5686' }],
     ['#compare.f7-f3', { tab: 'compare', arg: 'f7', code: 'f3' }],
+    ['#compare.p1.f7-p5686', { tab: 'compare', arg: 'p1.f7', code: 'p5686' }],
     ['#analysis.club-12-f3', { tab: 'analysis', arg: 'club-12', code: 'f3' }],
     ['#analysis.f219932-p5686', { tab: 'analysis', arg: 'f219932', code: 'p5686' }],
     ['#analysis.club-12', { tab: 'analysis', arg: 'club-12', code: '' }],
@@ -72,5 +73,24 @@ describe('прочее', () => {
     expect(tabForPlayerSwitch(parseHash('#compare.p9-p1'))).toEqual({ tab: 'compare', arg: 'p9' });
     expect(tabForPlayerSwitch(parseHash('#games.x-p1'))).toEqual({ tab: 'games', arg: '' });
     expect(tabForPlayerSwitch(parseHash(''))).toEqual({ tab: 'overview', arg: '' });
+  });
+});
+
+describe('аргумент «Сравнения»', () => {
+  it('cmpCodes: старый вид — только правый, новый — оба', () => {
+    expect(cmpCodes('')).toEqual({ a: '', b: '' });
+    expect(cmpCodes('p123')).toEqual({ a: '', b: 'p123' });
+    expect(cmpCodes('p1.f7')).toEqual({ a: 'p1', b: 'f7' });
+  });
+  it('cmpArg: слева игрок сайта — короткий вид, иначе пара; обратно разбирается', () => {
+    expect(cmpArg('p5686', 'p1', 'p5686')).toBe('p1');
+    expect(cmpArg('', 'p1', 'p5686')).toBe('p1');
+    expect(cmpArg('p2', 'p1', 'p5686')).toBe('p2.p1');
+    const h = buildHash('compare', cmpArg('f3', 'p1', 'p5686'), 'p5686');
+    expect(h).toBe('compare.f3.p1-p5686');
+    expect(cmpCodes(parseHash(h).arg)).toEqual({ a: 'f3', b: 'p1' });
+  });
+  it('смена игрока сайта сохраняет пару', () => {
+    expect(tabForPlayerSwitch(parseHash('#compare.p2.p9-p1'))).toEqual({ tab: 'compare', arg: 'p2.p9' });
   });
 });

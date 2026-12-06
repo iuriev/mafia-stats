@@ -1,4 +1,5 @@
-// «Сравнение»: два игрока бок о бок (#compare.<код второго>-<код первого>). Перенос compare()/cmpList() и
+// «Сравнение»: два игрока бок о бок. Адрес #compare.<B>-<игрок сайта> (слева игрок сайта) или
+// #compare.<A>.<B>-<игрок сайта> — пара не меняет игрока сайта для других вкладок. Перенос compare()/cmpList() и
 // обработчиков [data-cmp], #cswap, #cq из site/index.html. Все игры без фильтров бокового меню.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,8 +7,8 @@ import { Panel } from '../../components/Panel';
 import { navigate, useRoute } from '../../hooks/useRoute';
 import { avg, RN } from '../../lib/format';
 import { whoHits } from '../../lib/nick';
-import { code, fromCode, initial, isF, name } from '../../lib/players';
-import { buildHash } from '../../lib/route';
+import { cmpPlayers, code, initial, isF, name } from '../../lib/players';
+import { buildHash, cmpArg } from '../../lib/route';
 import { CMP_ROLE, cmpMates, cmpMean, cmpPair, cmpPick, cmpSig, cmpStat, type CmpStat, type Pick2 } from '../../lib/stats/compare';
 import type { NickCtx, PlayerKey, Role } from '../../lib/types';
 import { useData } from '../../stores/data';
@@ -113,10 +114,10 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** Список игроков для выбора второго (cmpList): без выбранного; пусто — «Никого не нашлось». */
-function CmpList({ ctx, me, list, onPick }: { ctx: NickCtx; me: PlayerKey; list: [PlayerKey, number][]; onPick: (k: PlayerKey) => void }) {
+/** Список игроков для выбора (cmpList): без игрока на другой стороне (skip); пусто — «Никого не нашлось». */
+function CmpList({ ctx, skip, list, onPick }: { ctx: NickCtx; skip: PlayerKey; list: [PlayerKey, number][]; onPick: (k: PlayerKey) => void }) {
   const { t } = useTranslation();
-  const L = list.filter(([k]) => k !== me);
+  const L = list.filter(([k]) => k !== skip);
   if (!L.length)
     return (
       <div className="empty" style={{ padding: 10 }}>
@@ -144,15 +145,25 @@ function CmpList({ ctx, me, list, onPick }: { ctx: NickCtx; me: PlayerKey; list:
   );
 }
 
-/** Поиск второго игрока. В режиме выбора без запроса — частые соседи; рядом с карточками список открывается при вводе
+/** Подписи поля поиска: экран выбора второго, замена правого и левого рядом с карточками (поле стоит под своим игроком). */
+const SEARCH = {
+  pick: { id: 'cq', ph: 'Ник второго игрока', lab: 'Ник второго игрока' },
+  b: { id: 'cq', ph: 'Другой игрок…', lab: 'Сравнить с другим игроком' },
+  a: { id: 'cqa', ph: 'Другой игрок…', lab: 'Заменить игрока слева' },
+} as const;
+
+/** Поиск игрока для одной стороны; skip — игрок на другой стороне (его нет в списке), onPick — выбор.
+ *  В режиме выбора без запроса — частые соседи skip; рядом с карточками список открывается при вводе
  *  и закрывается кликом вне поля. */
-function CmpSearch({ ctx, me, meCode, cards }: { ctx: NickCtx; me: PlayerKey; meCode: string; cards: boolean }) {
+function CmpSearch({ ctx, skip, side, onPick }: { ctx: NickCtx; skip: PlayerKey; side: keyof typeof SEARCH; onPick: (k: PlayerKey) => void }) {
+  const cards = side !== 'pick';
+  const S = SEARCH[side];
   const { t } = useTranslation();
   const [q, setQ] = useState('');
   const [shown, setShown] = useState(!cards);
   const box = useRef<HTMLDivElement>(null);
   const qq = q.trim().toLowerCase();
-  const mates = useMemo(() => (cards ? [] : cmpMates(ctx, me, 8)), [ctx, me, cards]);
+  const mates = useMemo(() => (cards ? [] : cmpMates(ctx, skip, 8)), [ctx, skip, cards]);
   const hits = useMemo(() => (qq ? whoHits(ctx, qq).slice(0, 6) : null), [ctx, qq]);
 
   useEffect(() => {
@@ -165,15 +176,13 @@ function CmpSearch({ ctx, me, meCode, cards }: { ctx: NickCtx; me: PlayerKey; me
   }, [cards]);
 
   const list = hits ?? (cards ? null : mates);
-  const pick = (k: PlayerKey) => navigate(buildHash('compare', code(ctx.D, k), meCode));
-  const ph = cards ? 'Сравнить с другим игроком…' : 'Ник второго игрока';
   return (
-    <div className={css.cmpq} ref={box}>
+    <div className={css.cmpq + (side === 'a' ? ' ' + css.qa : '')} ref={box}>
       <input
         type="search"
-        id="cq"
-        placeholder={t(ph)}
-        aria-label={t(cards ? 'Сравнить с другим игроком' : 'Ник второго игрока')}
+        id={S.id}
+        placeholder={t(S.ph)}
+        aria-label={t(S.lab)}
         autoComplete="off"
         value={q}
         onChange={(e) => {
@@ -182,8 +191,8 @@ function CmpSearch({ ctx, me, meCode, cards }: { ctx: NickCtx; me: PlayerKey; me
         }}
       />
       {shown && list && (
-        <div className={css.cmpl} id="cql">
-          <CmpList ctx={ctx} me={me} list={list} onPick={pick} />
+        <div className={css.cmpl} id={S.id + 'l'}>
+          <CmpList ctx={ctx} skip={skip} list={list} onPick={onPick} />
         </div>
       )}
     </div>
@@ -205,6 +214,9 @@ function Who({ ctx, k, o, cls }: { ctx: NickCtx; k: PlayerKey; o: CmpStat; cls: 
   );
 }
 
+/** Перейти к паре A — B (игрок сайта в адресе не меняется). */
+const go = (ctx: NickCtx, A: PlayerKey, B: PlayerKey, meCode: string) => navigate(buildHash('compare', cmpArg(code(ctx.D, A), code(ctx.D, B), meCode), meCode));
+
 function Cards({ ctx, A, B, meCode, arg }: { ctx: NickCtx; A: PlayerKey; B: PlayerKey; meCode: string; arg: string }) {
   const { t } = useTranslation();
   const { a, b, pa, pb, P } = useMemo(() => {
@@ -215,7 +227,7 @@ function Cards({ ctx, A, B, meCode, arg }: { ctx: NickCtx; A: PlayerKey; B: Play
   const sl = (x: Pick2 | null | undefined, tail = '% побед') => (x ? <>{x[0]}{sm(Math.round(x[1] * 100) + t(tail))}</> : '—');
   const opp = P.opp.aw + P.opp.bw;
   const wins = (lab: string) => t(lab) + t(': победы');
-  const swap = () => navigate(buildHash('compare', meCode, code(ctx.D, B)));
+  const swap = () => go(ctx, B, A, meCode);
   return (
     <div className={css.cmp}>
       <div className={css.cmptop}>
@@ -224,7 +236,10 @@ function Cards({ ctx, A, B, meCode, arg }: { ctx: NickCtx; A: PlayerKey; B: Play
           ⇄
         </button>
         <Who ctx={ctx} k={B} o={b} cls="pb" />
-        <CmpSearch key={arg} ctx={ctx} me={A} meCode={meCode} cards />
+      </div>
+      <div className={css.cmpqs}>
+        <CmpSearch key={'a' + arg} ctx={ctx} skip={B} side="a" onPick={(k) => go(ctx, k, B, meCode)} />
+        <CmpSearch key={'b' + arg} ctx={ctx} skip={A} side="b" onPick={(k) => go(ctx, A, k, meCode)} />
       </div>
       <div className={css.cmpg}>
         <div className={css.cmpc}>
@@ -293,9 +308,9 @@ export default function CompareView({ arg }: ViewProps) {
   const ctx = useData((s) => s.ctx);
   const { me, meCode } = useRoute();
   if (!ctx || me == null) return null;
-  const B = arg ? fromCode(ctx, arg) : null;
-  if (B != null && B !== me) return <Cards ctx={ctx} A={me} B={B} meCode={meCode} arg={arg} />;
-  const nm = name(ctx.D, me);
+  const { A, B } = cmpPlayers(ctx, arg, me);
+  if (B != null) return <Cards ctx={ctx} A={A} B={B} meCode={meCode} arg={arg} />;
+  const nm = name(ctx.D, A);
   return (
     <Panel
       toc={false}
@@ -308,7 +323,7 @@ export default function CompareView({ arg }: ViewProps) {
       <p className="mut">
         {t('Найди второго игрока по нику или выбери из тех, с кем')} {nm} {t('чаще всего играет')}.
       </p>
-      <CmpSearch ctx={ctx} me={me} meCode={meCode} cards={false} />
+      <CmpSearch ctx={ctx} skip={A} side="pick" onPick={(k) => go(ctx, A, k, meCode)} />
     </Panel>
   );
 }

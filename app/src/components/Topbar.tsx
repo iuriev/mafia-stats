@@ -1,9 +1,10 @@
 // Шапка: заголовок вкладки (с метками «Клуб»/«Приватно»), подзаголовок и фильтры (на десктопе).
+// Подзаголовок — игры игрока сайта в фильтре; в «Сравнении» пары — кто с кем (фильтры там не действуют).
 import { useTranslation } from 'react-i18next';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { useRoute } from '../hooks/useRoute';
 import { fd } from '../lib/format';
-import { makeKey, name } from '../lib/players';
+import { cmpPlayers, makeKey, name } from '../lib/players';
 import { isPriv, TITLES } from '../lib/route';
 import { selectGames } from '../lib/select';
 import { useData } from '../stores/data';
@@ -13,14 +14,18 @@ import { PlayerPicker } from './PlayerPicker';
 
 export function Topbar() {
   const { t } = useTranslation();
-  const { tab, me } = useRoute();
+  const { tab, arg, me } = useRoute();
   const ctx = useData((s) => s.ctx);
   const src = useS('src');
   const per = useS('per');
   const mobile = useIsMobile();
 
   let sub = t('Загружаю данные…');
-  if (ctx && me != null) {
+  const pair = ctx && me != null && tab === 'compare' ? cmpPlayers(ctx, arg, me) : null;
+  if (ctx && pair?.B != null) {
+    // «Сравнение» пары: фильтры не действуют, слева не обязательно игрок сайта
+    sub = t('{{a}} и {{b}}: все игры imafia и fiim, без фильтров', { a: name(ctx.D, pair.A), b: name(ctx.D, pair.B) });
+  } else if (ctx && me != null) {
     const { A, M } = selectGames(ctx.D, makeKey(ctx), { src, per }, me);
     const nm = name(ctx.D, me);
     sub = M.length
