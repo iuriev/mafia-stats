@@ -3,7 +3,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ru as ruBase, uk as ukBase } from '../i18n';
+import { ru as ruBase } from '../i18n';
+import { uk as ukBase } from '../i18n/uk';
 import { fixture, hasGolden } from '../test/golden';
 import ukAsk from './ask/uk.json';
 import ruPriv from './ru.json';

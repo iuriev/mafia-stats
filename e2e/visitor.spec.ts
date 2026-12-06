@@ -1,5 +1,6 @@
 // Посетитель: все публичные вкладки, «Разбор игры» через видео, «Настройки», мобильное меню и оглавление,
 // закрытость приватной части.
+import type { APIRequestContext, Page } from '@playwright/test';
 import { test, expect, PUBLIC_TABS, openTab, title, main, waitReady, expectNoHScroll, burger, menuLink, who } from './fixtures';
 
 for (const s of PUBLIC_TABS) {
@@ -96,6 +97,23 @@ test.describe('мобильная версия', () => {
     await expect(title(page)).toHaveText('Настройки');
   });
 
+  test('360 px: все вкладки без горизонтальной прокрутки', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    for (const s of PUBLIC_TABS) {
+      await openTab(page, s);
+      await expectNoHScroll(page);
+    }
+    // «Разбор игры» — по первой ссылке из «Видео с играми»; «Настройки» — страница мобильной версии
+    await openTab(page, PUBLIC_TABS.find((s) => s.tab === 'videos')!);
+    await main(page).getByRole('link', { name: /Разбор игры/ }).first().click();
+    await expect(title(page)).toHaveText('Разбор игры');
+    await expect(main(page).getByRole('heading', { level: 2, name: 'Ход игры' })).toBeVisible();
+    await expectNoHScroll(page);
+    await page.goto('/#settings');
+    await expect(title(page)).toHaveText('Настройки');
+    await expectNoHScroll(page);
+  });
+
   test('оглавление прокручивает к разделу', async ({ page }) => {
     await openTab(page, PUBLIC_TABS.find((s) => s.tab === 'seats')!);
     const toc = page.getByRole('navigation', { name: 'Разделы страницы' });
@@ -105,6 +123,39 @@ test.describe('мобильная версия', () => {
     await toc.getByRole('button', { name: 'Убит первым' }).click();
     await expect(target).toBeInViewport();
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+  });
+});
+
+test.describe('предзагрузка чанка вкладки (плагин preload-tab)', () => {
+  /** Карта «вкладка → файлы» из инлайн-скрипта index.html. */
+  async function preloadMap(request: APIRequestContext): Promise<Record<string, string[]>> {
+    const html = await (await request.get('/')).text();
+    return JSON.parse(html.match(/var m=(\{.*?\});try\{/)![1]!) as Record<string, string[]>;
+  }
+  const started = (page: Page) =>
+    page.evaluate(() => (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).map((e) => ({ u: new URL(e.name).pathname, s: e.startTime, end: e.responseEnd })));
+
+  test('чанк открытой вкладки качается параллельно с главным, а не после него', async ({ page, request }) => {
+    const map = await preloadMap(request);
+    await page.goto('/#seats-p5686');
+    await waitReady(page, main(page).getByRole('heading', { level: 2, name: /^Мой процент побед по месту$/ }));
+    const res = await started(page);
+    const entry = res.find((r) => /^\/assets\/index-[\w-]+\.js$/.test(r.u));
+    const view = res.find((r) => r.u === map.seats![0]);
+    expect(entry, 'главный чанк').toBeTruthy();
+    expect(view, 'чанк «Рассадки»').toBeTruthy();
+    expect(view!.s, 'чанк вкладки запрошен до окончания загрузки главного').toBeLessThan(entry!.end);
+    // чанк «Обзора» не нужен — не качается
+    expect(res.some((r) => r.u === map.overview![0])).toBe(false);
+  });
+
+  test('посетителю на адресе приватной вкладки — «Обзор», приватные файлы не запрашиваются', async ({ page, request }) => {
+    const map = await preloadMap(request);
+    await page.goto('/#forecast');
+    await expect(title(page)).toHaveText('Обзор');
+    const res = await started(page);
+    expect(res.some((r) => r.u === map.overview![0])).toBe(true);
+    expect(res.filter((r) => r.u.startsWith('/private/')).map((r) => r.u)).toEqual([]);
   });
 });
 

@@ -1,22 +1,21 @@
 // Перевод интерфейса: ключ — русская фраза (русский работает без словаря), uk.json — украинский.
 // Склонения — плюралы i18next с count: «<ключ>_one/_few/_many/_other» в ru.json и uk.json.
-// Приватная часть добавляет свои фразы через i18n.addResourceBundle('uk', 'translation', …, true).
+// Украинский словарь (общий + разделов, ./uk.ts) — отдельный чанк: грузится только при языке «Укр»
+// (loadUk; при сохранённом mafLang=uk main.tsx ждёт его до первой отрисовки).
+// Приватная часть добавляет свои фразы через i18n.addResourceBundle('uk', 'translation', …, true, true).
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import ruBase from './ru.json';
-import ukBase from './uk.json';
 
-/** Фразы разделов лежат рядом с ними: app/src/views/<вкладка>/{uk,ru}.json — сливаются с общими словарями. */
-const merge = (base: Record<string, string>, mods: Record<string, { default: Record<string, string> }>) =>
-  Object.assign({}, base, ...Object.values(mods).map((m) => m.default)) as Record<string, string>;
-export const uk = merge(ukBase, import.meta.glob('../views/*/uk.json', { eager: true }));
-export const ru = merge(ruBase, import.meta.glob('../views/*/ru.json', { eager: true }));
+/** Фразы разделов лежат рядом с ними: app/src/views/<вкладка>/ru.json — сливаются с общим словарём. */
+export const ru = Object.assign(
+  {},
+  ruBase,
+  ...Object.values(import.meta.glob<{ default: Record<string, string> }>('../views/*/ru.json', { eager: true })).map((m) => m.default),
+) as Record<string, string>;
 
 export type Lang = 'ru' | 'uk';
-export const TITLE: Record<Lang, string> = {
-  ru: 'Мафия: статистика · Cappuccino Mafia Club',
-  uk: (uk as Record<string, string>)['Мафия: статистика · Cappuccino Mafia Club'] ?? 'Мафия: статистика · Cappuccino Mafia Club',
-};
+const TITLE = 'Мафия: статистика · Cappuccino Mafia Club';
 
 /** Язык из localStorage mafLang (как в старом коде: всё, кроме 'uk', — русский). */
 export function savedLang(): Lang {
@@ -27,14 +26,29 @@ export function savedLang(): Lang {
   }
 }
 
+let ukLoad: Promise<void> | undefined;
+/** Загрузить украинский словарь (один раз). Фразы приватной части, добавленные раньше, не перетираются
+ *  (overwrite=false): у владельца приватный словарь мог загрузиться до переключения на «Укр». */
+export function loadUk(): Promise<void> {
+  ukLoad ??= import('./uk').then(
+    ({ uk }) => void i18n.addResourceBundle('uk', 'translation', uk, true, false),
+    (e: unknown) => {
+      ukLoad = undefined; // сбой сети — следующая попытка загрузит заново
+      throw e;
+    },
+  );
+  return ukLoad;
+}
+
 /** Выставляет <html lang> и заголовок вкладки. */
 export function applyDocLang(l: Lang): void {
   document.documentElement.lang = l;
-  document.title = TITLE[l];
+  document.title = i18n.getFixedT(l)(TITLE);
 }
 
-/** Переключение языка: i18next, localStorage, <html lang>, document.title. */
+/** Переключение языка: словарь (для «Укр»), i18next, localStorage, <html lang>, document.title. */
 export async function setLang(l: Lang): Promise<void> {
+  if (l === 'uk') await loadUk();
   try {
     localStorage.setItem('mafLang', l);
   } catch {
@@ -45,7 +59,7 @@ export async function setLang(l: Lang): Promise<void> {
 }
 
 void i18n.use(initReactI18next).init({
-  resources: { ru: { translation: ru }, uk: { translation: uk } },
+  resources: { ru: { translation: ru } },
   lng: savedLang(),
   fallbackLng: 'ru',
   keySeparator: false,
@@ -55,5 +69,10 @@ void i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
   initAsync: false,
 });
+
+/** Готовность к первой отрисовке: при сохранённом «Укр» — загруженный словарь. Не загрузился (сеть) —
+ *  интерфейс на русском, чтобы не остаться с белым экраном. */
+export const langReady: Promise<void> =
+  savedLang() === 'uk' ? loadUk().catch(() => void i18n.changeLanguage('ru')) : Promise.resolve();
 
 export default i18n;

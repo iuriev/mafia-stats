@@ -74,3 +74,26 @@ test('все вкладки по-украински без ы/э/ё/ъ', async (
   }
   expect([...new Set(bad)], 'русские буквы в украинском интерфейсе').toEqual([]);
 });
+
+test('сохранённый «Укр»: первый отрисованный кадр уже украинский, без мигания русского', async ({ page }) => {
+  // До загрузки страницы: язык в localStorage и запись текста #root при самой первой отрисовке.
+  await page.addInitScript(() => {
+    localStorage.setItem('mafLang', 'uk');
+    const w = window as unknown as { __first?: string };
+    new MutationObserver((_, mo) => {
+      const t = document.getElementById('root')?.textContent?.trim();
+      if (t) {
+        w.__first = t;
+        mo.disconnect();
+      }
+    }).observe(document, { subtree: true, childList: true, characterData: true });
+  });
+  await page.goto('/#overview');
+  await expect(title(page)).toHaveText('Огляд');
+  const first = await page.evaluate(() => (window as unknown as { __first?: string }).__first ?? '');
+  expect(first).toContain('Огляд');
+  expect(first).not.toMatch(/Обзор|Загружаю|[ыэёъЫЭЁЪ]/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
+  await expect(page).toHaveTitle(/статистика/);
+  expect(await page.title()).not.toMatch(/Мафия/);
+});

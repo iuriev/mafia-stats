@@ -2,7 +2,7 @@
 // Всё, что собрано из app/src/private/** (JS и CSS), кладётся в dist/private/ — сервер отдаёт эту папку
 // только владельцу, посетитель получает 404.
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin, type Rolldown } from 'vite';
 import react from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
 import { dirname, relative, resolve, sep } from 'node:path';
@@ -26,10 +26,77 @@ const scopedName = (dev: boolean) => (local: string, file: string) => {
   return '_' + createHash('sha256').update(rel + ':' + local).digest('base64url').replace(/[-_]/g, '').slice(0, 6);
 };
 
+/** Предзагрузка чанка открытой вкладки. Без неё чанк раздела начинает качаться только после главного скрипта
+ *  и первой отрисовки React (lazy). Плагин кладёт в index.html (сразу за флагом владельца, до стилей) инлайн-скрипт с картой
+ *  «вкладка → её JS-чанки и CSS» (без того, что и так грузит главный скрипт) и при старте по location.hash
+ *  добавляет <link rel="modulepreload"> / <link rel="preload" as="style"> — параллельно с главным чанком.
+ *  Только публичные вкладки (app/src/views/<вкладка>/View.tsx и «Настройки»): приватные посетителю отдают 404.
+ *  Разбор адреса — регулярка RX из lib/route.ts; ссылки с crossorigin, как у Vite (иначе кэш не совпадёт и файл скачается дважды).
+ *  Выбор вкладки — как resolveTab (lib/route.ts): неизвестная или приватная → «Обзор» (владельцу на своей
+ *  приватной вкладке — ничего), «Настройки» — только на мобильной ширине (stores/media.ts MOBILE_QUERY).
+ *  Ключ $uk — украинский словарь (i18n/uk.ts): качается сразу, если сохранён mafLang=uk. */
+function preloadTab(): Plugin {
+  const VIEW = /[\\/]app[\\/]src[\\/]views[\\/](?:([\w-]+)[\\/]View|(Settings))\.tsx$/;
+  const UK = /[\\/]app[\\/]src[\\/]i18n[\\/]uk\.ts$/;
+  return {
+    name: 'mafia:preload-tab',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        const bundle = ctx.bundle;
+        if (!bundle) return html;
+        const chunks = Object.values(bundle).filter((c): c is Rolldown.OutputChunk => c.type === 'chunk');
+        const byName = new Map(chunks.map((c) => [c.fileName, c]));
+        const closure = (start: Rolldown.OutputChunk[]) => {
+          const seen = new Set<string>();
+          const walk = (c: Rolldown.OutputChunk) => {
+            if (seen.has(c.fileName)) return;
+            seen.add(c.fileName);
+            c.imports.forEach((f) => byName.get(f) && walk(byName.get(f)!));
+          };
+          start.forEach(walk);
+          return seen;
+        };
+        const initial = closure(chunks.filter((c) => c.isEntry));
+        const files = (c: Rolldown.OutputChunk) =>
+          [...closure([c])]
+            .filter((f) => !initial.has(f))
+            .flatMap((f) => [f, ...(byName.get(f)!.viteMetadata?.importedCss ?? [])])
+            .filter((f, i, a) => a.indexOf(f) === i && !f.startsWith('private/'))
+            .map((f) => '/' + f);
+        const map: Record<string, string[]> = {};
+        for (const c of chunks) {
+          const id = c.facadeModuleId ?? '';
+          const m = VIEW.exec(id);
+          if (m && !isPrivate(id)) map[m[1] ? m[1] : 'settings'] = files(c);
+          else if (UK.test(id)) map.$uk = files(c);
+        }
+        if (!map.overview || !map.$uk) throw new Error('preload-tab: не нашёл чанк «Обзора» или украинского словаря');
+        const js =
+          `(function(){var m=${JSON.stringify(map)};try{` +
+          `var t=(/^#?([a-z-]*?)(?:\\.[\\w.-]+?)?(?:-[pf]\\d+)?$/.exec(location.hash)||[])[1]||'overview',h={}.hasOwnProperty;` +
+          `if(t==='settings'&&!matchMedia('(max-width:900px)').matches)t='overview';` +
+          `var l=h.call(m,t)?m[t]:window.__OWNER__&&/^(forecast|ask|nicks)$/.test(t)?[]:m.overview;` +
+          `if(localStorage.getItem('mafLang')==='uk')l=l.concat(m.$uk);` +
+          `l.forEach(function(u){var e=document.createElement('link');` +
+          `if(/\\.css$/.test(u)){e.rel='preload';e.as='style'}else e.rel='modulepreload';e.crossOrigin='';` +
+          `e.href=u;document.head.appendChild(e)})}catch(e){}})()`;
+        // Сразу за флагом владельца и до любых <link rel="stylesheet">: иначе скрипт ждал бы загрузки CSS.
+        const OWNER = '<script>window.__OWNER__=/*@@OWNER@@*/false</script>';
+        const at = html.indexOf(OWNER);
+        if (at < 0 || /<link[^>]*rel="stylesheet"/.test(html.slice(0, at)))
+          throw new Error('preload-tab: флаг владельца должен стоять в <head> до стилей');
+        return html.replace(OWNER, `${OWNER}\n<script>${js}</script>`);
+      },
+    },
+  };
+}
+
 export default defineConfig(({ command }) => ({
   root: APP,
   publicDir: resolve(here, 'site/static'),
-  plugins: [react()],
+  plugins: [react(), preloadTab()],
   css: {
     // Обработка CSS — postcss (по умолчанию в Vite 8); lightningcss только сжимает в сборке.
     modules: { generateScopedName: scopedName(command === 'serve') },
@@ -39,6 +106,10 @@ export default defineConfig(({ command }) => ({
     emptyOutDir: false,
     rolldownOptions: {
       output: {
+        // Библиотеки (react, react-dom, scheduler, i18next, react-i18next, zustand и их зависимости) — отдельный чанк
+        // vendor-<хэш>.js: код приложения меняется чаще, а vendor между деплоями остаётся в кэше браузера.
+        // Помощники rolldown для CommonJS (react — CJS) он сам кладёт в крошечный rolldown-runtime-<хэш>.js — тоже стабильный.
+        codeSplitting: { groups: [{ name: 'vendor', test: /[\\/]node_modules[\\/]/ }] },
         chunkFileNames: (c) =>
           isPrivate(c.facadeModuleId) || (c.moduleIds.length > 0 && c.moduleIds.every(isPrivate))
             ? 'private/[name]-[hash].js'

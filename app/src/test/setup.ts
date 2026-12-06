@@ -3,7 +3,7 @@ process.env.TZ = 'Europe/Kyiv';
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
-import '../i18n';
+import { loadUk } from '../i18n';
 import { useHash } from '../stores/route';
 
 // jsdom не умеет: matchMedia, ResizeObserver, scrollTo, scrollIntoView, <dialog>, clipboard.
@@ -43,5 +43,8 @@ for (const m of ['replaceState', 'pushState'] as const) {
     useHash.getState().sync();
   };
 }
+
+// Украинский словарь в приложении грузится лениво; в тестах — сразу, чтобы getFixedT('uk') работал без setLang.
+await loadUk();
 
 afterEach(() => cleanup());

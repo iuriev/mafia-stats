@@ -4,7 +4,8 @@ import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { RN } from '../lib/format';
 import { fixture, hasGolden } from '../test/golden';
-import i18n, { ru, uk } from './index';
+import i18n, { ru } from './index';
+import { uk } from './uk';
 
 const SRC = resolve(__dirname, '..');
 const UK = uk as Record<string, string>;

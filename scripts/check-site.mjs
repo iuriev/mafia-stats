@@ -2,10 +2,16 @@
 //  • в index.html осталась метка флага владельца (её подменяет сервер);
 //  • приватные чанки собраны в dist/private/; база видео — публичная dist/videos.json;
 //  • ни один файл вне dist/private/ (кроме data.json) не содержит маркеров приватного кода;
-//  • все локальные <script src>/<link href> из index.html есть в dist/.
+//  • все локальные <script src>/<link href> из index.html есть в dist/;
+//  • размер того, что посетитель качает на старте (index.html → скрипты, modulepreload, стили и их статические
+//    импорты), в gzip не больше START_GZIP_LIMIT;
+//  • карта предзагрузки вкладок (плагин preload-tab в vite.config.ts) ссылается на существующие публичные файлы;
+//  • классы приватных CSS Modules (app/src/private/**/*.module.css) есть в dist/private/*.css и нет в dist/assets/*.css.
 // Запуск: npm run build && node scripts/check-site.mjs
+import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 // Строки, которые встречаются только в приватном коде. Дополнять по мере переноса приватных разделов.
 const PRIVATE_MARKERS = ['run_analysis', 'Тёмные лошадки', 'Сопоставление ников', 'сидел на {{slot}}-м слоте'];
@@ -43,5 +49,72 @@ const refs = [...html.matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)="([^"]+)"
 const missing = refs.filter((u) => !files.includes(u.replace(/^\//, '').split(/[?#]/)[0]));
 if (missing.length) fail(`в dist/ нет файлов из index.html: ${missing.join(', ')}`);
 else pass(`все ${refs.length} локальных ссылок index.html есть в dist/`);
+
+// ── Размер старта у посетителя ──
+// Порог: фактически после оптимизации бандла (2026-12-06: главный index 13.0 + vendor 83.1 + rolldown-runtime 0.4
+// + index.css 4.1 = 100.6 КБ gzip) плюс ~10%. Чанк открытой вкладки и украинский словарь сюда не входят (их грузит
+// скрипт предзагрузки по адресу и языку). Превышение — повод посмотреть, что попало в главный чанк, а не поднять порог.
+const START_GZIP_LIMIT = 110 * 1024;
+/** Статические импорты чанка: import{…}from"./x.js" и import"./x.js" (но не динамические import("./x.js")). */
+const staticImports = (js) => [...js.matchAll(/\bimport\s*(?:[\w$*{}\s,]+?\s*from\s*)?["'](\.{1,2}\/[^"']+\.js)["']/g)].map((m) => m[1]);
+const start = new Set();
+const walk = async (f) => {
+  if (start.has(f) || !files.includes(f)) return;
+  start.add(f);
+  if (!f.endsWith('.js')) return;
+  const js = await readFile(join(DIST, f), 'utf8');
+  for (const i of staticImports(js)) await walk(join(f, '..', i).split(sep).join('/'));
+};
+const startRefs = [...html.matchAll(/<(script|link)\b([^>]*)>/g)]
+  .filter(([, tag, attrs]) => tag === 'script' || /\brel="(?:stylesheet|modulepreload)"/.test(attrs))
+  .map(([, , attrs]) => attrs.match(/\b(?:src|href)="\/([^"]+)"/)?.[1])
+  .filter(Boolean);
+for (const f of startRefs) await walk(f);
+let gz = 0;
+const sizes = [];
+for (const f of start) {
+  const n = gzipSync(await readFile(join(DIST, f)), { level: 9 }).length;
+  gz += n;
+  sizes.push(`${f} ${(n / 1024).toFixed(1)}`);
+}
+const kb = (n) => (n / 1024).toFixed(1) + ' КБ';
+if (![...start].some((f) => /^assets\/vendor-[\w-]+\.js$/.test(f))) fail('на старте нет vendor-чанка (codeSplitting в vite.config.ts)');
+if ([...start].some((f) => f.startsWith('private/'))) fail(`на старте у посетителя приватный файл: ${[...start].join(', ')}`);
+if (gz > START_GZIP_LIMIT) fail(`старт у посетителя ${kb(gz)} gzip > порога ${kb(START_GZIP_LIMIT)}: ${sizes.join(', ')}`);
+else pass(`старт у посетителя ${kb(gz)} gzip ≤ ${kb(START_GZIP_LIMIT)} (${sizes.join(', ')})`);
+
+// ── Карта предзагрузки вкладок ──
+const pre = html.match(/var m=(\{.*?\});try\{/);
+if (!pre) fail('в index.html нет карты предзагрузки вкладок (плагин preload-tab)');
+else {
+  const map = JSON.parse(pre[1]);
+  const urls = Object.values(map).flat();
+  const bad = urls.filter((u) => !u.startsWith('/assets/') || !files.includes(u.slice(1)));
+  if (!map.overview?.length || !map.$uk?.length) fail('в карте предзагрузки нет «Обзора» или украинского словаря');
+  else if (bad.length) fail(`карта предзагрузки ссылается на несуществующие или непубличные файлы: ${bad.join(', ')}`);
+  else pass(`карта предзагрузки: ${Object.keys(map).length - 1} вкладок + $uk, ${new Set(urls).size} файлов`);
+}
+
+// ── Приватный CSS ──
+// Имена классов — как scopedName в vite.config.ts (сборка): '_' + sha256('<путь от app/src>:<класс>') → base64url без -_, 6 символов.
+// Положительный контроль: те же имена обязаны найтись в dist/private/*.css — иначе формула разошлась с vite.config.ts.
+const SRC = 'app/src';
+const privCss = (await readdir(join(SRC, 'private'), { recursive: true })).filter((f) => f.endsWith('.module.css')).map((f) => `private/${f.split(sep).join('/')}`);
+const hashed = [];
+for (const rel of privCss) {
+  const css = (await readFile(join(SRC, rel), 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const local of new Set([...css.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)].map((m) => m[1])))
+    hashed.push('_' + createHash('sha256').update(rel + ':' + local).digest('base64url').replace(/[-_]/g, '').slice(0, 6));
+}
+const readAll = async (pred) => (await Promise.all(files.filter(pred).map((f) => readFile(join(DIST, f), 'utf8')))).join('\n');
+const privOut = await readAll((f) => f.startsWith('private/') && f.endsWith('.css'));
+const pubOut = await readAll((f) => f.startsWith('assets/') && f.endsWith('.css'));
+const has = (txt, c) => new RegExp(`\\.${c}(?![\\w-])`).test(txt);
+const missingPriv = hashed.filter((c) => !has(privOut, c));
+const leaked = hashed.filter((c) => has(pubOut, c));
+if (!hashed.length) fail('не нашёл классов в app/src/private/**/*.module.css');
+else if (missingPriv.length) fail(`классы приватного CSS не найдены в dist/private/*.css (${missingPriv.length} из ${hashed.length}) — формула имён разошлась с vite.config.ts`);
+else if (leaked.length) fail(`приватный CSS попал в dist/assets/*.css: ${leaked.length} классов (${leaked.slice(0, 5).join(', ')})`);
+else pass(`приватный CSS только в dist/private/ (${hashed.length} классов из ${privCss.length} файлов)`);
 
 process.exit(ok ? 0 : 1);
