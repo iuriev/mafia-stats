@@ -48,3 +48,12 @@ export function plain(v: unknown): unknown {
   for (const k of Object.keys(v)) o[k] = plain((v as Record<string, unknown>)[k]);
   return o;
 }
+
+/** Числа — до 12 значащих цифр: Math.pow/exp/log на разных процессорах (macOS arm64 и Linux x64 в CI)
+ *  могут расходиться в последнем бите. Для сравнений, где такое встречается (fcModel). */
+export function approx(v: unknown): unknown {
+  if (typeof v === 'number') return Number.isFinite(v) && !Number.isInteger(v) ? Number(v.toPrecision(12)) : v;
+  if (Array.isArray(v)) return v.map(approx);
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, approx(x)]));
+  return v;
+}

@@ -4,7 +4,7 @@ import i18n from '../../i18n';
 import { makeKey, name } from '../../lib/players';
 import { selectGames } from '../../lib/select';
 import type { PlayerKey, RawData, SrcFilter } from '../../lib/types';
-import { ctxOf, fixture, golden, hasGolden, plain } from '../../test/golden';
+import { approx, ctxOf, fixture, golden, hasGolden, plain } from '../../test/golden';
 import { factSegs, fcFacts, fcLines, fcLineup, fcModel, fcSim, fcStats, fcTips, type Fact } from './forecast';
 
 type In = { fn: string; src?: SrcFilter; per?: string; keys?: (PlayerKey | null)[]; G?: number; me?: PlayerKey };
@@ -42,7 +42,7 @@ describe.skipIf(!hasGolden('forecast'))('прогноз = старые fc*', () 
         const o = out as { P: [PlayerKey, unknown][] };
         expect(plain({ C: st.C, red: st.red, players: st.P.size, P: o.P.map(([k]) => [k, st.P.get(k) ?? null]) })).toEqual(out);
       } else if (fn === 'fcModel') {
-        expect(plain((out as [PlayerKey | null, unknown][]).map(([k]) => [k, fcModel(st, k)]))).toEqual(out);
+        expect(approx(plain((out as [PlayerKey | null, unknown][]).map(([k]) => [k, fcModel(st, k)])))).toEqual(approx(out));
       } else if (fn === 'fcSim') {
         expect(plain(fcSim(st, keys!, G!))).toEqual(out);
       } else if (fn === 'fcFacts') {
