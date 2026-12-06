@@ -38,11 +38,9 @@ test('#вкладка-f<индекс> открывает игрока тольк
 
 test('#compare.<код>-<код>: сравнение двух игроков по прямой ссылке', async ({ page }) => {
   await openTab(page, tab('compare'));
-  // первый из предложенных соперников
-  const cand = main(page)
-    .getByRole('button', { name: /\d+ игр/ })
-    .first();
-  await cand.click();
+  // первый из предложенных соперников — в выпадающем списке «Второй игрок»
+  await main(page).getByRole('button', { name: 'Второй игрок' }).click();
+  await main(page).getByRole('listbox', { name: 'Второй игрок' }).getByRole('option').first().click();
   await expect(page).toHaveURL(/#compare\.[pf]\d+-p5686$/);
   await expect(main(page).getByRole('button', { name: 'Поменять местами' })).toBeVisible();
   await expect(main(page).getByText('Общее', { exact: true })).toBeVisible();
@@ -62,20 +60,24 @@ test('#compare.<код>-<код>: сравнение двух игроков п�
 test('#compare.<A>.<B>-<код>: любые два игрока, ⇄, ссылка; игрок сайта не меняется', async ({ page, mobile, request }) => {
   const d = await siteData(request);
   await openTab(page, tab('compare'));
-  // двое частых соседей с imafia: первый — справа, второй — слева
-  const codes = (
-    await main(page)
-      .locator('[data-cmp^="p"]')
-      .evaluateAll((els) => els.map((e) => e.getAttribute('data-cmp')!))
-  ).slice(0, 2);
+  // двое частых соседей с imafia (в начале списка «Второй игрок»): первый — справа, второй — слева
+  await main(page).getByRole('button', { name: 'Второй игрок' }).click();
+  const opts = main(page).getByRole('listbox', { name: 'Второй игрок' }).getByRole('option');
+  const codes = (await opts.evaluateAll((els) => els.slice(0, 8).map((e) => e.getAttribute('data-code')!))).filter((c) => c.startsWith('p')).slice(0, 2);
   expect(codes).toHaveLength(2);
   const [b, a] = codes as [string, string];
-  await main(page).locator(`[data-cmp="${b}"]`).click();
+  await opts.and(page.locator(`[data-code="${b}"]`)).click();
   await expect(page).toHaveURL(new RegExp(`#compare\\.${b}-p5686$`));
-  const left = main(page).getByRole('searchbox', { name: 'Заменить игрока слева' });
-  await left.fill(d.PL[a.slice(1)]!);
-  // открыт только список слева — код игрока однозначен (ник может быть частью другого ника)
-  await main(page).locator(`[data-cmp="${a}"]`).click();
+  // слева — игрок сайта; справа выбранный, и его нет в списке слева
+  const left = main(page).getByRole('button', { name: /^Игрок слева: KHARKIV$/ });
+  await expect(main(page).getByRole('button', { name: `Игрок справа: ${d.PL[b.slice(1)]}` })).toBeVisible();
+  await left.click();
+  const lopts = main(page).getByRole('listbox', { name: 'Игрок слева' }).getByRole('option');
+  await expect(lopts.first()).toBeVisible();
+  await expect(lopts.and(page.locator(`[data-code="${b}"]`))).toHaveCount(0);
+  await main(page).getByRole('searchbox', { name: 'Найти игрока' }).fill(d.PL[a.slice(1)]!);
+  // код игрока однозначен (ник может быть частью другого ника)
+  await lopts.and(page.locator(`[data-code="${a}"]`)).click();
   await expect(page).toHaveURL(new RegExp(`#compare\\.${a}\\.${b}-p5686$`));
   await expect(page.locator('#sub')).toHaveText(`${d.PL[a.slice(1)]} и ${d.PL[b.slice(1)]}: все игры imafia и fiim, без фильтров`);
   await expect(who(page)).toContainText('KHARKIV');

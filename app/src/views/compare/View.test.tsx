@@ -1,4 +1,4 @@
-// «Сравнение»: экран выбора второго игрока, карточки с цифрами эталона, «⇄», поиск справа и слева,
+// «Сравнение»: экран выбора второго игрока, карточки с цифрами эталона, «⇄», выпадающие списки справа и слева,
 // пара в адресе не меняет игрока сайта, подзаголовок, украинский.
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -26,18 +26,30 @@ describe.skipIf(!hasGolden('compare'))('сравнение', () => {
     stubFetch();
   });
 
-  it('без второго игрока — экран выбора с частыми соседями', async () => {
+  it('без второго игрока — экран выбора: в списке сначала частые соседи', async () => {
+    const user = userEvent.setup();
     history.replaceState(null, '', '/#compare-p5686');
     render(<App />);
     expect(await screen.findByText('Сравнить KHARKIV с игроком', { selector: 'h2' })).toBeInTheDocument();
     const mates = golden<{ fn: string; k: unknown }, [number | string, number][]>('compare').find(
       (c) => c.input.fn === 'cmpMates' && c.input.k === 5686,
     )!.output;
-    const btns = document.querySelectorAll('#cql .wi');
-    expect(btns).toHaveLength(8);
-    expect(btns[0]).toHaveAttribute('data-cmp', 'p' + mates[0]![0]);
-    expect(btns[0]).toHaveTextContent(`${mates[0]![1]} игр`);
-    expect(document.querySelector('#cql .wi .src')).toHaveTextContent('fiim');
+    const btn = screen.getByRole('button', { name: 'Второй игрок' });
+    expect(btn).toHaveAttribute('aria-expanded', 'false');
+    expect(btn).toHaveTextContent('Выбрать игрока');
+    await user.click(btn);
+    expect(btn).toHaveAttribute('aria-expanded', 'true');
+    const opts = within(screen.getByRole('listbox', { name: 'Второй игрок' })).getAllByRole('option');
+    expect(opts.slice(0, 8).map((o) => o.getAttribute('data-code'))).toEqual(
+      mates.map(([k]) => (typeof k === 'number' ? 'p' + k : expect.stringMatching(/^f\d+$/))),
+    );
+    // KHARKIV слева — его в списке нет
+    expect(opts.some((o) => /KHARKIV/.test(o.textContent ?? ''))).toBe(false);
+    expect(screen.getByText(/игроков · сначала частые соседи$/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('searchbox', { name: 'Найти игрока' })).toHaveFocus());
+    await user.click(opts[0]!);
+    await waitFor(() => expect(location.hash).toBe(`#compare.p${mates[0]![0]}-p5686`));
+    expect(await screen.findByText('Общее', { selector: 'section > h3' })).toBeInTheDocument();
   });
 
   it('с аргументом — карточки, цифры как в эталоне', async () => {
@@ -92,14 +104,16 @@ describe.skipIf(!hasGolden('compare'))('сравнение', () => {
     const PL = fixture().PL;
     history.replaceState(null, '', '/#compare.p2554-p5686');
     render(<App />);
-    const left = await screen.findByLabelText('Заменить игрока слева');
-    expect(screen.getAllByPlaceholderText('Другой игрок…')[0]).toBe(left);
-    // справа стоит 2554 — его нет в списке слева
-    await user.type(left, PL[2554]!.slice(0, 4).toLowerCase());
-    expect(within(document.getElementById('cqal')!).queryByRole('button', { name: new RegExp('^.' + PL[2554]!) })).toBeNull();
-    await user.clear(left);
-    await user.type(left, 'notsur');
-    await user.click(within(document.getElementById('cqal')!).getByRole('button', { name: /Notsure/ }));
+    const left = await screen.findByRole('button', { name: 'Игрок слева: KHARKIV' });
+    expect(left).toHaveTextContent(/^KKHARKIV256 игр всего$/);
+    expect(screen.getByRole('button', { name: `Игрок справа: ${PL[2554]}` })).toBeInTheDocument();
+    await user.click(left);
+    // справа стоит 2554 — его нет в списке слева; KHARKIV — отмечен
+    const list = screen.getByRole('listbox', { name: 'Игрок слева' });
+    expect(within(list).queryByRole('option', { name: new RegExp(PL[2554]!) })).toBeNull();
+    expect(within(list).getByRole('option', { name: /KHARKIV/ })).toHaveAttribute('aria-selected', 'true');
+    await user.type(screen.getByRole('searchbox', { name: 'Найти игрока' }), 'notsur');
+    await user.click(within(list).getByRole('option', { name: /Notsure/ }));
     await waitFor(() => expect(location.hash).toMatch(/^#compare\.f\d+\.p2554-p5686$/));
     expect(await screen.findByText('Notsure', { selector: '[data-who="pa"] b' })).toBeInTheDocument();
     expect(document.querySelector('[data-who="pb"] b')).toHaveTextContent(PL[2554]!);
@@ -108,8 +122,9 @@ describe.skipIf(!hasGolden('compare'))('сравнение', () => {
     expect(document.getElementById('sub')).toHaveTextContent(`Notsure и ${PL[2554]}: все игры imafia и fiim, без фильтров`);
     // замена справа сохраняет левого
     const fcode = location.hash.match(/^#compare\.(f\d+)\./)![1];
-    await user.type(screen.getByLabelText('Сравнить с другим игроком'), 'kharkiv');
-    await user.click(within(document.getElementById('cql')!).getByRole('button', { name: /KHARKIV/ }));
+    await user.click(screen.getByRole('button', { name: `Игрок справа: ${PL[2554]}` }));
+    await user.type(screen.getByRole('searchbox', { name: 'Найти игрока' }), 'kharkiv');
+    await user.click(within(screen.getByRole('listbox', { name: 'Игрок справа' })).getByRole('option', { name: /KHARKIV/ }));
     await waitFor(() => expect(location.hash).toBe(`#compare.${fcode}.p5686-p5686`));
     await user.click(screen.getByRole('button', { name: 'Поменять местами' }));
     await waitFor(() => expect(location.hash).toBe(`#compare.${fcode}-p5686`));
@@ -120,22 +135,43 @@ describe.skipIf(!hasGolden('compare'))('сравнение', () => {
     expect(await screen.findByText(/^KHARKIV:/, { selector: '#sub' })).toBeInTheDocument();
   });
 
-  it('поиск находит игрока и открывает сравнение; клик вне поля закрывает список', async () => {
+  it('список справа: клавиши ↑↓ Enter Esc, клик снаружи закрывает, «Никого не нашлось»', async () => {
     const user = userEvent.setup();
     history.replaceState(null, '', '/#compare.p2554-p5686');
     render(<App />);
-    const input = await screen.findByLabelText('Сравнить с другим игроком');
-    expect(document.getElementById('cql')).toBeNull();
-    await user.type(input, 'notsur');
-    expect(within(document.getElementById('cql')!).getByRole('button', { name: /Notsure/ })).toBeInTheDocument();
+    const right = await screen.findByRole('button', { name: /^Игрок справа: / });
+    await user.click(right);
+    expect(screen.getByRole('listbox', { name: 'Игрок справа' })).toBeInTheDocument();
     await user.click(document.body);
-    expect(document.getElementById('cql')).toBeNull();
-    await user.type(input, 'e');
-    await user.click(within(document.getElementById('cql')!).getByRole('button', { name: /Notsure/ }));
-    await waitFor(() => expect(location.hash).toMatch(/^#compare\.f\d+-p5686$/));
-    expect(await screen.findByText('Notsure', { selector: '[data-who="pb"] b' })).toBeInTheDocument();
-    await user.type(screen.getByLabelText('Сравнить с другим игроком'), 'zzzzqqq');
+    expect(screen.queryByRole('listbox', { name: 'Игрок справа' })).toBeNull();
+    await user.click(right);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(right).toHaveFocus();
+    // повторный клик по кнопке закрывает список
+    await user.click(right);
+    await user.click(right);
+    expect(screen.queryByRole('listbox')).toBeNull();
+    await user.click(right);
+    const q = screen.getByRole('searchbox', { name: 'Найти игрока' });
+    await user.type(q, 'zzzzqqq');
     expect(screen.getByText('Никого не нашлось')).toBeInTheDocument();
+    expect(screen.getByText('Найдено: 0')).toBeInTheDocument();
+    await user.clear(q);
+    await user.type(q, 'notsur');
+    const opts = within(screen.getByRole('listbox', { name: 'Игрок справа' })).getAllByRole('option');
+    await user.type(q, '{ArrowDown}{ArrowDown}{ArrowUp}{ArrowUp}{ArrowUp}');
+    // KHARKIV слева — в списке справа его нет
+    expect(opts.some((o) => /KHARKIV/.test(o.textContent ?? ''))).toBe(false);
+    const code0 = opts[0]!.getAttribute('data-code');
+    await user.type(q, '{Enter}');
+    await waitFor(() => expect(location.hash).toBe(`#compare.${code0}-p5686`));
+    const now = await screen.findByRole('button', { name: /^Игрок справа: Notsure/ });
+    // тот же игрок — адрес не меняется
+    await user.click(now);
+    await user.type(screen.getByRole('searchbox', { name: 'Найти игрока' }), 'notsur{Enter}');
+    expect(location.hash).toBe(`#compare.${code0}-p5686`);
+    expect(screen.queryByRole('listbox')).toBeNull();
   });
 
   it('тот же игрок в аргументе — экран выбора; мемо соседей совпадает с эталоном', async () => {
@@ -154,6 +190,7 @@ describe.skipIf(!hasGolden('compare'))('сравнение', () => {
     expect(screen.getByText('В одній команді: перемоги')).toBeInTheDocument();
     expect(document.querySelector('[data-who="pa"]')).toHaveTextContent('KHARKIV256 ігор · 44% перемог');
     expect(screen.getByText(/^Усі ігри imafia і fiim/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Гравець ліворуч: KHARKIV' })).toHaveTextContent('256 ігор усього');
     await setLang('ru');
   });
 });

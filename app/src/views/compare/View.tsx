@@ -1,13 +1,13 @@
 // «Сравнение»: два игрока бок о бок. Адрес #compare.<B>-<игрок сайта> (слева игрок сайта) или
 // #compare.<A>.<B>-<игрок сайта> — пара не меняет игрока сайта для других вкладок. Перенос compare()/cmpList() и
-// обработчиков [data-cmp], #cswap, #cq из site/index.html. Все игры без фильтров бокового меню.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+// «⇄» из site/index.html; игроков выбирают выпадающие списки (PlayerSelect, как выбор игрока сайта). Все игры без фильтров бокового меню.
+import { type ReactNode, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Panel } from '../../components/Panel';
+import { PlayerSelect } from '../../components/PlayerSelect';
 import { navigate, useRoute } from '../../hooks/useRoute';
 import { avg, RN } from '../../lib/format';
-import { whoHits } from '../../lib/nick';
-import { cmpPlayers, code, initial, isF, name } from '../../lib/players';
+import { cmpPlayers, code, initial, name } from '../../lib/players';
 import { buildHash, cmpArg } from '../../lib/route';
 import { CMP_ROLE, cmpMates, cmpMean, cmpPair, cmpPick, cmpSig, cmpStat, type CmpStat, type Pick2 } from '../../lib/stats/compare';
 import type { NickCtx, PlayerKey, Role } from '../../lib/types';
@@ -152,88 +152,36 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** Список игроков для выбора (cmpList): без игрока на другой стороне (skip); пусто — «Никого не нашлось». */
-function CmpList({ ctx, skip, list, onPick }: { ctx: NickCtx; skip: PlayerKey; list: [PlayerKey, number][]; onPick: (k: PlayerKey) => void }) {
+/** Выпадающий список для одной стороны: value — игрок на ней, skip — игрок на другой стороне (его нет в списке);
+ *  mates — без запроса первыми частые соседи skip (экран выбора второго игрока). */
+function Side({
+  ctx,
+  value,
+  skip,
+  label,
+  mates = false,
+  onPick,
+}: {
+  ctx: NickCtx;
+  value: PlayerKey | null;
+  skip: PlayerKey;
+  label: string;
+  mates?: boolean;
+  onPick: (k: PlayerKey) => void;
+}) {
   const { t } = useTranslation();
-  const L = list.filter(([k]) => k !== skip);
-  if (!L.length)
-    return (
-      <div className="empty" style={{ padding: 10 }}>
-        {t('Никого не нашлось')}
-      </div>
-    );
+  const first = useMemo(() => (mates ? cmpMates(ctx, skip, 8).map(([k]) => k) : undefined), [ctx, skip, mates]);
   return (
-    <>
-      {L.map(([k, n]) => (
-        <button key={String(k)} type="button" className="wi" data-cmp={code(ctx.D, k)} onClick={() => onPick(k)}>
-          <span className={'ava' + (isF(k) ? ' f' : '')}>{initial(ctx.D, k)}</span>
-          <span className="nm2">
-            {name(ctx.D, k)}
-            {isF(k) && (
-              <>
-                {' '}
-                <span className="src">fiim</span>
-              </>
-            )}
-          </span>
-          <span className="c">{t('{{count}} игр', { count: n })}</span>
-        </button>
-      ))}
-    </>
-  );
-}
-
-/** Подписи поля поиска: экран выбора второго, замена правого и левого рядом с карточками (поле стоит под своим игроком). */
-const SEARCH = {
-  pick: { id: 'cq', ph: 'Ник второго игрока', lab: 'Ник второго игрока' },
-  b: { id: 'cq', ph: 'Другой игрок…', lab: 'Сравнить с другим игроком' },
-  a: { id: 'cqa', ph: 'Другой игрок…', lab: 'Заменить игрока слева' },
-} as const;
-
-/** Поиск игрока для одной стороны; skip — игрок на другой стороне (его нет в списке), onPick — выбор.
- *  В режиме выбора без запроса — частые соседи skip; рядом с карточками список открывается при вводе
- *  и закрывается кликом вне поля. */
-function CmpSearch({ ctx, skip, side, onPick }: { ctx: NickCtx; skip: PlayerKey; side: keyof typeof SEARCH; onPick: (k: PlayerKey) => void }) {
-  const cards = side !== 'pick';
-  const S = SEARCH[side];
-  const { t } = useTranslation();
-  const [q, setQ] = useState('');
-  const [shown, setShown] = useState(!cards);
-  const box = useRef<HTMLDivElement>(null);
-  const qq = q.trim().toLowerCase();
-  const mates = useMemo(() => (cards ? [] : cmpMates(ctx, skip, 8)), [ctx, skip, cards]);
-  const hits = useMemo(() => (qq ? whoHits(ctx, qq).slice(0, 6) : null), [ctx, qq]);
-
-  useEffect(() => {
-    if (!cards) return;
-    const down = (e: MouseEvent) => {
-      if (box.current && !box.current.contains(e.target as Node)) setShown(false);
-    };
-    document.addEventListener('mousedown', down);
-    return () => document.removeEventListener('mousedown', down);
-  }, [cards]);
-
-  const list = hits ?? (cards ? null : mates);
-  return (
-    <div className={css.cmpq + (side === 'a' ? ' ' + css.qa : '')} ref={box}>
-      <input
-        type="search"
-        id={S.id}
-        placeholder={t(S.ph)}
-        aria-label={t(S.lab)}
-        autoComplete="off"
-        value={q}
-        onChange={(e) => {
-          setQ(e.target.value);
-          setShown(true);
-        }}
-      />
-      {shown && list && (
-        <div className={css.cmpl} id={S.id + 'l'}>
-          <CmpList ctx={ctx} skip={skip} list={list} onPick={onPick} />
-        </div>
-      )}
-    </div>
+    <PlayerSelect
+      className={css.sel}
+      value={value}
+      exclude={skip}
+      first={first}
+      firstFoot={t('игроков · сначала частые соседи')}
+      label={label}
+      placeholder={t('Выбрать игрока')}
+      onChange={onPick}
+    />
   );
 }
 
@@ -255,7 +203,7 @@ function Who({ ctx, k, o, cls }: { ctx: NickCtx; k: PlayerKey; o: CmpStat; cls: 
 /** Перейти к паре A — B (игрок сайта в адресе не меняется). */
 const go = (ctx: NickCtx, A: PlayerKey, B: PlayerKey, meCode: string) => navigate(buildHash('compare', cmpArg(code(ctx.D, A), code(ctx.D, B), meCode), meCode));
 
-function Cards({ ctx, A, B, meCode, arg }: { ctx: NickCtx; A: PlayerKey; B: PlayerKey; meCode: string; arg: string }) {
+function Cards({ ctx, A, B, meCode }: { ctx: NickCtx; A: PlayerKey; B: PlayerKey; meCode: string }) {
   const { t } = useTranslation();
   const { a, b, pa, pb, P } = useMemo(() => {
     const a = cmpStat(ctx, A),
@@ -293,8 +241,8 @@ function Cards({ ctx, A, B, meCode, arg }: { ctx: NickCtx; A: PlayerKey; B: Play
         <Who ctx={ctx} k={B} o={b} cls="pb" />
       </div>
       <div className={css.cmpqs}>
-        <CmpSearch key={'a' + arg} ctx={ctx} skip={B} side="a" onPick={(k) => go(ctx, k, B, meCode)} />
-        <CmpSearch key={'b' + arg} ctx={ctx} skip={A} side="b" onPick={(k) => go(ctx, A, k, meCode)} />
+        <Side ctx={ctx} value={A} skip={B} label={t('Игрок слева')} onPick={(k) => go(ctx, k, B, meCode)} />
+        <Side ctx={ctx} value={B} skip={A} label={t('Игрок справа')} onPick={(k) => go(ctx, A, k, meCode)} />
       </div>
       <div className={css.cmpg}>
         <div className={css.cmpc}>
@@ -373,7 +321,7 @@ export default function CompareView({ arg }: ViewProps) {
   const { me, meCode } = useRoute();
   if (!ctx || me == null) return null;
   const { A, B } = cmpPlayers(ctx, arg, me);
-  if (B != null) return <Cards ctx={ctx} A={A} B={B} meCode={meCode} arg={arg} />;
+  if (B != null) return <Cards ctx={ctx} A={A} B={B} meCode={meCode} />;
   const nm = name(ctx.D, A);
   return (
     <Panel
@@ -385,9 +333,11 @@ export default function CompareView({ arg }: ViewProps) {
       }
     >
       <p className="mut">
-        {t('Найди второго игрока по нику или выбери из тех, с кем')} {nm} {t('чаще всего играет')}.
+        {t('Выбери второго игрока: в начале списка — те, с кем чаще всего играет')} <span data-notr>{nm}</span>.
       </p>
-      <CmpSearch ctx={ctx} skip={A} side="pick" onPick={(k) => go(ctx, A, k, meCode)} />
+      <div className={css.cmpqs + ' ' + css.pick}>
+        <Side ctx={ctx} value={null} skip={A} label={t('Второй игрок')} mates onPick={(k) => go(ctx, A, k, meCode)} />
+      </div>
     </Panel>
   );
 }

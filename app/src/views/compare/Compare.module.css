@@ -203,7 +203,7 @@
   border-radius: 0 4px 4px 0;
 }
 
-/* Поиск игрока: под карточками — два поля, слева и справа */
+/* Выбор игроков: под карточками — два выпадающих списка (PlayerSelect), слева и справа */
 
 .cmpqs {
   display: grid;
@@ -213,52 +213,37 @@
   max-width: 640px;
 }
 
-.cmp .cmpq {
-  position: relative;
+.cmpqs.pick {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 340px;
+}
+
+.sel {
   min-width: 0;
 }
 
-.cmpq input {
+/* на экране выбора второго игрока кнопка без аватара */
+.pick :global(.who-btn) {
+  padding-left: 14px;
+}
+
+.sel :global(.who-btn) {
+  min-width: 0;
   width: 100%;
-  min-height: 42px;
-  font-size: 16px;
-  padding: 0 12px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--ink);
-  box-sizing: border-box;
 }
 
-.cmpl {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(13em, 1fr));
-  gap: 6px;
-  margin-top: 10px;
+.sel :global(.who-txt) {
+  min-width: 0;
 }
 
-.cmp .cmpl {
-  position: absolute;
+.sel :global(.who-txt b) {
+  max-width: none;
+}
+
+/* правый список раскрывается к правому краю, чтобы не уйти за экран */
+.sel + .sel :global(.pop) {
+  left: auto;
   right: 0;
-  top: calc(100% + 4px);
-  width: min(340px, 90vw);
-  grid-template-columns: minmax(0, 1fr);
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 6px;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.15);
-  z-index: 20;
-  margin: 0;
-}
-
-.cmp .qa .cmpl {
-  right: auto;
-  left: 0;
-}
-
-.cmp .cmpl:empty {
-  display: none;
 }
 
 .cmp :global(.note) {
@@ -278,11 +263,17 @@
 
 @media (max-width: 600px) {
   .cmpqs {
+    grid-template-columns: minmax(0, 1fr);
     gap: 6px;
   }
 
-  .cmpq input {
-    padding: 0 8px;
+  .sel :global(.pop) {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .sel + .sel :global(.pop) {
+    left: 0;
   }
 
   .cmp .cr {
