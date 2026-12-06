@@ -93,6 +93,10 @@ function preloadTab(): Plugin {
   };
 }
 
+/** JS-чанк: из app/src/private/** — в private/, остальное — в assets/. */
+const jsName = (c: Rolldown.PreRenderedChunk) =>
+  isPrivate(c.facadeModuleId) || (c.moduleIds.length > 0 && c.moduleIds.every(isPrivate)) ? 'private/[name]-[hash].js' : 'assets/[name]-[hash].js';
+
 export default defineConfig(({ command }) => ({
   root: APP,
   publicDir: resolve(here, 'site/static'),
@@ -110,16 +114,20 @@ export default defineConfig(({ command }) => ({
         // vendor-<хэш>.js: код приложения меняется чаще, а vendor между деплоями остаётся в кэше браузера.
         // Помощники rolldown для CommonJS (react — CJS) он сам кладёт в крошечный rolldown-runtime-<хэш>.js — тоже стабильный.
         codeSplitting: { groups: [{ name: 'vendor', test: /[\\/]node_modules[\\/]/ }] },
-        chunkFileNames: (c) =>
-          isPrivate(c.facadeModuleId) || (c.moduleIds.length > 0 && c.moduleIds.every(isPrivate))
-            ? 'private/[name]-[hash].js'
-            : 'assets/[name]-[hash].js',
+        chunkFileNames: jsName,
         assetFileNames: (a) =>
           a.originalFileNames.length > 0 && a.originalFileNames.every(isPrivate)
             ? 'private/[name]-[hash][extname]'
             : 'assets/[name]-[hash][extname]',
       },
     },
+  },
+  // Web Worker'ы (new Worker(new URL('./x.worker.ts', import.meta.url), { type: 'module' })) Vite собирает отдельной
+  // сборкой — chunkFileNames выше на неё не действуют. Воркер из app/src/private/** (прогноз) — тоже в private/.
+  // Формат es: module-воркер; где он не поддерживается, client.ts считает в основном потоке.
+  worker: {
+    format: 'es' as const,
+    rolldownOptions: { output: { entryFileNames: jsName, chunkFileNames: jsName } },
   },
   server: {
     port: 5173,

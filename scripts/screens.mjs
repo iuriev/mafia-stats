@@ -109,6 +109,8 @@ async function shoot() {
           const mobile = width <= 900;
           const prefix = `${role}-${combo}-`;
           const snap = async (name) => {
+            // расчёт в Web Worker'е закончен (components/Busy.tsx: data-busy, пока идёт)
+            await page.waitForFunction(() => !document.querySelector('[data-busy]'));
             await settle(page);
             await page.screenshot({ path: join(out, prefix + name + '.png'), fullPage: true, animations: 'disabled', caret: 'hide' });
             n++;
@@ -167,6 +169,16 @@ async function shoot() {
             await page.getByRole('textbox', { name: 'Кто сегодня играет' }).fill(fcList);
             await page.getByRole('button', { name: 'Составить прогноз' }).click();
             await page.getByRole('heading', { level: 2, name: 'Прогноз: кто какое место займёт' }).waitFor();
+            // прогноз считается в воркере; прокрутка к результату — через 60 мс после ответа: дождаться её, потом наверх
+            await page.waitForFunction(() => !document.querySelector('[data-busy]'));
+            await page.waitForTimeout(300);
+            // плавная прокрутка к результату (длинная на 390 px) — дождаться, пока она остановится
+            for (let y = -1, i = 0; i < 40; i++) {
+              const ny = await page.evaluate(() => scrollY);
+              if (ny === y) break;
+              y = ny;
+              await page.waitForTimeout(150);
+            }
             await page.evaluate(() => scrollTo(0, 0));
             await snap('forecast-result');
           }
@@ -184,11 +196,11 @@ async function shoot() {
   for (const p of problems) console.log('ВНИМАНИЕ ' + p);
 }
 
-/** Данные загружены, раздел нарисован. */
+/** Данные загружены, раздел нарисован, расчёты в воркерах (data-busy) закончены. */
 async function ready(page) {
   await page.waitForFunction(() => {
     const t = document.body.innerText;
-    return !!document.querySelector('h1') && !/Загружаю данные…|Проверяю доступ…|Завантажую дані…|Перевіряю доступ…/.test(t);
+    return !!document.querySelector('h1') && !document.querySelector('[data-busy]') && !/Загружаю данные…|Проверяю доступ…|Завантажую дані…|Перевіряю доступ…/.test(t);
   });
 }
 

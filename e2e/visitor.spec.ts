@@ -21,6 +21,14 @@ test('все вкладки открываются из меню', async ({ page
   }
 });
 
+test('«Визуализации → Партнёры»: точки считаются в публичном Web Worker\'е', async ({ page }) => {
+  const worker = page.waitForEvent('worker');
+  await openTab(page, PUBLIC_TABS.find((s) => s.tab === 'viz')!);
+  expect(new URL((await worker).url()).pathname).toMatch(/^\/assets\/net\.worker-[\w-]+\.js$/);
+  await expect(page.locator('[data-busy]')).toHaveCount(0);
+  await expect(main(page).locator('#vzbox svg circle').first()).toBeVisible();
+});
+
 test('«Разбор игры» открывается из «Видео с играми»', async ({ page }) => {
   await openTab(page, PUBLIC_TABS.find((s) => s.tab === 'videos')!);
   await main(page).getByRole('link', { name: /Разбор игры/ }).first().click();

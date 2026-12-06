@@ -26,12 +26,18 @@ const open = async (fq = LIST, fgn = 6, hash = 'forecast-p5686') => {
   render(<App />);
   await screen.findByText('Кто сегодня играет', { selector: 'h2' });
 };
+/** Прогноз считается асинхронно (Web Worker; в jsdom его нет — запасной путь в основном потоке). */
+const result = async () => {
+  await screen.findByText('Прогноз: кто какое место займёт', { selector: 'h2' });
+  await waitFor(() => expect(document.querySelector('[data-busy]')).toBeNull());
+};
 
 describe.skipIf(!hasGolden('forecast'))('подготовка к игре', () => {
   beforeEach(() => vi.useRealTimers());
 
   it('список → «Кого я узнал», прогноз как в эталоне fcSim', async () => {
     await open();
+    await result();
     const rows = [...document.querySelectorAll('[data-fpb]')];
     expect(rows).toHaveLength(8);
     expect(rows[1]).toHaveTextContent('Cappuccino');
@@ -65,6 +71,7 @@ describe.skipIf(!hasGolden('forecast'))('подготовка к игре', () =
 
   it('состав за столом, факты и советы', async () => {
     await open();
+    await result();
     const D = fixture(), ctx = ctxOf(D);
     const { A } = selectGames(D, makeKey(ctx), { src: 'all', per: 'all' }, D.ME);
     const keys = KEYS.filter((k): k is PlayerKey => k != null);
@@ -96,6 +103,7 @@ describe.skipIf(!hasGolden('forecast'))('подготовка к игре', () =
   it('12 игроков (больше стола): цифры как в эталоне; «ты» в прогнозе — владелец, советы — выбранному', async () => {
     const L12 = 'KHARKIV\nCappucino\nКайфова\nЛегенда 8\nЕкстазі\nНаомі\nЕрих\nNotsure\nБілка VN\nKOBRA\nШило\nНовичок Петя';
     await open(L12, 4, 'forecast-p2554');
+    await result();
     const sim = golden<{ fn: string; keys: unknown[]; G: number }, SimRow[]>('forecast').find((c) => c.input.fn === 'fcSim' && c.input.keys.length === 12)!;
     expect(sim.input.G).toBe(4);
     const exp = [...sim.output].sort((a, b) => b.mean - a.mean);
@@ -165,11 +173,13 @@ describe.skipIf(!hasGolden('forecast'))('подготовка к игре', () =
     expect(useSettings.getState().S.fq).toBe('KHARKIV\nCappuccino');
     expect(document.querySelector('#fcres')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Составить прогноз' }));
+    await result();
     expect(document.querySelectorAll('#fcres tbody tr')).toHaveLength(2);
   });
 
   it('украинский', async () => {
     await open();
+    await result();
     await act(() => setLang('uk'));
     expect(screen.getByText('Хто сьогодні грає', { selector: 'h2' })).toBeInTheDocument();
     expect(document.querySelector('#fcres .summary')).toHaveTextContent('Фаворит — Cappuccino: у середньому ≈');

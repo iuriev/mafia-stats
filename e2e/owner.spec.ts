@@ -58,6 +58,26 @@ test('«Подготовка к игре»: список ников → прог
   await expect(box).toHaveValue('');
 });
 
+test('прогноз считается в Web Worker\'е из dist/private/: владельцу JS без кэша, посетителю 404', async ({ page, mobile, request, playwright, baseURL }) => {
+  await openPriv(page, mobile, 'Подготовка к игре', 'Подготовка к игре');
+  const d = await siteData(request);
+  const nicks = Object.values(d.PL).slice(0, 2);
+  await main(page).getByRole('textbox', { name: 'Кто сегодня играет' }).fill(nicks.join('\n'));
+  const res = page.waitForResponse((r) => /\/private\/sim\.worker-[\w-]+\.js$/.test(new URL(r.url()).pathname));
+  const worker = page.waitForEvent('worker');
+  await main(page).getByRole('button', { name: 'Составить прогноз' }).click();
+  const r = await res;
+  expect(r.status()).toBe(200);
+  expect(r.headers()['content-type'] ?? '').toMatch(/javascript/);
+  expect(r.headers()['cache-control'] ?? '').toMatch(/no-store/);
+  expect((await worker).url()).toBe(r.url());
+  await expect(main(page).getByRole('heading', { level: 2, name: 'Прогноз: кто какое место займёт' })).toBeVisible();
+  await expect(page.locator('[data-busy]')).toHaveCount(0);
+  const anon = await playwright.request.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
+  expect((await anon.get(new URL(r.url()).pathname)).status()).toBe(404);
+  await anon.dispose();
+});
+
 test('«Ники»: таблица сопоставления открывается (без сохранения)', async ({ page, mobile }) => {
   await openPriv(page, mobile, /^Ники imafia/, /Ники imafia ↔ fiim/);
   await expect(main(page).getByRole('heading', { level: 2, name: 'Сопоставление ников' })).toBeVisible();

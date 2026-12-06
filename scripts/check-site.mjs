@@ -16,7 +16,8 @@ import { join, relative, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 // Строки, которые встречаются только в приватном коде. Дополнять по мере переноса приватных разделов.
-const PRIVATE_MARKERS = ['run_analysis', 'Тёмные лошадки', 'Сопоставление ников', 'сидел на {{slot}}-м слоте'];
+// forecast_sim_worker — подпись Web Worker'а прогноза (app/src/private/forecast/simCompute.ts SIM_MARKER).
+const PRIVATE_MARKERS = ['run_analysis', 'Тёмные лошадки', 'Сопоставление ников', 'сидел на {{slot}}-м слоте', 'forecast_sim_worker'];
 
 const DIST = 'dist';
 let ok = true;
@@ -34,6 +35,13 @@ const files = (await readdir(DIST, { recursive: true, withFileTypes: true }))
 const privJs = files.filter((f) => f.startsWith('private/') && f.endsWith('.js'));
 if (privJs.length) pass(`приватные чанки: ${files.filter((f) => f.startsWith('private/')).join(', ')}`);
 else fail('в dist/private/ нет ни одного .js — приватный код не отделился');
+
+// Web Worker прогноза собирается отдельной сборкой Vite (worker в vite.config.ts) — он тоже должен лечь в private/.
+const simWorker = [];
+for (const f of files.filter((f) => /\.worker-[\w-]+\.js$/.test(f)))
+  if ((await readFile(join(DIST, f), 'utf8')).includes('forecast_sim_worker')) simWorker.push(f);
+if (simWorker.length === 1 && simWorker[0].startsWith('private/')) pass(`воркер прогноза приватный: ${simWorker[0]}`);
+else fail(`воркер прогноза должен быть один и в dist/private/, найдено: ${simWorker.join(', ') || 'ничего'}`);
 
 if (files.includes('videos.json') && !files.includes('private/videos.json')) pass('база видео публичная: dist/videos.json');
 else fail('нет dist/videos.json (или осталась старая dist/private/videos.json)');
