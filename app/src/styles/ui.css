@@ -308,6 +308,14 @@ tr.sel {
   cursor: pointer;
 }
 
+/* Ссылка-кнопка: у <a> текст сам по вертикали не центрируется (у <button> — центрируется). */
+a.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
 .btn:disabled {
   opacity: .5;
   cursor: default;
