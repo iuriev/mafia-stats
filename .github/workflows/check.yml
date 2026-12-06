@@ -8,17 +8,16 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - run: npm ci --omit=dev
-      - run: node scripts/build-site.mjs
-      - name: Синтаксис страницы и украинский перевод
-        run: node scripts/check-site.mjs && node scripts/check-i18n.mjs
+      - run: npm ci
+      - name: Сборка, типы, тесты, проверка dist
+        run: npm run check
       - name: Синтаксис функций и приложения
         run: |
           for f in worker/index.js functions/_middleware.js functions/_lib/*.js functions/api/*.js scripts/*.mjs; do node --check "$f"; done

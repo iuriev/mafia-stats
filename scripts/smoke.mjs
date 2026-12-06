@@ -12,14 +12,25 @@ const check = (name, cond, extra = '') => { console.log(`${cond ? 'ок  ' : 'FA
 const get = (p, opt = {}) => fetch(BASE + p, { redirect: 'manual', ...opt });
 
 const anon = await (await get('/')).text();
+// Имя приватного JS-чанка берётся из публичного скрипта страницы (там список чанков для import()).
+let privChunk = null, pubJs = '';
+for (const src of anon.matchAll(/<script\b[^>]*\bsrc="(\/[^"]+\.js)"/g)) {
+  const js = await (await get(src[1])).text();
+  pubJs += js;
+  privChunk ??= js.match(/private\/[\w.-]+\.js/)?.[0] ?? null;
+}
 check('главная открывается', anon.includes('<title>'));
-check('посетитель не получает приватный код', !anon.includes('function forecast()'));
-check('посетитель не владелец', anon.includes('const SRV_OWNER=false'));
-check('/private/app.js закрыт', (await get('/private/app.js')).status === 404);
+check('посетитель не получает приватный код', !anon.includes('run_analysis') && !pubJs.includes('run_analysis'));
+check('посетитель не владелец', anon.includes('window.__OWNER__=false'));
+check('публичный скрипт ссылается на приватный чанк', !!privChunk, privChunk || '');
+if (privChunk) check(`/${privChunk} закрыт для посетителя`, (await get('/' + privChunk)).status === 404);
 check('/api/ask без входа закрыт', (await get('/api/ask', { method: 'POST', body: '{}' })).status === 401);
 check('/api/nickmap PUT без входа закрыт', (await get('/api/nickmap', { method: 'PUT', body: '{"ov":{}}' })).status === 401);
 const d = await (await get('/data.json')).json().catch(() => null);
 check('data.json загружается', !!d && Array.isArray(d.G) && d.G.length > 1000, d ? `${d.G.length} игр, данные на ${d.updated}` : '');
+const vr = await get('/videos.json');
+const vj = vr.ok ? await vr.json().catch(() => null) : null;
+check('/videos.json отдаётся посетителю', !!vj && typeof vj.G === 'object' && typeof vj.V === 'object', vj ? `${Object.keys(vj.G).length} игр с видео` : String(vr.status));
 check('неверный пароль отклонён', (await get('/api/login', { method: 'POST', body: '{"password":"definitely-wrong"}' })).status === 401);
 
 if (!password) {
@@ -29,7 +40,13 @@ if (!password) {
   const cookie = (r.headers.get('set-cookie') || '').split(';')[0];
   check('вход по паролю', r.status === 200 && cookie.startsWith('ms_owner='));
   const own = await (await get('/', { headers: { cookie } })).text();
-  check('владелец получает приватный код', own.includes('function forecast()') && own.includes('const SRV_OWNER=true'));
+  check('владелец отмечен на странице', own.includes('window.__OWNER__=true'));
+  if (privChunk) {
+    const pr = await get('/' + privChunk, { headers: { cookie } });
+    const body = pr.status === 200 ? await pr.text() : '';
+    check(`владелец получает /${privChunk}`, body.includes('run_analysis'), String(pr.status));
+    check('приватный чанк не кэшируется публично', /private/.test(pr.headers.get('cache-control') || '') && /no-store/.test(pr.headers.get('cache-control') || ''), pr.headers.get('cache-control') || 'нет заголовка');
+  }
   check('сессия владельца', (await (await get('/api/session', { headers: { cookie } })).json()).owner === true);
 }
 console.log(fails ? `\n${fails} проверок не прошло` : '\nвсё в порядке');

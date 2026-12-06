@@ -1,0 +1,87 @@
+.rows {
+  display: grid;
+  gap: 8px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(96px, 150px) minmax(0, 1fr) 40px auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.row:not(.after) + .after {
+  margin-top: 8px;
+}
+
+.lab {
+  color: var(--mut);
+  white-space: nowrap;
+}
+
+.bar {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--line);
+}
+
+.fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--ink) 45%, var(--line));
+}
+
+.up {
+  background: var(--ok);
+}
+
+.down {
+  background: var(--red);
+}
+
+.exp {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+
+.pct {
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.cnt {
+  color: var(--mut);
+  font-size: 13px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.verdict {
+  margin: 10px 0 0;
+  font-weight: 600;
+}
+
+@media (max-width: 480px) {
+  .row {
+    grid-template-columns: 84px minmax(0, 1fr) 34px auto;
+    gap: 8px;
+    font-size: 13px;
+  }
+
+  .lab {
+    white-space: normal;
+    line-height: 1.2;
+  }
+
+  .cnt {
+    font-size: 12px;
+  }
+}

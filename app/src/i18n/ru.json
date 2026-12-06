@@ -1,0 +1,18 @@
+{
+ "{{count}} игр_one": "{{count}} игра",
+ "{{count}} игр_few": "{{count}} игры",
+ "{{count}} игр_many": "{{count}} игр",
+ "{{count}} игр_other": "{{count}} игры",
+ "{{count}} игр всего_one": "{{count}} игра всего",
+ "{{count}} игр всего_few": "{{count}} игры всего",
+ "{{count}} игр всего_many": "{{count}} игр всего",
+ "{{count}} игр всего_other": "{{count}} игры всего",
+ "{{count}} раз_one": "{{count}} раз",
+ "{{count}} раз_few": "{{count}} раза",
+ "{{count}} раз_many": "{{count}} раз",
+ "{{count}} раз_other": "{{count}} раза",
+ "{{count}} вечеров_one": "{{count}} вечер",
+ "{{count}} вечеров_few": "{{count}} вечера",
+ "{{count}} вечеров_many": "{{count}} вечеров",
+ "{{count}} вечеров_other": "{{count}} вечера"
+}

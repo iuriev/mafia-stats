@@ -41,7 +41,7 @@ jobs:
           node-version: 22
           cache: npm
       - if: steps.q.outputs.n != '0'
-        run: npm ci --omit=dev
+        run: npm ci  # с devDependencies: build-site собирает интерфейс через Vite
       - name: Разобрать игры
         if: steps.q.outputs.n != '0'
         env:

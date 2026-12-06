@@ -1,7 +1,7 @@
 // Работает перед каждым запросом к страницам и /api (см. dist/_routes.json).
-//  • /private/* напрямую не отдаётся никому.
-//  • В главную страницу для владельца вставляется приватный код (private/app.js)
-//    и флаг владельца; остальные получают страницу без приватных разделов.
+//  • /private/* (приватные чанки интерфейса) — только владельцу, остальным 404.
+//  • В главной странице подменяется флаг владельца window.__OWNER__; приватные чанки
+//    интерфейс грузит сам через import(), если флаг true.
 import { isOwner } from './_lib/auth.js';
 
 export async function onRequest(ctx) {
@@ -10,18 +10,19 @@ export async function onRequest(ctx) {
   const owner = await isOwner(request, env);
   ctx.data.owner = owner;
 
-  if (url.pathname.startsWith('/private/')) return new Response('Not found', { status: 404 });
+  if (url.pathname.startsWith('/private/')) {
+    if (!owner) return new Response('Not found', { status: 404 });
+    // Приватный ответ владельцу: не кэшировать в общих кэшах (статика по умолчанию публичная).
+    const res = await next();
+    const r = new Response(res.body, res);
+    r.headers.set('cache-control', 'private, no-store');
+    return r;
+  }
 
   if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
     const res = await next();
     if (!res.ok) return res;
-    let html = await res.text();
-    let priv = '';
-    if (owner) {
-      const p = await env.ASSETS.fetch(new URL('/private/app.js', url));
-      if (p.ok) priv = await p.text();
-    }
-    html = html.replace('/*@@PRIVATE@@*/', () => priv).replace('/*@@OWNER@@*/false', owner ? 'true' : 'false');
+    const html = (await res.text()).replace('/*@@OWNER@@*/false', owner ? 'true' : 'false');
     return new Response(html, {
       status: res.status,
       headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' },

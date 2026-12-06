@@ -6,20 +6,42 @@
   "description": "Статистика клубной спортивной мафии: imafia.org + fiim.world",
   "scripts": {
     "build": "node scripts/build-site.mjs",
-    "check": "npm run build && node scripts/check-site.mjs && node scripts/check-i18n.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run build && npm run typecheck && npm test && node scripts/check-site.mjs",
     "smoke": "node scripts/smoke.mjs",
     "dev": "npm run build && wrangler dev --port 8788",
+    "dev:ui": "vite",
     "deploy": "npm run build && wrangler deploy",
     "data:update": "node scripts/update-imafia.mjs",
     "data:check": "node scripts/update-imafia.mjs --dry"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12"
   },
   "dependencies": {
-    "node-html-parser": "^7.0.1"
+    "i18next": "^27.2.11",
+    "node-html-parser": "^7.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-i18next": "^18.0.3",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.14",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.0.1",
+    "pixelmatch": "^8.0.0",
+    "pngjs": "^7.0.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2",
     "wrangler": "^4.0.0"
   }
 }
