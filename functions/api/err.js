@@ -8,7 +8,7 @@
 import { json } from '../_lib/auth.js';
 
 export const MAX_BODY = 8192;
-export const DAY_CAP = 200;
+export const DAY_CAP = 50; // ×3 записи = до 150 из 1000 бесплатных в сутки, общих с правками ников
 const TTL = 30 * 86400;
 const enc = new TextEncoder();
 
