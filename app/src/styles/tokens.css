@@ -1,0 +1,36 @@
+/* Общие стили (глобальные), часть 1 из 4: переменные. Порядок подключения — app/src/main.tsx: tokens → base → shell → ui.
+   Стили одного раздела — в CSS Modules рядом с ним (views/<раздел>/<Раздел>.module.css, приватные — в app/src/private/).
+
+   VOICE everyday analytics of a hobby: calm, exact, easy to scan
+   IDEA a referee's game protocol: seats 1-10, red town vs black mafia, role badges
+   PICTURE role cards, win-rate curve, evening strip; bars and tables everywhere else
+   COLOUR white ground, ink, town red, mafia graphite, sheriff gold; same at night
+   TYPE Manrope throughout, heavy weight for figures
+   LAYOUT left sidebar nav + sticky filter bar on desktop; top scroll nav and stacked filters on phones */
+
+/* Цвета. light-dark(светлая, тёмная): тема следует системной; :root[data-theme] — ручной выбор в настройках */
+
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff,#111114);
+  --side: light-dark(#f4f4f6,#17171b);
+  --ink: light-dark(#17171c,#ececf1);
+  --mut: light-dark(#6a6a75,#9b9ba8);
+  --line: light-dark(#e3e3e8,#2a2a31);
+  --pan: light-dark(#f6f6f8,#1a1a1f);
+  --red: light-dark(#d7263d,#ff5a6e);
+  --blk: light-dark(#2a2a33,#c9c9d3);
+  --gold: light-dark(#b07d0c,#e8b53a);
+  --soft: light-dark(#fdeef0,#2a1418);
+  --ok: light-dark(#18794e,#4cc38a);
+  --club: light-dark(#2563c9,#5b9bff);
+  --pv: light-dark(#7b3fe4,#a78bfa);
+}
+
+:root[data-theme=light] {
+  color-scheme: light;
+}
+
+:root[data-theme=dark] {
+  color-scheme: dark;
+}

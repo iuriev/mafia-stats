@@ -9,17 +9,18 @@ import { atSeat, heatBg, ROLES, seatRows, wn } from '../../lib/stats/seats';
 import type { MyGame } from '../../lib/types';
 import { useSel } from '../overview/useSel';
 import { SeatRank } from './SeatRank';
+import css from './Seats.module.css';
 
 /** Ячейка «Я в городе / Я в мафии»: полоса и процент. */
 function TeamCell({ list, color }: { list: MyGame[]; color: string }) {
   const { n, w } = wn(list);
-  if (!n) return <span className="tm-c mut">—</span>;
+  if (!n) return <span className={css['tm-c'] + ' mut'}>—</span>;
   return (
-    <span className="tm-c">
-      <span className="tm-t">
+    <span className={css['tm-c']}>
+      <span className={css['tm-t']}>
         <span style={{ width: (w * 100) / n + '%', background: color }}></span>
       </span>
-      <span className="tm-v">
+      <span className={css['tm-v']}>
         <b>{pct(w, n)}</b> <span className="mut">{w}/{n}</span>
       </span>
     </span>
@@ -29,10 +30,10 @@ function TeamCell({ list, color }: { list: MyGame[]; color: string }) {
 /** Клетка тепловой карты; у «Все роли» класс allr вместо mut (как в старом replace('<td','<td class="allr"')). */
 function HeatCell({ list, all }: { list: MyGame[]; all?: boolean }) {
   const { n, w } = wn(list);
-  if (!n) return <td className={all ? 'allr' : 'mut'}>—</td>;
+  if (!n) return <td className={all ? css.allr : 'mut'}>—</td>;
   const bg = heatBg(w, n);
   return (
-    <td className={all ? 'allr' : undefined} style={{ background: bg ?? 'transparent' }}>
+    <td className={all ? css.allr : undefined} style={{ background: bg ?? 'transparent' }}>
       <b>{pct(w, n)}</b> <span className="mut">{w}/{n}</span>
     </td>
   );
@@ -72,8 +73,8 @@ export default function Seats() {
         </ClipBars>
       </Panel>
       <Panel title="Мои победы по месту: за город и за мафию">
-        <div className="tm">
-          <div className="tm-h">
+        <div className={css.tm}>
+          <div className={css['tm-h']}>
             <span></span>
             <span>{t('Я в городе')}</span>
             <span>{t('Я в мафии')}</span>
@@ -81,8 +82,8 @@ export default function Seats() {
           {r.map((x) => {
             const a = atSeat(M, x.s);
             return (
-              <div className="tm-r" key={x.s}>
-                <span className="tm-s">{seat(x.s)}</span>
+              <div className={css['tm-r']} key={x.s}>
+                <span className={css['tm-s']}>{seat(x.s)}</span>
                 <TeamCell list={a.filter((g) => g.role < 3)} color="var(--red)" />
                 <TeamCell list={a.filter((g) => g.role >= 3)} color="var(--blk)" />
               </div>
@@ -92,7 +93,7 @@ export default function Seats() {
         <p className="note">{t('«Я в городе» — мирный или шериф, «Я в мафии» — мафия или дон. Процент — как часто я выигрывал на этом месте за эту команду.')}</p>
       </Panel>
       <Panel title="Мой процент побед по месту и роли" className="full">
-        <ClipTable rows={r.length} className="heat">
+        <ClipTable rows={r.length} className={css.heat}>
           <thead>
             <tr>
               <th>{t('Место')}</th>

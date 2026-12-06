@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Panel } from '../../components/Panel';
 import { seatRank, seatRankView, seatTag, type RankRow, type SeatTag } from '../../lib/stats/seats';
 import type { MyGame } from '../../lib/types';
+import css from './Seats.module.css';
 
 const TAG: Record<SeatTag, [string, string]> = {
   few: ['t-none', 'мало игр'],
@@ -26,20 +27,20 @@ export function SeatRank({ M }: { M: MyGame[] }) {
     ));
   return (
     <Panel title="На каком месте мне лучше играть" className="full">
-      <div className="srs">
+      <div className={css.srs}>
         {sorted.map((r) => {
           const w = (Math.abs(r.d) / span) * 50;
           const pos = r.d >= 0;
           const [cls, lab] = TAG[seatTag(r)];
           return (
-            <div className="sr" key={r.s}>
-              <span className="sr-s">
+            <div className={css.sr} key={r.s} data-seat={r.s}>
+              <span className={css['sr-s']}>
                 {t('Место')} {r.s}
               </span>
-              <span className="sr-t">
-                <span className="sr-mid"></span>
+              <span className={css['sr-t']}>
+                <span className={css['sr-mid']}></span>
                 <span
-                  className="sr-f"
+                  className={css['sr-f']}
                   style={{
                     ...(pos ? { left: '50%', background: 'hsl(140 55% 42%)' } : { right: '50%', background: 'hsl(355 65% 52%)' }),
                     width: w + '%',
@@ -47,7 +48,7 @@ export function SeatRank({ M }: { M: MyGame[] }) {
                   }}
                 ></span>
               </span>
-              <span className="sr-v">
+              <span className={css['sr-v']}>
                 <b>{Math.round(r.p * 100)}%</b> <span className="mut">{r.w}/{r.n}</span>
               </span>
               <span>

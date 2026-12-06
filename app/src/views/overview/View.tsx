@@ -12,6 +12,7 @@ import { focusGameLater } from '../games/focus';
 import { CumChart } from './CumChart';
 import { EveningOrder } from './EveningOrder';
 import { MyRecords } from './Records';
+import css from './Overview.module.css';
 import { useSel } from './useSel';
 
 const KPI = ['игр', 'побед', 'побед за город', 'побед за мафию', 'доп. балл за игру', 'раз убит первым'];
@@ -43,12 +44,12 @@ export default function Overview() {
           </div>
         ))}
       </div>
-      <div className="roles full">
+      <div className={css.roles + ' full'}>
         {o.roles.map((x) => (
-          <div className={'rc r' + x.r} key={x.r}>
-            <div className="n">{t(RN[x.r])}</div>
-            <div className="v">{x.pct}</div>
-            <div className="s">
+          <div className={css.rc + ' ' + css['r' + x.r]} key={x.r} data-rc={x.r}>
+            <div className={css.n}>{t(RN[x.r])}</div>
+            <div className={css.v}>{x.pct}</div>
+            <div className={css.s}>
               {t('{{count}} побед из {{total}}', { count: x.w, total: x.n })} {t('· допы')} {x.exS}
             </div>
           </div>
@@ -90,18 +91,18 @@ export default function Overview() {
         </ClipTable>
       </Panel>
       <Panel title="Вечер за вечером" className="full">
-        <div className="eve">
+        <div className={css.eve}>
           {shown.map(([d, gs]) => (
-            <div className="ev" key={d}>
+            <div className={css.ev} key={d} data-day={d}>
               <span className="mut">{fd(d)}</span>
-              <span className="chips">
+              <span className={css.chips}>
                 {gs.map((g) => {
                   const c = g.role >= 3 ? 'var(--blk)' : g.role === 2 ? 'var(--gold)' : 'var(--red)';
                   return (
                     <button
                       key={g.id}
                       type="button"
-                      className={'chip' + (g.won ? ' w' : '')}
+                      className={css.chip + (g.won ? ' ' + css.w : '')}
                       data-g={g.id}
                       title={`${gameTitle(t, g)} · ${t(RN[g.role])} · ${t(g.won ? 'победа' : 'поражение')}`}
                       style={{ borderColor: c, background: g.won ? c : undefined }}

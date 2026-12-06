@@ -5,6 +5,7 @@ import { name } from '../../lib/players';
 import type { RawData } from '../../lib/types';
 import type { Lineup } from '../lib/forecast';
 import { rich } from '../lib/rich';
+import css from './Forecast.module.css';
 
 const P1 = (x: number) => Math.round(x * 100) + '%';
 
@@ -12,9 +13,9 @@ export function FcLineup({ D, lu }: { D: RawData; lu: Lineup }) {
   const { t } = useTranslation();
   const { ks, L, NL, lv, GG, red, cr, rows } = lu;
   const lvl = (
-    <div className="lvls">
+    <div className={css.lvls}>
       {lv.map(([l, n]) => (
-        <span key={l} className={'lvl' + (l === L ? ' on' : '')}>
+        <span key={l} className={css.lvl + (l === L ? ' ' + css.on : '')} aria-current={l === L ? 'true' : undefined}>
           <b>{n}</b> {l === ks.length ? t('всем составом') : t('≥{{l}} из {{n}}', { l, n: ks.length })}
         </span>
       ))}
@@ -33,7 +34,7 @@ export function FcLineup({ D, lu }: { D: RawData; lu: Lineup }) {
     <Panel title={title} className="full" id="fcline">
       {lvl}
       <div className="tw">
-        <table className="fct">
+        <table className={css.fct}>
           <thead>
             <tr>
               <th>{t('Игрок')}</th>

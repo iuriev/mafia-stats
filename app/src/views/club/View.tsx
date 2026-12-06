@@ -14,6 +14,7 @@ import { useData } from '../../stores/data';
 import { setS, useS } from '../../stores/settings';
 import type { ViewProps } from '../registry';
 import { useSnapCols } from '../rivals/snap';
+import css from './Club.module.css';
 import { ClubRecords } from './Records';
 
 const CMIN = [1, 5, 10, 20, 50, 100, 200, 300, 400, 500];
@@ -128,7 +129,7 @@ export default function ClubView(_: ViewProps) {
       </div>
       {o && <Detail D={D} o={o} />}
       {!mobile && (
-        <nav className="jump full" aria-label={t('Разделы страницы')}>
+        <nav className={css.jump + ' full'} aria-label={t('Разделы страницы')}>
           <a href="#" data-jump="sec-rec" onClick={(e) => jump(e, 'sec-rec')}>
             {t('Рекорды клуба')}
           </a>

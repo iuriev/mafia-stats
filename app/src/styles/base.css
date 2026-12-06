@@ -1,0 +1,89 @@
+/* Общие стили, часть 2 из 4: сброс, шрифт, заголовки, поля ввода. */
+
+/* Сброс и страница */
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.5 Manrope,system-ui,sans-serif;
+  overflow-x: clip;
+}
+
+/* Поля и кнопки: шрифт страницы */
+
+button,
+select,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Заголовки, единый вид полей ввода, рамка фокуса */
+
+h1 {
+  font-size: clamp(24px,3vw,32px);
+  line-height: 1.1;
+  margin: 0;
+  font-weight: 800;
+  letter-spacing: -.02em;
+}
+
+select,
+input[type=text],
+input[type=search] {
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  padding: 0 12px;
+  font-size: 16px;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+a:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+}
+
+h2 {
+  font-size: 18px;
+  margin: 0 0 12px;
+  font-weight: 800;
+  letter-spacing: -.01em;
+}
+
+/* Телефон (до 700 px): шрифт и заголовки мельче */
+
+@media (max-width: 700px) {
+  body {
+    font-size: 15px;
+  }
+
+  h1 {
+    font-size: 24px;
+  }
+
+  h2 {
+    font-size: 17px;
+    line-height: 1.25;
+  }
+}

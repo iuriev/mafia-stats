@@ -7,6 +7,7 @@ import type { NickCtx } from '../../lib/types';
 import { setS, useS } from '../../stores/settings';
 import type { Line } from '../lib/forecast';
 import { FcPicker } from './Picker';
+import css from './Forecast.module.css';
 
 const GAMES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12];
 const grow = (t: HTMLTextAreaElement) => {
@@ -37,10 +38,10 @@ export function FcInput({ ctx, rows, known, onGo, onClear, onPick, onTake }: Pro
   const ph = `${t('Вставь список игроков — по одному в строке или через запятую.')}\n${t('Номера, точки и лишние пробелы уберу сам.')}\n\n1. KHARKIV\n2. Sarmat\n3. Білка…`;
   return (
     <Panel title={t('Кто сегодня играет')} className="full">
-      <div className="fc-in">
+      <div className={css['fc-in']}>
         <div>
           <textarea id="fq" ref={ta} spellCheck={false} placeholder={ph} value={fq} onChange={(e) => setS({ fq: e.target.value })} aria-label={t('Кто сегодня играет')} />
-          <div className="fc-ctl">
+          <div className={css['fc-ctl']}>
             <button className="btn" id="fgo" type="button" onClick={onGo}>
               {t('Составить прогноз')}
             </button>
@@ -112,17 +113,17 @@ function Recognized({ ctx, rows, onPick }: { ctx: NickCtx; rows: Line[]; onPick:
     });
   }, []);
   return (
-    <div className="fcm" ref={box}>
+    <div className={css.fcm} ref={box}>
       {rows.map((r) => {
         const [cls, lab] = ST[r.dup ? 'dup' : r.st]!;
         return (
           <div key={r.q} style={{ display: 'contents' }}>
-            <span className="q" title={r.q}>
+            <span className={css.q} title={r.q}>
               {r.q}
             </span>
             <button
               type="button"
-              className={'fpb' + (r.k == null ? ' none' : '')}
+              className={css.fpb + (r.k == null ? ' ' + css.none : '')}
               data-fpb={r.q}
               aria-haspopup="listbox"
               aria-expanded={open?.q === r.q}
@@ -147,7 +148,9 @@ function Recognized({ ctx, rows, onPick }: { ctx: NickCtx; rows: Line[]; onPick:
               </span>
               <span className="caret" aria-hidden="true"></span>
             </button>
-            <span className={'fst ' + cls}>{t(lab)}</span>
+            <span className={css.fst + ' ' + css[cls]} data-fst={cls}>
+              {t(lab)}
+            </span>
           </div>
         );
       })}

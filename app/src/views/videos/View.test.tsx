@@ -21,7 +21,7 @@ describe.skipIf(!hasGolden('videos'))('видео с играми', () => {
     const f = stubFetchVideos(fixture());
     history.replaceState(null, '', '/#videos-p5686');
     render(<App />);
-    const card = (await screen.findAllByText(/слот 2/, { selector: '.vdc h3 span' }))[0]!.closest('article')!;
+    const card = (await screen.findAllByText(/слот 2/, { selector: 'article h3 span' }))[0]!.closest('article')!;
     expect(location.hash).toBe('#videos-p5686');
     expect(f.mock.calls.some(([u]) => String(u) === '/videos.json')).toBe(true);
     expect(document.querySelector('.nav a.on')).toHaveTextContent('Видео с играми');
@@ -32,12 +32,12 @@ describe.skipIf(!hasGolden('videos'))('видео с играми', () => {
     // первая карточка — club-190 (самая новая из игр с речами)
     expect(card.querySelector('h3')).toHaveTextContent('imafia · игра #190');
     expect(card.querySelector('h3')).toHaveTextContent('Мирный · поражение · 3 в 3');
-    const items = card.querySelectorAll('.vdl li');
+    const items = within(card).getAllByRole('listitem');
     expect(items).toHaveLength(2);
     expect(items[0]).toHaveTextContent('20:34в 0 Речь KHARKIV в первый день.');
     expect(items[1]).toHaveTextContent('при 7 · последнее слово (заголосован) Последнее слово KHARKIV.');
     expect(within(card).getByRole('link', { name: 'Разбор игры →' })).toHaveAttribute('href', `#analysis.${AN_GAME}-p5686`);
-    expect(card.querySelector('.vdg summary')).toHaveTextContent('Стол и итог: победа мафии · 3 в 3 · мафия 4, 8, 10');
+    expect(card.querySelector('summary')).toHaveTextContent('Стол и итог: победа мафии · 3 в 3 · мафия 4, 8, 10');
   });
 
   it('у владельца — тот же публичный раздел (не приватная заглушка)', async () => {
@@ -45,7 +45,7 @@ describe.skipIf(!hasGolden('videos'))('видео с играми', () => {
     stubFetchVideos(fixture());
     history.replaceState(null, '', '/#videos-p5686');
     render(<App />);
-    expect(await screen.findAllByText(/слот/, { selector: '.vdc h3 span' })).not.toHaveLength(0);
+    expect(await screen.findAllByText(/слот/, { selector: 'article h3 span' })).not.toHaveLength(0);
     expect(document.querySelector('.nav a.on')).toHaveTextContent('Видео с играми');
     expect(document.querySelector('.nav a.on')).not.toHaveClass('pv');
   });
@@ -54,12 +54,12 @@ describe.skipIf(!hasGolden('videos'))('видео с играми', () => {
     stubFetchVideos(fixture());
     history.replaceState(null, '', '/#videos-p5686');
     render(<App />);
-    await screen.findAllByText(/слот/, { selector: '.vdc h3 span' });
-    expect(document.querySelectorAll('.vdc')).toHaveLength(30);
+    await screen.findAllByText(/слот/, { selector: 'article h3 span' });
+    expect(document.querySelectorAll('article')).toHaveLength(30);
     const more = document.getElementById('vdMore')!;
     const rest = +more.textContent!.match(/\((\d+)\)/)![1]!;
     await userEvent.click(more);
-    expect(document.querySelectorAll('.vdc')).toHaveLength(30 + Math.min(30, rest));
+    expect(document.querySelectorAll('article')).toHaveLength(30 + Math.min(30, rest));
   });
 
   it('кнопка времени открывает диалог с youtube-nocookie; embed=0 — новая вкладка', async () => {
@@ -77,7 +77,7 @@ describe.skipIf(!hasGolden('videos'))('видео с играми', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
     expect(dlg.open).toBe(false);
 
-    const card = [...document.querySelectorAll('.vdc')].find((a) => a.querySelector('h3')!.textContent!.includes('#' + NOEMBED_GAME.slice(5)))!;
+    const card = [...document.querySelectorAll('article')].find((a) => a.querySelector('h3')!.textContent!.includes('#' + NOEMBED_GAME.slice(5)))!;
     await userEvent.click(within(card as HTMLElement).getByRole('button', { name: /Игра с начала/ }));
     expect(open).toHaveBeenCalledWith('https://youtu.be/vidB?t=47', '_blank', 'noopener');
   });
@@ -93,13 +93,13 @@ describe.skipIf(!hasGolden('videos'))('видео с играми', () => {
     stubFetchVideos(fixture());
     history.replaceState(null, '', '/#videos-p5686');
     render(<App />);
-    await screen.findAllByText(/слот/, { selector: '.vdc h3 span' });
+    await screen.findAllByText(/слот/, { selector: 'article h3 span' });
     await setLang('uk');
-    const card = (await screen.findAllByText(/слот 2/, { selector: '.vdc h3 span' }))[0]!.closest('article')!;
+    const card = (await screen.findAllByText(/слот 2/, { selector: 'article h3 span' }))[0]!.closest('article')!;
     expect(card.querySelector('h3')).toHaveTextContent('Мирний · поразка · 3 у 3');
-    expect(card.querySelectorAll('.vdl li')[1]).toHaveTextContent('при 7 · останнє слово (заголосований) Последнее слово KHARKIV.');
+    expect(within(card).getAllByRole('listitem')[1]).toHaveTextContent('при 7 · останнє слово (заголосований) Последнее слово KHARKIV.');
     expect(within(card).getByRole('link', { name: 'Розбір гри →' })).toBeInTheDocument();
-    expect(card.querySelector('.vdg summary')).toHaveTextContent('Стіл і підсумок: перемога мафії · 3 у 3 · мафія 4, 8, 10');
+    expect(card.querySelector('summary')).toHaveTextContent('Стіл і підсумок: перемога мафії · 3 у 3 · мафія 4, 8, 10');
     expect(screen.getByText(/^Ігор KHARKIV з відео:/)).toBeInTheDocument();
     expect(within(card).getAllByRole('button', { name: /Гра з початку/ })).toHaveLength(1);
   });

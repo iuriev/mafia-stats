@@ -12,6 +12,7 @@ import { CMP_ROLE, cmpMates, cmpMean, cmpPair, cmpPick, cmpSig, cmpStat, type Cm
 import type { NickCtx, PlayerKey, Role } from '../../lib/types';
 import { useData } from '../../stores/data';
 import type { ViewProps } from '../registry';
+import css from './Compare.module.css';
 
 const pc = (w: number, n: number) => (n ? Math.round((w * 100) / n) + '%' : '—');
 const fx = (x: number) => x.toFixed(2).replace('.', ',');
@@ -23,7 +24,9 @@ const sm = (x: ReactNode) => (
   </>
 );
 /** sg — заметная разница (1 — лучше первого, −1 — второго); d — просто кто больше; d = null — строка без оценки. */
-const tone = (sg: number, d: number | null, me: 1 | -1) => (d == null ? '' : sg ? (sg === me ? ' win' : ' lose') : d ? (d === me ? ' up' : ' dn') : ' eq');
+const tone = (sg: number, d: number | null, me: 1 | -1) => (d == null ? undefined : sg ? (sg === me ? 'win' : 'lose') : d ? (d === me ? 'up' : 'dn') : 'eq');
+/** Класс значения: сторона, оценка (tone), серым при малой выборке. */
+const valCls = (side: string, tn: string | undefined, lo: boolean) => css[side] + (tn ? ' ' + css[tn] : '') + (lo ? ' ' + css.lo : '');
 
 interface RowOpt {
   sg?: number;
@@ -36,18 +39,19 @@ interface RowOpt {
 }
 function Row({ lab, va, vb, o = {} }: { lab: ReactNode; va: ReactNode; vb: ReactNode; o?: RowOpt }) {
   const { sg = 0, la = false, lb = false, d = null, ra = null, rb = null } = o;
-  const A1 = <span className={'ca' + tone(sg, d, 1) + (la ? ' lo' : '')}>{va}</span>;
-  const B1 = <span className={'cb' + tone(sg, d, -1) + (lb ? ' lo' : '')}>{vb}</span>;
+  const ta = tone(sg, d, 1), tb = tone(sg, d, -1);
+  const A1 = <span className={valCls('ca', ta, la)} data-side="a" data-tone={ta}>{va}</span>;
+  const B1 = <span className={valCls('cb', tb, lb)} data-side="b" data-tone={tb}>{vb}</span>;
   if (ra != null && rb != null && (ra > 0 || rb > 0)) {
     const t = ra + rb;
     return (
-      <div className="cr v2">
+      <div className={css.cr + ' v2'}>
         {A1}
-        <span className="cl">
+        <span className={css.cl}>
           {lab}
-          <span className="sb">
-            <i className="pa" style={{ width: ((ra / t) * 100).toFixed(1) + '%' }}></i>
-            <i className="pb"></i>
+          <span className={css.sb}>
+            <i className={css.pa} data-bar="a" style={{ width: ((ra / t) * 100).toFixed(1) + '%' }}></i>
+            <i className={css.pb}></i>
           </span>
         </span>
         {B1}
@@ -55,9 +59,9 @@ function Row({ lab, va, vb, o = {} }: { lab: ReactNode; va: ReactNode; vb: React
     );
   }
   return (
-    <div className="cr">
+    <div className={css.cr}>
       {A1}
-      <span className="cl">{lab}</span>
+      <span className={css.cl}>{lab}</span>
       {B1}
     </div>
   );
@@ -92,9 +96,9 @@ function MRow({ lab, x, y, cn = false }: { lab: ReactNode; x: number[]; y: numbe
 
 function One({ lab, v }: { lab: ReactNode; v: ReactNode }) {
   return (
-    <div className="cr one">
-      <span className="cl">{lab}</span>
-      <span className="cv">{v}</span>
+    <div className={css.cr + ' ' + css.one}>
+      <span className={css.cl}>{lab}</span>
+      <span className={css.cv}>{v}</span>
     </div>
   );
 }
@@ -102,7 +106,7 @@ function One({ lab, v }: { lab: ReactNode; v: ReactNode }) {
 function Card({ title, children }: { title: string; children: ReactNode }) {
   const { t } = useTranslation();
   return (
-    <section className="ck">
+    <section className={css.ck}>
       <h3>{t(title)}</h3>
       {children}
     </section>
@@ -164,7 +168,7 @@ function CmpSearch({ ctx, me, meCode, cards }: { ctx: NickCtx; me: PlayerKey; me
   const pick = (k: PlayerKey) => navigate(buildHash('compare', code(ctx.D, k), meCode));
   const ph = cards ? 'Сравнить с другим игроком…' : 'Ник второго игрока';
   return (
-    <div className="cmpq" ref={box}>
+    <div className={css.cmpq} ref={box}>
       <input
         type="search"
         id="cq"
@@ -178,7 +182,7 @@ function CmpSearch({ ctx, me, meCode, cards }: { ctx: NickCtx; me: PlayerKey; me
         }}
       />
       {shown && list && (
-        <div className="cmpl" id="cql">
+        <div className={css.cmpl} id="cql">
           <CmpList ctx={ctx} me={me} list={list} onPick={pick} />
         </div>
       )}
@@ -186,12 +190,12 @@ function CmpSearch({ ctx, me, meCode, cards }: { ctx: NickCtx; me: PlayerKey; me
   );
 }
 
-function Who({ ctx, k, o, cls }: { ctx: NickCtx; k: PlayerKey; o: CmpStat; cls: string }) {
+function Who({ ctx, k, o, cls }: { ctx: NickCtx; k: PlayerKey; o: CmpStat; cls: 'pa' | 'pb' }) {
   const { t } = useTranslation();
   return (
-    <div className={'cp ' + cls}>
+    <div className={css.cp + ' ' + css[cls]} data-who={cls}>
       <span className="ava">{initial(ctx.D, k)}</span>
-      <span className="cpt">
+      <span className={css.cpt}>
         <b>{name(ctx.D, k)}</b>
         <small>
           {t('{{count}} игр', { count: o.n })} · {pc(o.w, o.n)} {t('побед')}
@@ -213,8 +217,8 @@ function Cards({ ctx, A, B, meCode, arg }: { ctx: NickCtx; A: PlayerKey; B: Play
   const wins = (lab: string) => t(lab) + t(': победы');
   const swap = () => navigate(buildHash('compare', meCode, code(ctx.D, B)));
   return (
-    <div className="cmp">
-      <div className="cmptop">
+    <div className={css.cmp}>
+      <div className={css.cmptop}>
         <Who ctx={ctx} k={A} o={a} cls="pa" />
         <button type="button" className="btn ghost sm" id="cswap" title={t('Поменять местами')} aria-label={t('Поменять местами')} onClick={swap}>
           ⇄
@@ -222,8 +226,8 @@ function Cards({ ctx, A, B, meCode, arg }: { ctx: NickCtx; A: PlayerKey; B: Play
         <Who ctx={ctx} k={B} o={b} cls="pb" />
         <CmpSearch key={arg} ctx={ctx} me={A} meCode={meCode} cards />
       </div>
-      <div className="cmpg">
-        <div className="cmpc">
+      <div className={css.cmpg}>
+        <div className={css.cmpc}>
           <Card title="Общее">
             <Row lab={t('Игр')} va={a.n} vb={b.n} />
             <PRow lab={t('Процент побед')} xa={a.w} na={a.n} xb={b.w} nb={b.n} />
@@ -238,7 +242,7 @@ function Cards({ ctx, A, B, meCode, arg }: { ctx: NickCtx; A: PlayerKey; B: Play
             <Row lab={t('Худшая карта')} va={rl(pa.worstR)} vb={rl(pb.worstR)} />
           </Card>
         </div>
-        <div className="cmpc">
+        <div className={css.cmpc}>
           <Card title="Форма">
             <PRow lab={t('Победы за последние 20 игр')} xa={a.last20.w} na={a.last20.n} xb={b.last20.w} nb={b.last20.n} />
           </Card>

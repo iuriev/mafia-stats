@@ -14,6 +14,8 @@ import { useData } from '../../stores/data';
 import { loadVideos, useVideos } from '../../stores/videos';
 import type { ViewProps } from '../registry';
 import { StartRow, TimeBtn, VideoDialog } from '../videos/player';
+import vcss from '../videos/Videos.module.css';
+import css from './Analysis.module.css';
 
 const col = (r: number) => (r >= 3 ? 'var(--blk)' : r === 2 ? 'var(--gold)' : 'var(--red)');
 /** Оценка игрока: знак, подсказка, класс. */
@@ -53,43 +55,43 @@ export default function AnalysisView({ arg }: ViewProps) {
   const res = g.win === 1 ? t('Победа города') : g.win === 2 ? t('Победа мафии') : t('Ничья');
   return (
     <div className="grid">
-      <div className="pan full anh">
+      <div className={'pan full ' + css.anh}>
         {back}
         <h2>
           <GameTitle g={g} /> · {fd(g.date)}
         </h2>
-        <p className="anres">
+        <p className={css.anres}>
           <b style={{ color: g.win === 2 ? 'var(--blk)' : 'var(--red)' }}>{res}</b>{' '}
           <span className="mut">
             · {t('мафия')}: {mafiaSlots(g)}
           </span>
         </p>
         <StartRow vid={vid} t={v[1]} />
-        <p className="ansum" data-notr>
+        <p className={css.ansum} data-notr>
           {A.sum}
         </p>
         {A.key && (
-          <p className="ankey">
+          <p className={css.ankey}>
             <b>{t('Решающий момент')}:</b> {A.key[0] != null && <TimeBtn vid={vid} t={A.key[0]} />} <span data-notr>{A.key[1]}</span>
           </p>
         )}
       </div>
       <Panel title="Игроки" className="full">
-        <p className="mut ann">
+        <p className={'mut ' + css.ann}>
           {t('▲ помог своей команде · ▼ навредил · ✓/✗ — верно или ошибочно прочитал стол. Разбор сделан автоматически по субтитрам и настоящим ролям и может ошибаться.')}
         </p>
-        <ul className="anpl">
+        <ul className={css.anpl}>
           {A.pl.map(([slot, gr, text]) => {
             const s = g.seats[slot - 1];
             if (!s) return null;
             const G = GR[String(gr)] ?? GR[0]!;
             const times = sp.filter((x) => x[0] === slot);
             return (
-              <li key={slot} className={'anp' + (s.k === me ? ' me' : '')} style={{ borderLeftColor: col(s.r) }}>
-                <div className="anph">
-                  <span className="ans">{slot}</span>
+              <li key={slot} className={css.anp + (s.k === me ? ' ' + css.me : '')} data-me={s.k === me ? '' : undefined} style={{ borderLeftColor: col(s.r) }}>
+                <div className={css.anph}>
+                  <span className={css.ans}>{slot}</span>
                   <b data-notr>{name(ctx.D, s.k)}</b>
-                  <span className="anr" style={{ color: col(s.r) }}>
+                  <span className={css.anr} style={{ color: col(s.r) }}>
                     {t(RN[s.r])}
                   </span>
                   {s.ex ? (
@@ -98,16 +100,16 @@ export default function AnalysisView({ arg }: ViewProps) {
                       {s.ex}
                     </span>
                   ) : null}
-                  <span className={'ang ' + G[2]} title={t(G[1])} aria-label={t(G[1])}>
+                  <span className={css.ang + ' ' + css[G[2]]} title={t(G[1])} aria-label={t(G[1])}>
                     {G[0]}
                   </span>
                 </div>
                 <p data-notr>{text}</p>
                 {times.length > 0 && (
-                  <div className="ant">
+                  <div className={css.ant}>
                     <span className="mut">{t('Речи')}:</span>
                     {times.map((x, i) => (
-                      <TimeBtn key={i} vid={vid} t={x[1]} cls="vdt sm" />
+                      <TimeBtn key={i} vid={vid} t={x[1]} sm />
                     ))}
                   </div>
                 )}
@@ -117,10 +119,10 @@ export default function AnalysisView({ arg }: ViewProps) {
         </ul>
       </Panel>
       <Panel title="Ход игры" className="full">
-        <ul className="vdl">
+        <ul className={vcss.vdl}>
           {A.tl.map(([tm, stg, text], i) => (
             <li key={i}>
-              {tm != null ? <TimeBtn vid={vid} t={tm} /> : <span className="vdt nt"></span>}
+              {tm != null ? <TimeBtn vid={vid} t={tm} /> : <span className={vcss.vdt + ' ' + vcss.nt}></span>}
               <span data-notr>
                 {stg ? <b>{stg}. </b> : null}
                 {text}

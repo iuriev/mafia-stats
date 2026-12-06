@@ -5,6 +5,7 @@ import { name } from '../../lib/players';
 import type { RawData } from '../../lib/types';
 import { setS, useS } from '../../stores/settings';
 import { factSegs, type FactsOut } from '../lib/forecast';
+import css from './Forecast.module.css';
 
 export function FcFacts({ D, fx }: { D: RawData; fx: FactsOut }) {
   const { t } = useTranslation();
@@ -18,10 +19,10 @@ export function FcFacts({ D, fx }: { D: RawData; fx: FactsOut }) {
       </p>
       {F.length ? (
         <>
-          <div className="facts">
+          <div className={css.facts} role="list">
             {tops.map((f, i) => (
-              <div key={i} className={'fact ' + f.cls}>
-                <span className="ftag">{t(f.type)}</span>
+              <div key={i} className={css.fact + ' ' + css[f.cls]} role="listitem" data-fact={f.cls}>
+                <span className={css.ftag}>{t(f.type)}</span>
                 <p>
                   {factSegs(f, t).map((s, j) => (typeof s === 'string' ? s : s.b ? <b key={j}>{name(D, s.k)}</b> : <span key={j}>{name(D, s.k)}</span>))}
                 </p>

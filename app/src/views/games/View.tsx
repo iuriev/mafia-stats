@@ -8,6 +8,7 @@ import { setS, useSettings } from '../../stores/settings';
 import { useSel } from '../overview/useSel';
 import { takeFocusGame } from './focus';
 import { GameCard } from './GameCard';
+import css from './Games.module.css';
 
 const MY_ROLE: [string, string][] = [['1', 'Я мирный'], ['2', 'Я шериф'], ['3', 'Я мафия'], ['4', 'Я дон']];
 const SCOPE: [string, string][] = [['0', 'Игры игрока'], ['1', 'Все игры клуба']];
@@ -88,7 +89,7 @@ export default function Games() {
         </select>
         <span className="mut">{t('{{count}} игр', { count: L.length })}</span>
       </div>
-      <div className="gcards">
+      <div className={css.gcards}>
         {L.length ? L.slice(0, glim).map((g) => <GameCard key={g.id} g={g} me={me} D={ctx.D} />) : <div className="empty">{t('Нет игр под эти фильтры')}</div>}
       </div>
       {L.length > glim && (

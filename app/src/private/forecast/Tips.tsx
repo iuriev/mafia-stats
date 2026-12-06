@@ -5,6 +5,7 @@ import { Panel } from '../../components/Panel';
 import { name } from '../../lib/players';
 import type { PlayerKey, RawData } from '../../lib/types';
 import { tipTop, type TipRow, type Tips } from '../lib/forecast';
+import css from './Forecast.module.css';
 
 const P100 = (x: number) => Math.round(x * 100) + '%';
 
@@ -20,9 +21,9 @@ interface CardProps {
 function Card({ D, title, sub, list, why, empty }: CardProps) {
   const { t } = useTranslation();
   return (
-    <div className="tip">
+    <div className={css.tip} data-tip>
       <h3>{t(title)}</h3>
-      <p className="mut tip-s">{t(sub)}</p>
+      <p className={'mut ' + css['tip-s']}>{t(sub)}</p>
       <ol>
         {list.map((r) => {
           const w = why(r);
@@ -32,10 +33,10 @@ function Card({ D, title, sub, list, why, empty }: CardProps) {
               {r.g < 20 && (
                 <>
                   {' '}
-                  <span className="fst mb">{t('мало игр')}</span>
+                  <span className={css.fst + ' ' + css.mb}>{t('мало игр')}</span>
                 </>
               )}
-              <div className="tip-w">{w.length
+              <div className={css['tip-w']}>{w.length
                   ? w.map((x, i) => (
                       <Fragment key={i}>
                         {i ? ' · ' : ''}
@@ -165,13 +166,13 @@ export function FcTips({ D, tp, me, inList }: { D: RawData; tp: Tips; me: Player
         {inList ? '' : t('{{name}} нет в списке игроков — советы всё равно посчитаны для него. Сменить игрока можно в главном выборе сверху.', { name: meName }) + ' '}
         {t('Учитываю только тех, кто сегодня за столом.')}
       </p>
-      <h3 className="tgh red">{t('Если я красный')}</h3>
-      <div className="tips two">
+      <h3 className={css.tgh + ' red'}>{t('Если я красный')}</h3>
+      <div className={css.tips + ' ' + css.two}>
         {sher}
         {civ}
       </div>
-      <h3 className="tgh blk">{t('Если я чёрный')}</h3>
-      <div className="tips">
+      <h3 className={css.tgh + ' ' + css.blk}>{t('Если я чёрный')}</h3>
+      <div className={css.tips}>
         {shoot}
         {buy}
         {don}

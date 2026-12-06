@@ -5,6 +5,7 @@ import { Panel } from '../../components/Panel';
 import type { PlayerKey } from '../../lib/types';
 import type { SimRow } from '../lib/forecast';
 import { rich } from '../lib/rich';
+import css from './Forecast.module.css';
 
 export interface ResRow extends SimRow {
   label: string;
@@ -20,7 +21,7 @@ export function FcResult({ res, me, fgn }: { res: ResRow[]; me: PlayerKey; fgn: 
   return (
     <Panel title={t('Прогноз: кто какое место займёт')} className="full" id="fcres">
       <div className="tw">
-        <table className="fct">
+        <table className={css.fct}>
           <thead>
             <tr>
               <th>{t('Место')}</th>
@@ -46,24 +47,24 @@ export function FcResult({ res, me, fgn }: { res: ResRow[]; me: PlayerKey; fgn: 
               const mxp = Math.max(...r.pd);
               const few = !r.isNew && r.m.g < 20;
               return (
-                <tr key={r.i} className={r.k === me ? 'me' : ''}>
-                  <td className="pl">{pl + 1}</td>
+                <tr key={r.i} className={r.k === me ? css.me : ''} data-me={r.k === me ? '' : undefined}>
+                  <td className={css.pl}>{pl + 1}</td>
                   <td>
                     <b>{r.label}</b>
                     {r.isNew ? (
-                      <div className="warn">{t('нет в базе — считаю как среднего игрока')}</div>
+                      <div className={css.warn}>{t('нет в базе — считаю как среднего игрока')}</div>
                     ) : few ? (
-                      <div className="warn">{t('мало игр ({{n}}) — прогноз грубый', { n: r.m.g })}</div>
+                      <div className={css.warn}>{t('мало игр ({{n}}) — прогноз грубый', { n: r.m.g })}</div>
                     ) : (
                       <div className="mut" style={{ fontSize: 12 }}>
                         {t('{{count}} игр', { count: r.m.g })} · {t('{{p}} побед', { p: pc(r.m.wr ?? 0) })}
                       </div>
                     )}
                   </td>
-                  <td className="pts">
+                  <td className={css.pts}>
                     <b>{r.mean.toFixed(1)}</b>
-                    <span className="rng">{t('обычно {{a}}–{{b}}', { a: r.p10.toFixed(1), b: r.p90.toFixed(1) })}</span>
-                    <div className="pbar">
+                    <span className={css.rng}>{t('обычно {{a}}–{{b}}', { a: r.p10.toFixed(1), b: r.p90.toFixed(1) })}</span>
+                    <div className={css.pbar}>
                       <span style={{ width: (r.mean / mx) * 100 + '%' }}></span>
                     </div>
                   </td>
@@ -72,11 +73,11 @@ export function FcResult({ res, me, fgn }: { res: ResRow[]; me: PlayerKey; fgn: 
                   </td>
                   <td>{pc(r.top3)}</td>
                   <td>
-                    <div className="pd" title={t('Вероятность каждого места: слева 1-е, справа {{n}}-е', { n })}>
+                    <div className={css.pd} title={t('Вероятность каждого места: слева 1-е, справа {{n}}-е', { n })}>
                       {r.pd.map((p, j) => (
                         <i
                           key={j}
-                          className={p < 0.005 ? 'e' : undefined}
+                          className={p < 0.005 ? css.e : undefined}
                           style={p >= 0.005 ? { opacity: (0.15 + (0.85 * p) / mxp).toFixed(2) } : undefined}
                           title={t('{{j}}-е место: {{p}}', { j: j + 1, p: pc(p) })}
                         ></i>

@@ -1,0 +1,128 @@
+/* «Места». */
+
+/* Тепловая таблица «процент побед по месту и роли» и «место за команду» */
+
+table.heat td {
+  text-align: center;
+}
+
+table.heat th {
+  text-align: center;
+}
+
+.tm {
+  display: grid;
+  gap: 8px;
+}
+
+.tm-h,
+.tm-r {
+  display: grid;
+  grid-template-columns: 4.6em minmax(0,1fr) minmax(0,1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.tm-h {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--mut);
+}
+
+.tm-s {
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.tm-c {
+  display: grid;
+  gap: 3px;
+  font-size: 14px;
+}
+
+.tm-t {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--line);
+  overflow: hidden;
+  display: block;
+}
+
+.tm-t span {
+  display: block;
+  height: 100%;
+}
+
+.tm-v {
+  white-space: nowrap;
+}
+
+table.heat td.allr {
+  font-weight: 700;
+  border-right: 2px solid var(--line);
+}
+
+table.heat td:first-child,
+table.heat th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--pan);
+  z-index: 1;
+  white-space: nowrap;
+}
+
+/* «На каком месте мне лучше играть» */
+
+.srs {
+  display: grid;
+  gap: 8px;
+}
+
+.sr {
+  display: grid;
+  grid-template-columns: 6em minmax(0,1fr) 7.5em 7.5em;
+  gap: 12px;
+  align-items: center;
+}
+
+.sr-s {
+  font-weight: 700;
+}
+
+.sr-t {
+  position: relative;
+  height: 22px;
+  background: color-mix(in srgb,var(--ink) 6%,transparent);
+  border-radius: 6px;
+}
+
+.sr-mid {
+  position: absolute;
+  left: 50%;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--red);
+}
+
+.sr-f {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: 4px;
+}
+
+.sr-v {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+  .sr {
+    grid-template-columns: 4.5em minmax(0,1fr) 6.5em;
+  }
+
+  .sr>span:last-child {
+    display: none;
+  }
+}

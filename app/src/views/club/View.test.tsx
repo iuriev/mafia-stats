@@ -51,7 +51,7 @@ describe.skipIf(!hasGolden('club'))('клуб', () => {
     expect(screen.getByText(new RegExp(`^${g.L.length} игрок(а|ов)?$`))).toBeInTheDocument();
     const seat = [...document.querySelectorAll('#sec-seat .bar .v')].map((e) => e.textContent);
     expect(seat).toEqual(g.seatFK.map((n) => `${n} · ${pct(n, g.A)}`));
-    expect(document.querySelector('nav.jump')).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Разделы страницы' })).toBeInTheDocument();
   });
 
   it('профиль игрока: открыть по строке и закрыть', async () => {
@@ -108,7 +108,7 @@ describe.skipIf(!hasGolden('club'))('клуб', () => {
     render(<App />);
     await screen.findByText('Игроки клуба по ролям', { selector: 'h2' });
     expect([...document.querySelectorAll('.toc button')].map((b) => b.textContent)).toEqual(['Рекорды клуба', 'Игроки по ролям', 'Место первой жертвы']);
-    expect(document.querySelector('nav.jump')).toBeNull();
+    expect(document.querySelector('[data-jump]')).toBeNull(); // ссылок-переходов нет, вместо них оглавление
     expect(document.getElementById('ct')).toHaveClass('tclip');
     expect(document.getElementById('ct')!.parentElement).toHaveClass('scroll', 'tbox');
     expect(screen.getByRole('button', { name: `Показать все (${gold(10).L.length})` }).parentElement).not.toHaveClass('tbox');

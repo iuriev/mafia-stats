@@ -1,0 +1,54 @@
+/* «Клуб». */
+
+/* Таблица игроков клуба (#ct): закреплённая первая колонка */
+
+:global(#ct) td:first-child,
+:global(#ct) th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--pan);
+  box-shadow: inset -1px 0 0 var(--line);
+}
+
+:global(#ct) thead th:first-child {
+  z-index: 3;
+}
+
+:global(#ct) tr:global(.sel) td:first-child {
+  background: var(--soft);
+}
+
+@media (max-width: 700px) {
+  :global(#ct) td:first-child {
+    max-width: 7.5em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* Переходы к разделам страницы */
+
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.jump a {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--club);
+  text-decoration: none;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb,var(--club) 40%,var(--line));
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.jump a:hover {
+  background: color-mix(in srgb,var(--club) 12%,transparent);
+}

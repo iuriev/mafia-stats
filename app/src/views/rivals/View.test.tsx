@@ -14,7 +14,7 @@ const gold = (me: number | string, rmin: number) =>
   golden<{ src: string; per: string; me: number | string; rmin: number }, { players: number; L: Row[] }>('rivals')
     .find((c) => c.input.src === 'all' && c.input.per === 'all' && c.input.me === me && c.input.rmin === rmin)!.output;
 const tableNames = () => [...document.querySelectorAll<HTMLTableRowElement>('#pt tbody tr')].filter((r) => (r as HTMLElement).style.display !== 'none').map((r) => r.cells[0]!.textContent);
-const flyNames = () => [...document.querySelectorAll('#bfl .bfr')].map((r) => r.querySelector('.bn')!.firstChild!.textContent);
+const flyNames = () => [...document.querySelectorAll('#bfl > [data-nm]')].map((r) => r.querySelector('button > span')!.firstChild!.textContent);
 
 describe.skipIf(!hasGolden('rivals'))('соперники', () => {
   beforeEach(async () => {
@@ -30,7 +30,7 @@ describe.skipIf(!hasGolden('rivals'))('соперники', () => {
     expect(screen.getByText(new RegExp(`^${g.L.length} игрок(а|ов)? из ${g.players}$`))).toBeInTheDocument();
     expect(tableNames().map((s) => s!.replace(/ fiim$/, ''))).toEqual(g.L.map((o) => o.name));
     expect(flyNames()).toEqual(g.L.map((o) => o.name));
-    expect(document.querySelectorAll('#bfl .bfr.lim')).toHaveLength(g.L.length - 20);
+    expect(document.querySelectorAll('#bfl > [data-lim]')).toHaveLength(g.L.length - 20);
     expect(screen.getByRole('button', { name: `Показать все (${g.L.length})` })).toBeInTheDocument();
     const first = g.L[0]!;
     const row = document.querySelector<HTMLTableRowElement>('#pt tbody tr')!;
@@ -63,22 +63,23 @@ describe.skipIf(!hasGolden('rivals'))('соперники', () => {
     render(<App />);
     await screen.findByText('Вместе и против', { selector: 'h2' });
     const g = gold(5686, 5);
-    const r0 = document.querySelector('#bfl .bfr')!;
-    const btn = r0.querySelector('.bfb')!;
-    expect(r0.querySelector('.bfd')).not.toBeVisible();
+    const r0 = document.querySelector('#bfl > [data-nm]')!;
+    const btn = within(r0 as HTMLElement).getByRole('button');
+    const det = r0.lastElementChild as HTMLElement; // подробности под строкой
+    expect(det).not.toBeVisible();
     await user.click(btn);
     expect(btn).toHaveAttribute('aria-expanded', 'true');
-    expect(within(r0.querySelector('.bfd') as HTMLElement).getByText(`${g.L[0]!.sw} побед из ${g.L[0]!.sn}`)).toBeInTheDocument();
+    expect(within(det).getByText(`${g.L[0]!.sw} побед из ${g.L[0]!.sn}`)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: `Показать все (${g.L.length})` }));
-    expect(document.getElementById('bfl')).toHaveClass('all');
+    expect(document.getElementById('bfl')).toHaveAttribute('data-all');
     expect(screen.getByRole('button', { name: 'Свернуть' })).toBeInTheDocument();
 
     const q = g.L[1]!.name.slice(0, 4).toLowerCase();
     const n = g.L.filter((o) => o.name.toLowerCase().includes(q)).length;
     await user.type(document.getElementById('rq')!, q);
     expect(document.getElementById('rvN')).toHaveTextContent(`Найдено: ${n}`);
-    expect(document.querySelectorAll('#bfl .bfr:not(.nohit)')).toHaveLength(n);
+    expect(document.querySelectorAll('#bfl > [data-nm]:not([data-nohit])')).toHaveLength(n);
     expect(document.getElementById('rvAll')).not.toBeVisible();
     await user.clear(document.getElementById('rq')!);
     await user.type(document.getElementById('rq')!, 'zzzzzz');
@@ -111,7 +112,7 @@ describe.skipIf(!hasGolden('rivals'))('соперники', () => {
     expect(document.getElementById('pt')).toHaveClass('tclip');
     const w = document.getElementById('pt')!.closest('.scroll') as HTMLElement;
     expect(w.style.scrollSnapType).toBe('x mandatory');
-    expect((document.querySelectorAll('#pt tr.grp th')[1] as HTMLElement).style.scrollSnapAlign).toBe('start');
+    expect((document.querySelectorAll('#pt tr[data-grp] th')[1] as HTMLElement).style.scrollSnapAlign).toBe('start');
     await userEvent.setup().type(document.getElementById('q')!, 'a');
     expect(document.getElementById('pt')).not.toHaveClass('tclip');
   });

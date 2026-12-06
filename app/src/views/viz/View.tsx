@@ -17,6 +17,7 @@ import { PairDetail } from './PairDetail';
 import { Radar } from './Radar';
 import { Seg } from './Seg';
 import { TableChart } from './TableChart';
+import css from './Viz.module.css';
 
 /** Вкладки: значение, полное название, короткое (на мобильном). */
 const VZ: [string, string, string][] = [
@@ -156,7 +157,7 @@ export default function VizView(_: ViewProps) {
             </select>
           </div>
         )}
-        <div className="fig sc" id="vzbox" style={{ height: vn === 'scatter' ? 'min(760px,95vw)' : 'min(640px,90vw)', marginTop: 12 }}>
+        <div className={'fig ' + css.sc} id="vzbox" style={{ height: vn === 'scatter' ? 'min(760px,95vw)' : 'min(640px,90vw)', marginTop: 12 }}>
           {vn === 'scatter' ? (
             <NetScatter D={D} L={L} AV={Mm.length ? Mm.filter((g) => g.won).length / Mm.length : 0.5} vmin={vmin} vsel={vsel} onPick={pick} />
           ) : (
@@ -176,7 +177,7 @@ export default function VizView(_: ViewProps) {
 
   return (
     <>
-      <p className="mut vzint" style={{ marginTop: 0 }}>
+      <p className={'mut ' + css.vzint} style={{ marginTop: 0 }}>
         {t('Все графики считаются для выбранного игрока и фильтров. Наведи на элемент — увидишь цифры.')}
       </p>
       <div className="row">
@@ -185,8 +186,8 @@ export default function VizView(_: ViewProps) {
           items={VZ.map(([v, full, short]) => [
             v,
             <>
-              <span className="lf">{t(full)}</span>
-              <span className="ls">{t(short)}</span>
+              <span className={css.lf}>{t(full)}</span>
+              <span className={css.ls}>{t(short)}</span>
             </>,
           ])}
           value={vz}

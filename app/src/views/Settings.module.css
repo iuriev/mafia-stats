@@ -1,0 +1,40 @@
+/* «Настройки» (только мобильная версия): фильтры во всю ширину. */
+
+@media (max-width: 900px) {
+  .setbox {
+    display: grid;
+    gap: 20px;
+  }
+
+  .setbox :global(.fgrp),
+  :global(#setBox) :global(.fgrp):first-child {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .setbox :global(.flabel) {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .setbox :global(.seg) {
+    width: 100%;
+    display: flex;
+  }
+
+  .setbox :global(.seg) button {
+    flex: 1;
+    min-height: 44px;
+    padding: 0 6px;
+  }
+
+  .setbox :global(#per) {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+  }
+}

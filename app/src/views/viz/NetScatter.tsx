@@ -6,6 +6,7 @@ import { QC, scatterLayout, type Quad } from '../../lib/stats/viz-layout';
 import type { Partner } from '../../lib/stats/viz';
 import type { RawData } from '../../lib/types';
 import { partnerTip } from './tip';
+import css from './Viz.module.css';
 
 interface Props {
   D: RawData;
@@ -131,7 +132,7 @@ export function NetScatter({ D, L, AV, vmin, vsel, onPick }: Props) {
             );
           })}
           {S.labels.map((lb) => (
-            <text key={String(lb.k)} x={lb.x} y={lb.y} className="lbl" style={{ fontSize: (NAR ? 11.5 : 12.5) + 'px', fill: 'var(--ink)', pointerEvents: 'none' }}>
+            <text key={String(lb.k)} x={lb.x} y={lb.y} className={css.lbl} style={{ fontSize: (NAR ? 11.5 : 12.5) + 'px', fill: 'var(--ink)', pointerEvents: 'none' }}>
               {name(D, lb.k)}
             </text>
           ))}

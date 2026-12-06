@@ -13,6 +13,7 @@ import { setS, useS } from '../../stores/settings';
 import { useData } from '../../stores/data';
 import type { ViewProps } from '../registry';
 import { useSnapCols } from './snap';
+import css from './Rivals.module.css';
 
 const RMIN = [1, 5, 10, 20, 50, 100, 200, 300];
 const RSORT: [string, string][] = [['n', 'Больше игр'], ['s', 'Лучше вместе'], ['o', 'Лучше против']];
@@ -38,7 +39,7 @@ function GW({ n, w }: { n: number; w: number }) {
 function Half({ w, n, sd, AV }: { w: number; n: number; sd: 'l' | 'r'; AV: number }) {
   if (!n) {
     return (
-      <span className={'bh ' + sd}>
+      <span className={css.bh + ' ' + css[sd]}>
         <span className="mut">—</span>
       </span>
     );
@@ -46,7 +47,7 @@ function Half({ w, n, sd, AV }: { w: number; n: number; sd: 'l' | 'r'; AV: numbe
   const b = <b>{pct(w, n)}</b>;
   const i = <i style={{ width: Math.round((w / n) * 78) + '%', background: tone(w, n, AV) }}></i>;
   return (
-    <span className={'bh ' + sd}>
+    <span className={css.bh + ' ' + css[sd]}>
       {sd === 'l' ? <>{b}{i}</> : <>{i}{b}</>}
     </span>
   );
@@ -67,9 +68,9 @@ function RivalRow({ o, lim, hidden, AV }: { o: Rival; lim: boolean; hidden: bool
   const [open, setOpen] = useState(false);
   const wins = (w: number, n: number) => (n ? `${w} ${t('побед из')} ${n}` : '—');
   return (
-    <div className={'bfr' + (lim ? ' lim' : '') + (hidden ? ' nohit' : '')} data-nm={o.name.toLowerCase()}>
-      <button type="button" className="bfb" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className="bn">
+    <div className={css.bfr + (lim ? ' ' + css.lim : '') + (hidden ? ' ' + css.nohit : '')} data-nm={o.name.toLowerCase()} data-lim={lim ? '' : undefined} data-nohit={hidden ? '' : undefined}>
+      <button type="button" className={css.bfb} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className={css.bn}>
           {o.name}
           <Fiim k={o.k} />
           <small>{t('{{count}} игр', { count: o.n })}</small>
@@ -77,8 +78,8 @@ function RivalRow({ o, lim, hidden, AV }: { o: Rival; lim: boolean; hidden: bool
         <Half w={o.sw} n={o.sn} sd="l" AV={AV} />
         <Half w={o.ow} n={o.on} sd="r" AV={AV} />
       </button>
-      <div className="bfd" hidden={!open}>
-        <div className="bfg">
+      <div className={css.bfd} hidden={!open}>
+        <div className={css.bfg}>
           <Dd a="В одной команде" b={wins(o.sw, o.sn)} />
           <Dd a="Против него" b={wins(o.ow, o.on)} />
           <Dd a="Он дон, я красный" b={<GW n={o.dn} w={o.dw} />} />
@@ -110,11 +111,11 @@ function Fly({ L, AV }: { L: Rival[]; AV: number }) {
     setAll(!all);
   };
   return (
-    <Panel title="Вместе и против" className="full rv">
-      <p className="mut rv-i">{t('Слева — мой % побед, когда мы с ним в одной команде, справа — когда играем друг против друга. Нажми на строку — подробности.')}</p>
-      <div className="rv-c">
+    <Panel title="Вместе и против" className={'full ' + css.rv}>
+      <p className={'mut ' + css['rv-i']}>{t('Слева — мой % побед, когда мы с ним в одной команде, справа — когда играем друг против друга. Нажми на строку — подробности.')}</p>
+      <div className={css['rv-c']}>
         <input type="search" id="rq" placeholder={t('Поиск по нику')} aria-label={t('Поиск по нику')} autoComplete="off" value={q0} onChange={(e) => setQ(e.target.value)} />
-        <label className="rv-min">
+        <label className={css['rv-min']}>
           <span className="mut">{t('Минимум игр вместе')}</span>
           <select id="rmin" value={rmin} onChange={(e) => setS({ rmin: +e.target.value })}>
             {RMIN.map((v) => (
@@ -124,7 +125,7 @@ function Fly({ L, AV }: { L: Rival[]; AV: number }) {
             ))}
           </select>
         </label>
-        <div className="seg rv-s" id="rsort" role="group" aria-label={t('Сортировка')}>
+        <div className={'seg ' + css['rv-s']} id="rsort" role="group" aria-label={t('Сортировка')}>
           {RSORT.map(([k, l]) => (
             <button key={k} type="button" data-rs={k} className={rsort === k ? 'on' : ''} onClick={() => setS({ rsort: k })}>
               {t(l)}
@@ -132,7 +133,7 @@ function Fly({ L, AV }: { L: Rival[]; AV: number }) {
           ))}
         </div>
       </div>
-      <div className="rv-lg">
+      <div className={css['rv-lg']}>
         <span>
           <i style={{ background: 'var(--ok)' }}></i>
           {t('лучше моего среднего')}
@@ -145,20 +146,20 @@ function Fly({ L, AV }: { L: Rival[]; AV: number }) {
           {t('мой средний:')} <b>{Math.round(AV * 100)}%</b>
         </span>
       </div>
-      <div className="bfh">
+      <div className={css.bfh}>
         <span>{t('Игрок')}</span>
         <span>{t('← вместе с ним')}</span>
         <span>{t('против него →')}</span>
       </div>
-      <div className={'bfl' + (all || q ? ' all' : '')} id="bfl">
+      <div className={css.bfl + (all || q ? ' ' + css.all : '')} id="bfl" data-all={all || q ? '' : undefined}>
         {B.length ? B.map((o, i) => <RivalRow key={String(o.k)} o={o} lim={i >= LIM} hidden={!hit(o)} AV={AV} />) : <p className="mut">{t('Нет игроков с таким числом игр вместе.')}</p>}
       </div>
       {B.length > LIM && (
-        <button type="button" className="btn ghost sm rv-all" id="rvAll" data-n={B.length} hidden={!!q} onClick={showAll}>
+        <button type="button" className={'btn ghost sm ' + css['rv-all']} id="rvAll" data-n={B.length} hidden={!!q} onClick={showAll}>
           {all ? t('Свернуть') : `${t('Показать все')} (${B.length})`}
         </button>
       )}
-      <p className="mut rv-n" id="rvN" hidden={!q}>
+      <p className={'mut ' + css['rv-n']} id="rvN" hidden={!q}>
         {q ? (found ? `${t('Найдено:')} ${found}` : t('Никого не нашлось')) : ''}
       </p>
     </Panel>
@@ -225,13 +226,13 @@ function RivalsTable({ L, P, q, q0, setQ, sort, dir, sortOn }: TableProps) {
       </div>
       <ClipTable id="pt" rows={L.length} expand={!!q}>
         <thead>
-          <tr className="grp">
+          <tr className={css.grp} data-grp>
             <th></th>
             <th></th>
             <th colSpan={2}>{t('Мои победы')}</th>
             <th colSpan={2}>
               {t('Он дон, я красный')}
-              <span className="hm"> {t('(мирный или шериф)')}</span>
+              <span className={css.hm}> {t('(мирный или шериф)')}</span>
             </th>
             <th colSpan={2}>{t('Я дон, он красный')}</th>
             <th colSpan={2}>{t('Я дон, он шериф')}</th>

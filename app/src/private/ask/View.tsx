@@ -12,6 +12,7 @@ import { useSel } from '../../views/overview/useSel';
 import type { ViewProps } from '../../views/registry';
 import { SUG } from './lib';
 import { resetAsk, send, useAsk, type Msg } from './store';
+import css from './Ask.module.css';
 
 /** Подпись периода как в выпадающем списке «Период» (годы не переводятся). */
 export function periodLabel(per: string, t: TFunction): string {
@@ -22,7 +23,12 @@ export function periodLabel(per: string, t: TFunction): string {
 function Message({ m }: { m: Msg }) {
   const { t } = useTranslation();
   const text = m.note ? t(m.note) + (m.detail ? ' ' + m.detail : '') : m.content || '…';
-  return <div className={'msg ' + (m.role === 'user' ? 'q' : 'a') + (m.err ? ' err' : '')}>{text}</div>;
+  const q = m.role === 'user';
+  return (
+    <div className={css.msg + ' ' + css[q ? 'q' : 'a'] + (m.err ? ' ' + css.err : '')} data-msg={q ? 'q' : 'a'} data-err={m.err ? '' : undefined}>
+      {text}
+    </div>
+  );
 }
 
 export default function AskView(_: ViewProps) {
@@ -54,7 +60,7 @@ export default function AskView(_: ViewProps) {
   };
 
   return (
-    <div className="ask">
+    <div className={css.ask}>
       <div>
         {off && (
           <div className="pan">
@@ -63,7 +69,7 @@ export default function AskView(_: ViewProps) {
             </p>
           </div>
         )}
-        <div className="log" id="log" data-notr={log.length ? '' : undefined}>
+        <div className={css.log} id="log" data-notr={log.length ? '' : undefined}>
           {log.length ? (
             log.map((m, i) => <Message key={i} m={m} />)
           ) : (
@@ -76,7 +82,7 @@ export default function AskView(_: ViewProps) {
             </div>
           )}
         </div>
-        <form className="askbox" id="af" onSubmit={submit}>
+        <form className={css.askbox} id="af" onSubmit={submit}>
           <textarea
             id="aq"
             rows={2}
@@ -101,7 +107,7 @@ export default function AskView(_: ViewProps) {
       </div>
       <div className="pan">
         <h2>{t('Готовые вопросы')}</h2>
-        <div className="sugg">
+        <div className={css.sugg}>
           {SUG.map((s) => (
             <button key={s} type="button" data-s={s} onClick={() => ask(t(s))}>
               {t(s)}

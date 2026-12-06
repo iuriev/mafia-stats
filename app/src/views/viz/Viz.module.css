@@ -1,0 +1,63 @@
+/* «Визуализации». Сами графики — SVG (общие правила svg text — в styles/ui.css). */
+
+/* Подписи и точки на графиках */
+
+svg text.lbl {
+  paint-order: stroke;
+  stroke: var(--pan);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+:global(#vz) :global(.dot):hover circle {
+  fill-opacity: .9;
+  stroke-width: 3;
+}
+
+:global(#vzSeg) .ls {
+  display: none;
+}
+
+/* Телефон (до 700 px): короткие названия видов, без пояснения */
+
+@media (max-width: 700px) {
+  :global(#vzSeg) {
+    flex-wrap: wrap;
+    overflow: visible;
+    gap: 2px;
+  }
+
+  :global(#vzSeg) button {
+    flex: 1 1 auto;
+    min-height: 40px;
+    padding: 0 6px;
+    font-size: 13.5px;
+  }
+}
+
+@media (max-width: 700px) and (max-width: 380px) {
+  :global(#vzSeg) button {
+    font-size: 12.5px;
+    padding: 0 4px;
+  }
+}
+
+@media (max-width: 700px) {
+  :global(#vzSeg) .lf {
+    display: none;
+  }
+
+  :global(#vzSeg) .ls {
+    display: inline;
+  }
+
+  .vzint {
+    display: none;
+  }
+
+  :global(#vzbox).sc {
+    height: min(560px,135vw) !important;
+    margin-left: -6px;
+    margin-right: -6px;
+  }
+}

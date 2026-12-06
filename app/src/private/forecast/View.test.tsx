@@ -32,13 +32,13 @@ describe.skipIf(!hasGolden('forecast'))('подготовка к игре', () =
 
   it('список → «Кого я узнал», прогноз как в эталоне fcSim', async () => {
     await open();
-    const rows = [...document.querySelectorAll('.fcm .fpb')];
+    const rows = [...document.querySelectorAll('[data-fpb]')];
     expect(rows).toHaveLength(8);
     expect(rows[1]).toHaveTextContent('Cappuccino');
     expect(rows[6]).toHaveTextContent('Еріх');
     expect(rows[7]).toHaveTextContent('— новичок / нет в базе');
     expect(screen.getByText('· 7 из 8')).toBeInTheDocument();
-    expect([...document.querySelectorAll('.fcm .fst')].map((e) => e.textContent)).toEqual(['узнал', 'узнал', 'узнал', 'узнал', 'узнал', 'узнал', 'узнал', 'не нашёл']);
+    expect([...document.querySelectorAll('[data-fst]')].map((e) => e.textContent)).toEqual(['узнал', 'узнал', 'узнал', 'узнал', 'узнал', 'узнал', 'узнал', 'не нашёл']);
 
     const sim = golden<{ fn: string; keys: unknown[]; G: number }, SimRow[]>('forecast').find((c) => c.input.fn === 'fcSim' && c.input.G === 6)!;
     expect(sim.input.keys).toEqual(KEYS);
@@ -56,7 +56,7 @@ describe.skipIf(!hasGolden('forecast'))('подготовка к игре', () =
     });
     expect(tr[0]).toHaveTextContent('Cappuccino');
     expect(tr.find((r) => r.textContent!.includes('Новичок Петя'))).toHaveTextContent('нет в базе — считаю как среднего игрока');
-    expect(tr.at(-1)).toHaveClass('me');
+    expect(tr.at(-1)).toHaveAttribute('data-me');
     const sum = document.querySelector('#fcres .summary')!;
     expect(sum).toHaveTextContent(`Фаворит — Cappuccino: в среднем ≈${exp[0]!.mean.toFixed(1)} балла за 6 игр`);
     expect(sum).toHaveTextContent('Ты по прогнозу на 8-м месте');
@@ -70,7 +70,7 @@ describe.skipIf(!hasGolden('forecast'))('подготовка к игре', () =
     const keys = KEYS.filter((k): k is PlayerKey => k != null);
     const lu = fcLineup(A, keys)!;
     const line = screen.getByText('Этот состав за одним столом', { selector: 'h2' }).closest('.pan')!;
-    expect(line.querySelector('.lvl.on')).toHaveTextContent(String(lu.NL));
+    expect(line.querySelector('[aria-current="true"]')).toHaveTextContent(String(lu.NL));
     expect(line.querySelectorAll('tbody tr')).toHaveLength(lu.rows.length);
     const r0 = lu.rows[0]!;
     expect(line.querySelector('tbody tr td:nth-child(3)')).toHaveTextContent(`${Math.round((r0.w / r0.n) * 100)}% ${r0.w}/${r0.n}`);
@@ -78,19 +78,19 @@ describe.skipIf(!hasGolden('forecast'))('подготовка к игре', () =
     const fx = fcFacts(A, keys)!;
     const facts = document.querySelector('#fcfacts')!;
     expect(facts).toHaveTextContent(`Нашёл ${fx.F.length} необычных закономерностей`);
-    expect(facts.querySelectorAll('.fact')).toHaveLength(Math.min(12, fx.out.length));
-    expect(facts.querySelector('.fact .ftag')!.textContent).toBe(fx.out[0]!.type);
-    expect(facts.querySelector('.fact p b')).toBeTruthy();
+    expect(within(facts as HTMLElement).getAllByRole('listitem')).toHaveLength(Math.min(12, fx.out.length));
+    expect(within(facts as HTMLElement).getAllByRole('listitem')[0]!.firstElementChild!.textContent).toBe(fx.out[0]!.type);
+    expect(facts.querySelector('[role="listitem"] p b')).toBeTruthy();
     if (fx.out.length > 12) {
       await userEvent.click(screen.getByRole('button', { name: `Показать все (${fx.out.length})` }));
-      expect(facts.querySelectorAll('.fact')).toHaveLength(fx.out.length);
+      expect(within(facts as HTMLElement).getAllByRole('listitem')).toHaveLength(fx.out.length);
       expect(useSettings.getState().S.fall).toBe(true);
     }
 
     const tips = document.querySelector('#fctips')!;
     expect(within(tips as HTMLElement).getByText('Советы на вечер: KHARKIV', { selector: 'h2' })).toBeInTheDocument();
-    expect(tips.querySelectorAll('.tip')).toHaveLength(5);
-    expect(tips.querySelectorAll('.tip ol li').length).toBeGreaterThanOrEqual(10);
+    expect(tips.querySelectorAll('[data-tip]')).toHaveLength(5);
+    expect(tips.querySelectorAll('[data-tip] ol li').length).toBeGreaterThanOrEqual(10);
   });
 
   it('12 игроков (больше стола): цифры как в эталоне; «ты» в прогнозе — владелец, советы — выбранному', async () => {
@@ -106,7 +106,7 @@ describe.skipIf(!hasGolden('forecast'))('подготовка к игре', () =
       expect(r.querySelectorAll('td')[3]!.textContent).toBe(Math.round(exp[i]!.p1 * 100) + '%');
     });
     const meIdx = exp.findIndex((e) => e.k === 5686);
-    expect(tr[meIdx]).toHaveClass('me');
+    expect(tr[meIdx]).toHaveAttribute('data-me');
     expect(tr[meIdx]).toHaveTextContent('KHARKIV');
     const sum = document.querySelector('#fcres .summary')!;
     expect(sum).toHaveTextContent(`Ты по прогнозу на ${meIdx + 1}-м месте`);
@@ -119,7 +119,7 @@ describe.skipIf(!hasGolden('forecast'))('подготовка к игре', () =
     await open();
     const btn = document.querySelector<HTMLElement>('[data-fpb="Новичок Петя"]')!;
     await userEvent.click(btn);
-    const pop = await waitFor(() => document.querySelector<HTMLElement>('.fpop')!);
+    const pop = await waitFor(() => screen.getByRole('dialog'));
     expect(within(pop).getByText('Похожие')).toBeInTheDocument();
     expect(within(pop).getByText('Все игроки')).toBeInTheDocument();
     await userEvent.type(within(pop).getByRole('searchbox'), 'шило');
@@ -127,7 +127,7 @@ describe.skipIf(!hasGolden('forecast'))('подготовка к игре', () =
     expect(opts[1]).toHaveTextContent('Шило');
     expect(opts[1]).toHaveClass('act');
     await userEvent.keyboard('{Enter}');
-    expect(document.querySelector('.fpop')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(useSettings.getState().S.fpick['Новичок Петя']).toMatch(/^f\d+$/);
     expect(document.querySelector('[data-fpb="Новичок Петя"]')).toHaveTextContent('Шило');
     expect(screen.getByText('· 8 из 8')).toBeInTheDocument();
@@ -135,11 +135,11 @@ describe.skipIf(!hasGolden('forecast'))('подготовка к игре', () =
     // снова открыть и выбрать «новичок»; Esc закрывает
     await userEvent.click(document.querySelector<HTMLElement>('[data-fpb="KHARKIV"]')!);
     await userEvent.keyboard('{Escape}');
-    expect(document.querySelector('.fpop')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
     await userEvent.click(document.querySelector<HTMLElement>('[data-fpb="KHARKIV"]')!);
-    await userEvent.click(within(document.querySelector<HTMLElement>('.fpop')!).getAllByRole('option')[0]!);
+    await userEvent.click(within(screen.getByRole('dialog')).getAllByRole('option')[0]!);
     expect(useSettings.getState().S.fpick.KHARKIV).toBe('none');
-    expect(document.querySelectorAll('.fcm .fst')[0]).toHaveTextContent('новичок');
+    expect(document.querySelectorAll('[data-fst]')[0]).toHaveTextContent('новичок');
 
     await userEvent.click(screen.getByRole('button', { name: 'Очистить' }));
     expect(useSettings.getState().S).toMatchObject({ fq: '', fpick: {} });
@@ -150,11 +150,11 @@ describe.skipIf(!hasGolden('forecast'))('подготовка к игре', () =
   it('поповер закрывается при смене адреса (hashchange), но не при канонизации', async () => {
     await open();
     await userEvent.click(document.querySelector<HTMLElement>('[data-fpb="KHARKIV"]')!);
-    await waitFor(() => expect(document.querySelector('.fpop')).not.toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeNull());
     act(() => history.replaceState(null, '', '#forecast-p5686'));
-    expect(document.querySelector('.fpop')).not.toBeNull();
+    expect(screen.queryByRole('dialog')).not.toBeNull();
     act(() => void window.dispatchEvent(new HashChangeEvent('hashchange')));
-    expect(document.querySelector('.fpop')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('ввод не пересчитывает прогноз до «Составить прогноз»', async () => {
@@ -176,7 +176,7 @@ describe.skipIf(!hasGolden('forecast'))('подготовка к игре', () =
     expect(document.querySelector('#fcres .summary')).toHaveTextContent('за 6 ігор');
     expect(screen.getByText('Цей склад за одним столом', { selector: 'h2' })).toBeInTheDocument();
     expect(document.querySelector('#fcfacts h2')).toHaveTextContent('Цікаві факти про сьогоднішніх гравців');
-    expect(document.querySelector('#fctips h3.tgh')).toHaveTextContent('Якщо я червоний');
+    expect(within(document.querySelector<HTMLElement>('#fctips')!).getAllByRole('heading', { level: 3 })[0]!).toHaveTextContent('Якщо я червоний');
     const txt = document.querySelector('.grid')!.textContent!;
     expect(txt).not.toMatch(/[ыэёъ]/);
   });

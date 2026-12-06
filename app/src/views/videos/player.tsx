@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { create } from 'zustand';
 import { fmtT, ytEmbed, ytUrl } from '../../lib/stats/videos';
 import { useVideos } from '../../stores/videos';
-import './videos.css';
+import css from './Videos.module.css';
 
 const usePlayer = create<{ at: { vid: string; t: number } | null }>()(() => ({ at: null }));
 
@@ -19,9 +19,9 @@ export function openVideo(vid: string, t: number): void {
 }
 
 /** Кнопка времени: «12:34» → видео с этого места. */
-export function TimeBtn({ vid, t, cls = 'vdt' }: { vid: string; t: number; cls?: string }) {
+export function TimeBtn({ vid, t, sm = false }: { vid: string; t: number; sm?: boolean }) {
   return (
-    <button type="button" className={cls} data-vt={vid} data-vs={t} onClick={() => openVideo(vid, t)}>
+    <button type="button" className={css.vdt + (sm ? ' ' + css.sm : '')} data-vt={vid} data-vs={t} onClick={() => openVideo(vid, t)}>
       {fmtT(t)}
     </button>
   );
@@ -32,11 +32,11 @@ export function StartRow({ vid, t, children }: { vid: string; t: number; childre
   const { t: tr } = useTranslation();
   const title = useVideos((s) => s.V[vid]?.[0] ?? '');
   return (
-    <div className="vdh">
+    <div className={css.vdh}>
       <button type="button" className="btn ghost sm" data-vt={vid} data-vs={t} onClick={() => openVideo(vid, t)}>
         ▶ {tr('Игра с начала')} · {fmtT(t)}
       </button>
-      <span className="mut vdv" data-notr>
+      <span className={'mut ' + css.vdv} data-notr>
         {title}
       </span>
       {children}
@@ -69,7 +69,7 @@ export function VideoDialog() {
   };
   return (
     <dialog id="vidDlg" ref={dlg} aria-label={t('Видео игры')} {...lightDismiss} onClose={() => usePlayer.setState({ at: null })} onClick={onClick}>
-      <div className="vdbar">
+      <div className={css.vdbar}>
         <a id="vdExt" target="_blank" rel="noopener" href={at ? ytUrl(at.vid, at.t) : undefined}>
           {t('Открыть на YouTube')} ↗
         </a>
@@ -77,7 +77,7 @@ export function VideoDialog() {
           {t('Закрыть')}
         </button>
       </div>
-      <div className="vdframe">
+      <div className={css.vdframe}>
         <iframe id="vdIf" src={at ? ytEmbed(at.vid, at.t) : 'about:blank'} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" title="YouTube"></iframe>
       </div>
     </dialog>

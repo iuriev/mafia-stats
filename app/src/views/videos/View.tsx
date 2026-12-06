@@ -15,6 +15,7 @@ import { useS } from '../../stores/settings';
 import { loadVideos, useVideos } from '../../stores/videos';
 import type { ViewProps } from '../registry';
 import { StartRow, TimeBtn, VideoDialog } from './player';
+import css from './Videos.module.css';
 
 const STEP = 30;
 const teamColor = (r: number) => (r >= 3 ? 'var(--blk)' : r === 2 ? 'var(--gold)' : 'var(--red)');
@@ -26,7 +27,7 @@ export function GameTable({ g, fin, me }: { g: Game; fin: string; me: PlayerKey 
   const f = vdFin(fin, t);
   const res = (g.win === 1 ? t('победа города') : g.win === 2 ? t('победа мафии') : t('ничья')) + (f ? ' · ' + f : '');
   return (
-    <details className="vdg">
+    <details className={css.vdg}>
       <summary>
         {t('Стол и итог')}: <b style={{ color: g.win === 2 ? 'var(--blk)' : 'var(--red)' }}>{res}</b>
         <span className="mut">
@@ -78,15 +79,15 @@ function Card({ x, me, meCode }: { x: PlayerVideo; me: PlayerKey; meCode: string
       </h3>
       <StartRow vid={v[0]} t={v[1]}>
         {v[4] ? (
-          <a className="btn sm vda" href={'#' + buildHash('analysis', vid, meCode)}>
+          <a className={'btn sm ' + css.vda} href={'#' + buildHash('analysis', vid, meCode)}>
             {t('Разбор игры')} →
           </a>
         ) : null}
       </StartRow>
       {!v[3] ? (
-        <p className="mut vdn">{t('Речи ещё не размечены.')}</p>
+        <p className={'mut ' + css.vdn}>{t('Речи ещё не размечены.')}</p>
       ) : sp.length ? (
-        <ul className="vdl">
+        <ul className={css.vdl}>
           {sp.map((s, i) => {
             const st = vdStage(s, t);
             return (
@@ -95,7 +96,7 @@ function Card({ x, me, meCode }: { x: PlayerVideo; me: PlayerKey; meCode: string
                 <span data-notr>
                   {st ? (
                     <>
-                      <b className="vds">{st}</b>{' '}
+                      <b className={css.vds}>{st}</b>{' '}
                     </>
                   ) : null}
                   {s[4]}
@@ -105,7 +106,7 @@ function Card({ x, me, meCode }: { x: PlayerVideo; me: PlayerKey; meCode: string
           })}
         </ul>
       ) : (
-        <p className="mut vdn">{t('Речей не нашлось — возможно, убит в первую ночь.')}</p>
+        <p className={'mut ' + css.vdn}>{t('Речей не нашлось — возможно, убит в первую ночь.')}</p>
       )}
       <GameTable g={g} fin={v[5]} me={me} />
     </article>
@@ -155,7 +156,7 @@ export default function VideosView(_: ViewProps) {
   return (
     <div className="grid">
       {head}
-      <div className="vdcards full">
+      <div className={css.vdcards + ' full'}>
         {L.slice(0, lim).map((x) => (
           <Card key={x.g.id} x={x} me={me} meCode={meCode} />
         ))}

@@ -23,10 +23,10 @@ async function check(me: PlayerKey) {
   expect(vals('Меня убили первым, по месту')).toEqual(g.r.map((x) => `${x.k} из ${x.n}`));
   const rows = pan('Мой процент побед по месту и роли').querySelectorAll('tbody tr');
   expect(rows).toHaveLength(10);
-  expect([...rows].map((tr) => tr.querySelector('.allr')!.textContent)).toEqual(g.r.map((x) => (x.n ? `${Math.round((x.w * 100) / x.n)}% ${x.w}/${x.n}` : '—')));
-  const sr = [...pan('На каком месте мне лучше играть').querySelectorAll('.sr')];
+  expect([...rows].map((tr) => (tr as HTMLTableRowElement).cells[1]!.textContent)).toEqual(g.r.map((x) => (x.n ? `${Math.round((x.w * 100) / x.n)}% ${x.w}/${x.n}` : '—')));
+  const sr = [...pan('На каком месте мне лучше играть').querySelectorAll('[data-seat]')];
   const sorted = [...g.rank!.R].sort((a, b) => b.p - a.p);
-  expect(sr.map((e) => e.querySelector('.sr-s')!.textContent)).toEqual(sorted.map((r) => `Место ${r.s}`));
+  expect(sr.map((e) => e.firstElementChild!.textContent)).toEqual(sorted.map((r) => `Место ${r.s}`));
   expect(pan('На каком месте мне лучше играть')).toHaveTextContent(`Мой средний процент побед — ${Math.round(g.rank!.AV * 100)}%`);
 }
 

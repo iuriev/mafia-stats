@@ -1,0 +1,148 @@
+/* «Видео с играми» и общие элементы плеера (кнопки времени, список речей — их использует и «Разбор игры»). */
+
+/* Карточки видео: этапы речей, стол и итог, список речей с временем */
+
+.vds {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--line);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.vdg {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+
+.vdg summary {
+  cursor: pointer;
+  font-size: 14px;
+  padding: 4px 0;
+}
+
+.vdg :global(.st) {
+  font-size: 13px;
+}
+
+.vdcards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(min(100%,420px),1fr));
+  gap: 14px;
+}
+
+.vdh {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.vdv {
+  font-size: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.vdl {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.vdl li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.vdt {
+  flex: none;
+  font: inherit;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 3px 8px;
+  cursor: pointer;
+  min-width: 64px;
+}
+
+.vdt:hover,
+.vdt:focus-visible {
+  border-color: var(--ink);
+}
+
+.vdt.sm {
+  min-width: 0;
+  font-size: 12px;
+  padding: 1px 6px;
+}
+
+.vdt.nt {
+  visibility: hidden;
+}
+
+.vda {
+  margin-left: auto;
+}
+
+.vda {
+  text-decoration: none;
+}
+
+.vdn {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+
+/* Окно с видео (VideoDialog) */
+
+:global(#vidDlg) {
+  border: 0;
+  border-radius: 14px;
+  background: var(--pan);
+  color: var(--ink);
+  padding: 10px;
+  width: min(960px,calc(100vw - 16px),calc((100dvh - 80px) * 16 / 9 + 20px));
+  max-width: none;
+}
+
+:global(#vidDlg)::backdrop {
+  background: rgb(0 0 0/.7);
+}
+
+.vdbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.vdframe {
+  position: relative;
+  aspect-ratio: 16/9;
+  background: #000;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.vdframe iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}

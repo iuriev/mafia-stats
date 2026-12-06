@@ -9,7 +9,6 @@ import ukAsk from './ask/uk.json';
 import { saveOV } from './nicks/save';
 import ruPriv from './ru.json';
 import ukPriv from './uk.json';
-import './private.css';
 
 export const PRIVATE_MARKER = 'run_analysis';
 

@@ -1,0 +1,85 @@
+/* «Спросить» (приватный раздел: CSS собирается только в dist/private/). */
+
+.ask {
+  display: grid;
+  grid-template-columns: minmax(0,2fr) minmax(0,1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.askbox {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.askbox textarea {
+  flex: 1;
+  font-size: 16px;
+  line-height: 1.45;
+  min-height: 56px;
+  max-height: 200px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  padding: 12px;
+  resize: vertical;
+}
+
+.log {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.msg {
+  white-space: pre-wrap;
+  line-height: 1.55;
+}
+
+.msg.q {
+  justify-self: end;
+  background: var(--ink);
+  color: var(--bg);
+  padding: 10px 14px;
+  border-radius: 14px 14px 4px 14px;
+  max-width: 85%;
+}
+
+.msg.a {
+  background: var(--pan);
+  padding: 14px 16px;
+  border-radius: 14px 14px 14px 4px;
+}
+
+.msg.err {
+  color: var(--red);
+}
+
+.sugg {
+  display: grid;
+  gap: 8px;
+}
+
+.sugg button {
+  text-align: left;
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.35;
+  padding: 10px 12px;
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.sugg button:hover {
+  border-color: var(--red);
+}
+
+@media (max-width: 860px) {
+  .ask {
+    grid-template-columns: minmax(0,1fr);
+  }
+}

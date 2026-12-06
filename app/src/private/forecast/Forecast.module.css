@@ -1,0 +1,399 @@
+/* «Подготовка к игре» (приватный раздел: CSS собирается только в dist/private/). */
+
+/* Ввод состава: список ников и найденные игроки */
+
+.fc-in {
+  display: grid;
+  grid-template-columns: minmax(0,1.3fr) minmax(0,1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.fc-in textarea {
+  width: 100%;
+  min-height: 230px;
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 1.5;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  padding: 12px 14px;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.fc-ctl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.fc-ctl label {
+  font-weight: 700;
+  font-size: 14px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.fc-ctl select {
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  padding: 0 10px;
+}
+
+.fcm {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1.4fr) auto;
+  gap: 8px 12px;
+  align-items: center;
+  font-size: 14px;
+}
+
+.fcm .q {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fpb {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 38px;
+  width: 100%;
+  min-width: 0;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  padding: 0 10px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 14px;
+}
+
+.fpb>span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.fpb.none {
+  color: var(--mut);
+}
+
+.fpb:hover {
+  border-color: color-mix(in srgb,var(--ink) 30%,var(--line));
+}
+
+/* Выбор игрока для строки состава (поповер) */
+
+.fpop {
+  position: fixed;
+  z-index: 60;
+  width: min(360px,calc(100vw - 24px));
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 14px 44px rgba(0,0,0,.35);
+  padding: 10px;
+}
+
+/* Скругление и фон поля — общие (input[type=search] в styles/base.css): раньше это правило им проигрывало. */
+.fpop input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  font-size: 16px;
+  border: 1px solid var(--line);
+  padding: 0 12px;
+  margin-bottom: 8px;
+}
+
+.fpop .fl {
+  max-height: min(360px,50vh);
+  overflow-y: auto;
+  display: grid;
+  gap: 2px;
+}
+
+.fpop .fh {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--mut);
+  padding: 8px 8px 2px;
+}
+
+.fcm select {
+  min-height: 36px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  padding: 0 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Статус распознавания ника */
+
+.fst {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.fst.ok {
+  background: color-mix(in srgb,var(--ok) 18%,transparent);
+  color: var(--ok);
+}
+
+.fst.mb {
+  background: color-mix(in srgb,var(--gold) 20%,transparent);
+  color: var(--gold);
+}
+
+.fst.no {
+  background: color-mix(in srgb,var(--red) 16%,transparent);
+  color: var(--red);
+}
+
+/* Таблицы прогноза и прошлых игр этим составом */
+
+.fct td,
+.fct th {
+  vertical-align: middle;
+  text-align: left;
+}
+
+.fct .pl {
+  font-size: 22px;
+  font-weight: 800;
+  width: 2.2em;
+  text-align: center;
+}
+
+.fct tr.me td {
+  background: var(--soft);
+}
+
+.fct .pts b {
+  font-size: 18px;
+}
+
+.fct .rng {
+  display: block;
+  font-size: 12px;
+  color: var(--mut);
+}
+
+.pd {
+  display: flex;
+  gap: 2px;
+}
+
+.pd i {
+  width: 16px;
+  height: 22px;
+  border-radius: 3px;
+  background: var(--pv);
+  display: block;
+}
+
+.pd i.e {
+  background: var(--line);
+}
+
+.pbar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+  overflow: hidden;
+  margin-top: 4px;
+  min-width: 60px;
+}
+
+.pbar span {
+  display: block;
+  height: 100%;
+  background: var(--pv);
+}
+
+.fct .warn {
+  font-size: 12px;
+  color: var(--gold);
+  font-weight: 700;
+}
+
+/* Планшет и телефон (до 900 px) */
+
+@media (max-width: 900px) {
+  .fc-in {
+    grid-template-columns: minmax(0,1fr);
+  }
+
+  .pd i {
+    width: 10px;
+  }
+}
+
+/* Уровни совпадения состава */
+
+.lvls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.lvl {
+  font-size: 13px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--mut);
+}
+
+.lvl.on {
+  border-color: var(--pv);
+  color: var(--ink);
+  background: color-mix(in srgb,var(--pv) 14%,transparent);
+}
+
+/* Интересные факты */
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(300px,1fr));
+  gap: 12px;
+}
+
+.fact {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--mut);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.fact.up {
+  border-left-color: var(--ok);
+}
+
+.fact.dn {
+  border-left-color: var(--red);
+}
+
+.fact.nv {
+  border-left-color: var(--pv);
+}
+
+.fact p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.ftag {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--mut);
+}
+
+.fact.up .ftag {
+  color: var(--ok);
+}
+
+.fact.dn .ftag {
+  color: var(--red);
+}
+
+.fact.nv .ftag {
+  color: var(--pv);
+}
+
+/* Советы */
+
+.tips {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 14px;
+}
+
+.tips.two {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+}
+
+.tgh {
+  font-size: 15px;
+  margin: 16px 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tgh::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--red);
+}
+
+.tgh.blk::before {
+  background: var(--blk);
+}
+
+.tip {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+}
+
+.tip h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.tip-s {
+  font-size: 13px;
+  margin: 0 0 10px;
+  line-height: 1.4;
+}
+
+.tip ol {
+  margin: 0;
+  padding-left: 1.3em;
+  display: grid;
+  gap: 10px;
+}
+
+.tip li b {
+  font-size: 15px;
+}
+
+.tip-w {
+  font-size: 13px;
+  color: var(--mut);
+  line-height: 1.45;
+  margin-top: 2px;
+}
+
+@media (max-width: 1100px) {
+  .tips,
+  .tips.two {
+    grid-template-columns: minmax(0,1fr);
+  }
+}

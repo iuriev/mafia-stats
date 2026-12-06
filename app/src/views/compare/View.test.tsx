@@ -10,12 +10,12 @@ import { setLang } from '../../i18n';
 
 afterEach(() => vi.unstubAllGlobals());
 
-const card = (title: string) => screen.getByText(title, { selector: '.ck h3' }).closest('section')!;
+const card = (title: string) => screen.getByText(title, { selector: 'section > h3' }).closest('section')!;
 /** Строка карточки по подписи: [левое значение, правое значение]. */
 const row = (sec: HTMLElement, lab: string) => {
-  const cl = within(sec).getByText((_, el) => !!el?.classList.contains('cl') && (el.firstChild?.textContent ?? '') === lab);
-  const r = cl.closest('.cr')!;
-  return [r.querySelector('.ca')!, r.querySelector('.cb')!] as const;
+  const cl = within(sec).getByText((_, el) => (el?.firstChild?.textContent ?? '') === lab && !!el?.parentElement?.querySelector(':scope > [data-side]'));
+  const r = cl.parentElement!;
+  return [r.querySelector(':scope > [data-side="a"]')!, r.querySelector(':scope > [data-side="b"]')!] as const;
 };
 
 describe.skipIf(!hasGolden('compare'))('сравнение', () => {
@@ -39,13 +39,13 @@ describe.skipIf(!hasGolden('compare'))('сравнение', () => {
   it('с аргументом — карточки, цифры как в эталоне', async () => {
     history.replaceState(null, '', '/#compare.p2554-p5686');
     render(<App />);
-    expect(await screen.findByText('Общее', { selector: '.ck h3' })).toBeInTheDocument();
+    expect(await screen.findByText('Общее', { selector: 'section > h3' })).toBeInTheDocument();
     const D = fixture(), ctx = ctxOf(D);
     const a = cmpStat(ctx, 5686), b = cmpStat(ctx, 2554);
     expect(a).toMatchObject({ n: 256, w: 113 });
-    const who = document.querySelectorAll('.cmptop .cp');
+    const who = document.querySelectorAll('[data-who]');
     expect(who[0]).toHaveTextContent('KHARKIV256 игр · 44% побед');
-    expect(who[1]).toHaveClass('pb');
+    expect(who[1]).toHaveAttribute('data-who', 'pb');
     const gen = card('Общее');
     const [ga, gb] = row(gen, 'Игр');
     expect(ga).toHaveTextContent('256');
@@ -53,8 +53,8 @@ describe.skipIf(!hasGolden('compare'))('сравнение', () => {
     const [pa, pb] = row(gen, 'Процент побед');
     expect(pa.textContent).toBe('44% 256');
     expect(pb.textContent).toBe('56% 342');
-    expect(pa).toHaveClass('lose');
-    expect(pb).toHaveClass('win');
+    expect(pa).toHaveAttribute('data-tone', 'lose');
+    expect(pb).toHaveAttribute('data-tone', 'win');
     const duo = card('Друг против друга');
     expect(within(duo).getByText('Игр за одним столом').nextSibling).toHaveTextContent('120');
     expect(within(duo).getByText('В одной команде: победы').nextSibling!.textContent).toBe('44% 27 из 62');
@@ -63,7 +63,7 @@ describe.skipIf(!hasGolden('compare'))('сравнение', () => {
     const [la, lb] = row(card('Карты'), 'Лучшая карта');
     expect(la.textContent).toBe('дон 50% побед');
     expect(lb.textContent).toBe('дон 73% побед');
-    expect(document.querySelector('.cmp .sb .pa')).toHaveStyle({ width: ((113 / 256 / (113 / 256 + 190 / 342)) * 100).toFixed(1) + '%' });
+    expect(document.querySelector('[data-bar="a"]')).toHaveStyle({ width: ((113 / 256 / (113 / 256 + 190 / 342)) * 100).toFixed(1) + '%' });
     expect(b.n).toBe(342);
   });
 
@@ -73,8 +73,8 @@ describe.skipIf(!hasGolden('compare'))('сравнение', () => {
     render(<App />);
     await user.click(await screen.findByRole('button', { name: 'Поменять местами' }));
     await waitFor(() => expect(location.hash).toBe('#compare.p5686-p2554'));
-    await waitFor(() => expect(document.querySelector('.cmptop .cp.pa b')).toHaveTextContent(fixture().PL[2554]!));
-    expect(document.querySelector('.cmptop .cp.pb b')).toHaveTextContent('KHARKIV');
+    await waitFor(() => expect(document.querySelector('[data-who="pa"] b')).toHaveTextContent(fixture().PL[2554]!));
+    expect(document.querySelector('[data-who="pb"] b')).toHaveTextContent('KHARKIV');
   });
 
   it('поиск находит игрока и открывает сравнение; клик вне поля закрывает список', async () => {
@@ -90,7 +90,7 @@ describe.skipIf(!hasGolden('compare'))('сравнение', () => {
     await user.type(input, 'e');
     await user.click(within(document.getElementById('cql')!).getByRole('button', { name: /Notsure/ }));
     await waitFor(() => expect(location.hash).toMatch(/^#compare\.f\d+-p5686$/));
-    expect(await screen.findByText('Notsure', { selector: '.cp.pb b' })).toBeInTheDocument();
+    expect(await screen.findByText('Notsure', { selector: '[data-who="pb"] b' })).toBeInTheDocument();
     await user.type(screen.getByLabelText('Сравнить с другим игроком'), 'zzzzqqq');
     expect(screen.getByText('Никого не нашлось')).toBeInTheDocument();
   });
@@ -106,11 +106,11 @@ describe.skipIf(!hasGolden('compare'))('сравнение', () => {
     history.replaceState(null, '', '/#compare.p2554-p5686');
     await setLang('uk');
     render(<App />);
-    expect(await screen.findByText('Загальне', { selector: '.ck h3' })).toBeInTheDocument();
+    expect(await screen.findByText('Загальне', { selector: 'section > h3' })).toBeInTheDocument();
     expect(screen.getByText('Мирний: перемоги')).toBeInTheDocument();
     expect(screen.getByText('В одній команді: перемоги')).toBeInTheDocument();
-    expect(document.querySelector('.cmptop .cp.pa')).toHaveTextContent('KHARKIV256 ігор · 44% перемог');
-    expect(document.querySelector('.cmp .note')).toHaveTextContent(/^Усі ігри imafia і fiim/);
+    expect(document.querySelector('[data-who="pa"]')).toHaveTextContent('KHARKIV256 ігор · 44% перемог');
+    expect(screen.getByText(/^Усі ігри imafia і fiim/)).toBeInTheDocument();
     await setLang('ru');
   });
 });

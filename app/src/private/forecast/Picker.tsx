@@ -7,6 +7,7 @@ import { fcIndex, fcMatch, normNick } from '../../lib/nick';
 import { code, initial, isF, name, roster } from '../../lib/players';
 import type { NickCtx, PlayerKey } from '../../lib/types';
 import { K } from '../lib/k';
+import css from './Forecast.module.css';
 
 interface Item {
   /** Значение для S.fpick: 'none' или код игрока. */
@@ -129,7 +130,7 @@ export function FcPicker({ ctx, q, anchor, onPick, onClose }: Props) {
   };
 
   return createPortal(
-    <div className="fpop" role="dialog" aria-label={t('Выбор игрока для «{{q}}»', { q })} ref={el} style={pos ?? { left: -9999, top: 0 }}>
+    <div className={css.fpop} role="dialog" aria-label={t('Выбор игрока для «{{q}}»', { q })} ref={el} style={pos ?? { left: -9999, top: 0 }}>
       <input
         ref={inp}
         type="search"
@@ -143,7 +144,7 @@ export function FcPicker({ ctx, q, anchor, onPick, onClose }: Props) {
         }}
         onKeyDown={key}
       />
-      <div className="fl" role="listbox" ref={list}>
+      <div className={css.fl} role="listbox" ref={list}>
         {items.slice(0, 120).map((x, i) => (
           <FpItem key={x.v} x={x} i={i} act={i === a} ctx={ctx} onPick={() => onPick(x.v)} />
         ))}
@@ -162,7 +163,7 @@ function FpItem({ x, act, ctx, onPick }: { x: Item; i: number; act: boolean; ctx
   const { t } = useTranslation();
   return (
     <>
-      {x.h && <div className="fh">{t(x.h)}</div>}
+      {x.h && <div className={css.fh}>{t(x.h)}</div>}
       <button type="button" className={'wi' + (act ? ' act' : '')} role="option" aria-selected={act} onClick={onPick}>
         {x.k == null ? <span className="ava f">?</span> : <span className={'ava' + (isF(x.k) ? ' f' : '')}>{initial(ctx.D, x.k)}</span>}
         <span className="nm2">

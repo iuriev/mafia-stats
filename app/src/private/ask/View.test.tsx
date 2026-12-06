@@ -70,7 +70,7 @@ describe.skipIf(!hasGolden('videos'))('Спросить', () => {
     expect(p.textContent).toMatch(/^Claude посчитает ответ кодом по \d+ играм текущего фильтра; «я» — это KHARKIV \(\d+ игр\)\. Например/);
     const [, a, m] = p.textContent!.match(/по (\d+) играм.*\((\d+) игр/)!;
     expect(+a!).toBeGreaterThan(+m!);
-    expect(document.querySelectorAll('.sugg button')).toHaveLength(SUG.length);
+    expect(document.querySelectorAll('button[data-s]')).toHaveLength(SUG.length);
     expect(screen.getByRole('button', { name: SUG[5] })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Вопрос' })).toHaveAttribute('placeholder', 'Например: кого я чаще всего убиваю первым, когда я дон?');
   });
@@ -80,8 +80,8 @@ describe.skipIf(!hasGolden('videos'))('Спросить', () => {
     await open();
     await userEvent.click(screen.getByRole('button', { name: SUG[5] }));
     await screen.findByText('Ответ: <b>42</b> игры.');
-    expect(document.querySelector('.msg.a b')).toBeNull(); // HTML не разбирается
-    expect(document.querySelector('.msg.q')).toHaveTextContent(SUG[5]!);
+    expect(document.querySelector('[data-msg="a"] b')).toBeNull(); // HTML не разбирается
+    expect(document.querySelector('[data-msg="q"]')).toHaveTextContent(SUG[5]!);
     expect(asks).toHaveLength(2);
     const first = asks[0]!;
     expect(first.tools.map((t) => t.name)).toEqual(['run_analysis']);
@@ -115,7 +115,7 @@ describe.skipIf(!hasGolden('videos'))('Спросить', () => {
     await userEvent.type(box, '{Enter}');
     await screen.findByText('Ответ: <b>42</b> игры.');
     expect(box).toHaveValue('');
-    expect(document.querySelector('.msg.q')!.textContent).toBe('мой лучший\nмесяц');
+    expect(document.querySelector('[data-msg="q"]')!.textContent).toBe('мой лучший\nмесяц');
     expect(asks[1]!.messages[2]!.content).toEqual([{ type: 'tool_result', tool_use_id: 'tu1', content: 'Ошибка: boom', is_error: true }]);
   });
 
@@ -124,7 +124,7 @@ describe.skipIf(!hasGolden('videos'))('Спросить', () => {
     await open();
     await userEvent.click(screen.getByRole('button', { name: SUG[0] }));
     expect(await screen.findByText(/Вопросы своими словами пока недоступны/)).toBeInTheDocument();
-    expect(document.querySelectorAll('.msg')).toHaveLength(0);
+    expect(document.querySelectorAll('[data-msg]')).toHaveLength(0);
     expect(screen.getByText('Спроси что угодно про игры')).toBeInTheDocument();
   });
 
@@ -132,9 +132,9 @@ describe.skipIf(!hasGolden('videos'))('Спросить', () => {
     replies = [{ status: 429, body: { error: 'x' } }, { status: 401, body: { error: 'unauthorized' } }];
     await open();
     await userEvent.click(screen.getByRole('button', { name: SUG[0] }));
-    expect(await screen.findByText('Слишком много запросов подряд, подожди минуту.')).toHaveClass('err');
+    expect(await screen.findByText('Слишком много запросов подряд, подожди минуту.')).toHaveAttribute('data-err');
     await userEvent.click(screen.getByRole('button', { name: SUG[1] }));
-    expect(await screen.findByText('Сессия истекла — войди заново.')).toHaveClass('err');
+    expect(await screen.findByText('Сессия истекла — войди заново.')).toHaveAttribute('data-err');
     // ошибочный ответ не уходит в историю второго запроса
     expect(asks[1]!.messages.map((m) => m.role)).toEqual(['user', 'user']);
   });
@@ -149,7 +149,7 @@ describe.skipIf(!hasGolden('videos'))('Спросить', () => {
     expect(screen.getByRole('button', { name: 'Спросить' })).toBeDisabled();
     expect(document.getElementById('ast')).toHaveTextContent('Думаю…');
     await userEvent.click(screen.getByRole('button', { name: 'Новый разговор' }));
-    expect(document.querySelectorAll('.msg')).toHaveLength(0);
+    expect(document.querySelectorAll('[data-msg]')).toHaveLength(0);
     expect(screen.getByRole('button', { name: 'Спросить' })).toBeEnabled();
     await act(async () => {
       release();
@@ -165,7 +165,7 @@ describe.skipIf(!hasGolden('videos'))('Спросить', () => {
     await userEvent.click(screen.getByRole('button', { name: SUG[0] }));
     await screen.findByText('Ответ: <b>42</b> игры.');
     act(() => setS({ me: 2554 }));
-    expect(document.querySelectorAll('.msg')).toHaveLength(0);
+    expect(document.querySelectorAll('[data-msg]')).toHaveLength(0);
   });
 
   it('«Укр»: интерфейс по-украински, вопрос и системный текст с «Отвечай по-украински», ответ не переводится', async () => {
@@ -176,7 +176,7 @@ describe.skipIf(!hasGolden('videos'))('Спросить', () => {
     expect(screen.getByRole('heading', { name: 'Готові питання' })).toBeInTheDocument();
     const q = (uk as Record<string, string>)[SUG[5]!]!;
     await userEvent.click(screen.getByRole('button', { name: q }));
-    await waitFor(() => expect(document.querySelector('.msg.a')).toHaveTextContent('Готовые вопросы'));
+    await waitFor(() => expect(document.querySelector('[data-msg="a"]')).toHaveTextContent('Готовые вопросы'));
     const c0 = asks[0]!.messages[0]!.content as string;
     expect(c0).toContain('Отвечай по-украински');
     expect(c0).toContain('период = За весь час.');
