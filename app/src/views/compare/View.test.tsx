@@ -105,7 +105,14 @@ describe.skipIf(!hasGolden('compare'))('сравнение', () => {
     history.replaceState(null, '', '/#compare.p2554-p5686');
     render(<App />);
     const left = await screen.findByRole('button', { name: 'Игрок слева: KHARKIV' });
-    expect(left).toHaveTextContent(/^KKHARKIV256 игр всего$/);
+    expect(left).toHaveTextContent(/^KKHARKIV256 игр · 44% побед$/);
+    // карточки и есть кнопки списков: других выпадающих списков в разделе нет
+    expect(left).toHaveAttribute('data-who', 'pa');
+    expect(
+      within(screen.getByRole('main'))
+        .getAllByRole('button', { expanded: false })
+        .filter((b) => b.hasAttribute('aria-haspopup')),
+    ).toHaveLength(2);
     expect(screen.getByRole('button', { name: `Игрок справа: ${PL[2554]}` })).toBeInTheDocument();
     await user.click(left);
     // справа стоит 2554 — его нет в списке слева; KHARKIV — отмечен
@@ -190,7 +197,7 @@ describe.skipIf(!hasGolden('compare'))('сравнение', () => {
     expect(screen.getByText('В одній команді: перемоги')).toBeInTheDocument();
     expect(document.querySelector('[data-who="pa"]')).toHaveTextContent('KHARKIV256 ігор · 44% перемог');
     expect(screen.getByText(/^Усі ігри imafia і fiim/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Гравець ліворуч: KHARKIV' })).toHaveTextContent('256 ігор усього');
+    expect(screen.getByRole('button', { name: 'Гравець ліворуч: KHARKIV' })).toHaveTextContent('256 ігор · 44% перемог');
     await setLang('ru');
   });
 });

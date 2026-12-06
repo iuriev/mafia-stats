@@ -1,6 +1,6 @@
 // «Сравнение»: два игрока бок о бок. Адрес #compare.<B>-<игрок сайта> (слева игрок сайта) или
 // #compare.<A>.<B>-<игрок сайта> — пара не меняет игрока сайта для других вкладок. Перенос compare()/cmpList() и
-// «⇄» из site/index.html; игроков выбирают выпадающие списки (PlayerSelect, как выбор игрока сайта). Все игры без фильтров бокового меню.
+// «⇄» из site/index.html; карточки игроков — кнопки выпадающих списков (PlayerSelect, как выбор игрока сайта). Все игры без фильтров бокового меню.
 import { type ReactNode, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Panel } from '../../components/Panel';
@@ -153,13 +153,17 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** Выпадающий список для одной стороны: value — игрок на ней, skip — игрок на другой стороне (его нет в списке);
- *  mates — без запроса первыми частые соседи skip (экран выбора второго игрока). */
+ *  mates — без запроса первыми частые соседи skip (экран выбора второго игрока); children — своя кнопка (карточка). */
 function Side({
   ctx,
   value,
   skip,
   label,
   mates = false,
+  className,
+  btnClassName,
+  btnData,
+  children,
   onPick,
 }: {
   ctx: NickCtx;
@@ -167,13 +171,19 @@ function Side({
   skip: PlayerKey;
   label: string;
   mates?: boolean;
+  className?: string;
+  btnClassName?: string;
+  btnData?: Record<`data-${string}`, string>;
+  children?: ReactNode;
   onPick: (k: PlayerKey) => void;
 }) {
   const { t } = useTranslation();
   const first = useMemo(() => (mates ? cmpMates(ctx, skip, 8).map(([k]) => k) : undefined), [ctx, skip, mates]);
   return (
     <PlayerSelect
-      className={css.sel}
+      className={css.sel + (className ? ' ' + className : '')}
+      btnClassName={btnClassName}
+      btnData={btnData}
       value={value}
       exclude={skip}
       first={first}
@@ -181,22 +191,50 @@ function Side({
       label={label}
       placeholder={t('Выбрать игрока')}
       onChange={onPick}
-    />
+    >
+      {children}
+    </PlayerSelect>
   );
 }
 
-function Who({ ctx, k, o, cls }: { ctx: NickCtx; k: PlayerKey; o: CmpStat; cls: 'pa' | 'pb' }) {
+/** Карточка игрока одной стороны — кнопка выпадающего списка (цвет аватара: pa синий, pb золотой). */
+function Who({
+  ctx,
+  k,
+  skip,
+  o,
+  cls,
+  label,
+  onPick,
+}: {
+  ctx: NickCtx;
+  k: PlayerKey;
+  skip: PlayerKey;
+  o: CmpStat;
+  cls: 'pa' | 'pb';
+  label: string;
+  onPick: (k: PlayerKey) => void;
+}) {
   const { t } = useTranslation();
   return (
-    <div className={css.cp + ' ' + css[cls]} data-who={cls}>
+    <Side
+      ctx={ctx}
+      value={k}
+      skip={skip}
+      label={label}
+      className={css.side + ' ' + css['s' + cls]}
+      btnClassName={css.cp + ' ' + css[cls]}
+      btnData={{ 'data-who': cls }}
+      onPick={onPick}
+    >
       <span className="ava">{initial(ctx.D, k)}</span>
       <span className={css.cpt}>
-        <b>{name(ctx.D, k)}</b>
+        <b data-notr>{name(ctx.D, k)}</b>
         <small>
           {t('{{count}} игр', { count: o.n })} · {pc(o.w, o.n)} {t('побед')}
         </small>
       </span>
-    </div>
+    </Side>
   );
 }
 
@@ -234,15 +272,11 @@ function Cards({ ctx, A, B, meCode }: { ctx: NickCtx; A: PlayerKey; B: PlayerKey
   return (
     <div className={css.cmp}>
       <div className={css.cmptop}>
-        <Who ctx={ctx} k={A} o={a} cls="pa" />
+        <Who ctx={ctx} k={A} skip={B} o={a} cls="pa" label={t('Игрок слева')} onPick={(k) => go(ctx, k, B, meCode)} />
         <button type="button" className="btn ghost sm" id="cswap" title={t('Поменять местами')} aria-label={t('Поменять местами')} onClick={swap}>
           ⇄
         </button>
-        <Who ctx={ctx} k={B} o={b} cls="pb" />
-      </div>
-      <div className={css.cmpqs}>
-        <Side ctx={ctx} value={A} skip={B} label={t('Игрок слева')} onPick={(k) => go(ctx, k, B, meCode)} />
-        <Side ctx={ctx} value={B} skip={A} label={t('Игрок справа')} onPick={(k) => go(ctx, A, k, meCode)} />
+        <Who ctx={ctx} k={B} skip={A} o={b} cls="pb" label={t('Игрок справа')} onPick={(k) => go(ctx, A, k, meCode)} />
       </div>
       <div className={css.cmpg}>
         <div className={css.cmpc}>

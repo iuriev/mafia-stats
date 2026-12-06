@@ -22,11 +22,29 @@ export interface PlayerSelectProps {
   /** Текст на кнопке, пока игрок не выбран. */
   placeholder?: ReactNode;
   className?: string | undefined;
+  /** Своё содержимое кнопки вместо аватара, ника и «N игр всего» (карточки «Сравнения»). */
+  children?: ReactNode;
+  /** Класс кнопки вместо общего who-btn и data-* для неё. */
+  btnClassName?: string | undefined;
+  btnData?: Record<`data-${string}`, string> | undefined;
   /** id элементов как у старого выбора игрока (#whoBox, #whoBtn…): только у выбора игрока сайта. */
   ids?: boolean;
 }
 
-export function PlayerSelect({ value, onChange, exclude = null, first, firstFoot, label, placeholder = '—', className, ids = false }: PlayerSelectProps) {
+export function PlayerSelect({
+  value,
+  onChange,
+  exclude = null,
+  first,
+  firstFoot,
+  label,
+  placeholder = '—',
+  className,
+  children,
+  btnClassName,
+  btnData,
+  ids = false,
+}: PlayerSelectProps) {
   const { t } = useTranslation();
   const ctx = useData((s) => s.ctx);
   const [open, setOpen] = useState(false);
@@ -102,7 +120,8 @@ export function PlayerSelect({ value, onChange, exclude = null, first, firstFoot
     <div className={'who' + (className ? ' ' + className : '')} id={id('whoBox')} ref={box}>
       <button
         type="button"
-        className="who-btn"
+        className={btnClassName ?? 'who-btn'}
+        {...btnData}
         id={id('whoBtn')}
         ref={btn}
         aria-haspopup="listbox"
@@ -111,19 +130,23 @@ export function PlayerSelect({ value, onChange, exclude = null, first, firstFoot
         aria-label={label && value != null ? `${label}: ${nm(value)}` : label}
         onClick={() => (open ? close() : show())}
       >
-        {(value != null || ids) && (
-          <span className={'ava' + (value != null && isF(value) ? ' f' : '')} id={id('whoAva')}>
-            {D && value != null ? initial(D, value) : ''}
-          </span>
+        {children ?? (
+          <>
+            {(value != null || ids) && (
+              <span className={'ava' + (value != null && isF(value) ? ' f' : '')} id={id('whoAva')}>
+                {D && value != null ? initial(D, value) : ''}
+              </span>
+            )}
+            <span className="who-txt">
+              <b id={id('whoName')} data-notr={value != null ? '' : undefined}>
+                {value != null ? nm(value) : placeholder}
+              </b>
+              <small id={id('whoMeta')}>
+                {ctx && value != null ? t('{{count}} игр всего', { count: gamesOf(ctx, value) }) + (isF(value) ? ' · ' + t('только fiim') : '') : ''}
+              </small>
+            </span>
+          </>
         )}
-        <span className="who-txt">
-          <b id={id('whoName')} data-notr={value != null ? '' : undefined}>
-            {value != null ? nm(value) : placeholder}
-          </b>
-          <small id={id('whoMeta')}>
-            {ctx && value != null ? t('{{count}} игр всего', { count: gamesOf(ctx, value) }) + (isF(value) ? ' · ' + t('только fiim') : '') : ''}
-          </small>
-        </span>
         <span className="caret" aria-hidden="true"></span>
       </button>
       {open && (

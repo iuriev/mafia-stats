@@ -15,14 +15,41 @@
   flex-wrap: wrap;
 }
 
+/* Карточка игрока — кнопка выпадающего списка (PlayerSelect) */
+
+.side {
+  min-width: 0;
+}
+
 .cp {
   display: flex;
   align-items: center;
   gap: 10px;
   min-width: 0;
-  padding: 8px 14px 8px 8px;
+  max-width: 100%;
+  padding: 8px 12px 8px 8px;
+  border: 1px solid transparent;
   border-radius: 14px;
   background: var(--pan);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cp:hover,
+.cp[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--ink) 25%, var(--line));
+}
+
+.cp :global(.caret) {
+  margin-left: 6px;
+}
+
+/* правая карточка раскрывает список к правому краю, чтобы не уйти за экран */
+.spb :global(.pop) {
+  left: auto;
+  right: 0;
 }
 
 .cp :global(.ava) {
@@ -203,7 +230,7 @@
   border-radius: 0 4px 4px 0;
 }
 
-/* Выбор игроков: под карточками — два выпадающих списка (PlayerSelect), слева и справа */
+/* Экран выбора второго игрока: выпадающий список (PlayerSelect) */
 
 .cmpqs {
   display: grid;
@@ -240,12 +267,6 @@
   max-width: none;
 }
 
-/* правый список раскрывается к правому краю, чтобы не уйти за экран */
-.sel + .sel :global(.pop) {
-  left: auto;
-  right: 0;
-}
-
 .cmp :global(.note) {
   margin: 12px 0 0;
   font-size: 12.5px;
@@ -267,13 +288,43 @@
     gap: 6px;
   }
 
-  .sel :global(.pop) {
+  .pick :global(.pop) {
     width: 100%;
     box-sizing: border-box;
   }
 
-  .sel + .sel :global(.pop) {
+  /* карточки в столбик, ⇄ справа от них — ники видны целиком */
+  .cmptop {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 8px;
+  }
+
+  .spa {
+    grid-row: 1;
+  }
+
+  .cmptop > :global(#cswap) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .spb {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .spb :global(.pop) {
+    right: auto;
     left: 0;
+  }
+
+  .cp {
+    width: 100%;
+  }
+
+  .cpt {
+    flex: 1;
   }
 
   .cmp .cr {
@@ -282,9 +333,5 @@
 
   .cmp .cl {
     font-size: 12.5px;
-  }
-
-  .cp {
-    flex: 1;
   }
 }
