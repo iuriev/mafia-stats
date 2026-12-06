@@ -54,6 +54,7 @@ export interface CmpStat {
 
 /** Статистика игрока по всем играм. */
 export function cmpStat(c: NickCtx, k: PlayerKey): CmpStat {
+  // biome-ignore lint/correctness/noComponentHookFactories: R — не компонент, а заготовка счётчика {n, w}
   const R = (): NW => ({ n: 0, w: 0 });
   const o: CmpStat = {
     k,

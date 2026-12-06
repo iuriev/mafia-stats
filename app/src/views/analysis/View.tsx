@@ -116,7 +116,7 @@ export default function AnalysisView({ arg }: ViewProps) {
                       {s.ex}
                     </span>
                   ) : null}
-                  <span className={css.ang + ' ' + css[G[2]]} title={t(G[1])} aria-label={t(G[1])}>
+                  <span className={css.ang + ' ' + css[G[2]]} role="img" title={t(G[1])} aria-label={t(G[1])}>
                     {G[0]}
                   </span>
                 </div>

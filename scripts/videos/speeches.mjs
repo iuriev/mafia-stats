@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ROOT, readJSON, writeJSON, sliceSubs, validateSpeeches, bestSegments, speechesFor } from './lib.mjs';
+import { ROOT, readJSON, writeJSON, validateSpeeches, bestSegments, speechesFor } from './lib.mjs';
 import { dropAudio } from './whisper.mjs';
 import { gameTranscript, gameWindow } from './transcript.mjs';
 import { queueGame } from './queue.mjs';

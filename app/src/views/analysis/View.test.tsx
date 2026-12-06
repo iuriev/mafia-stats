@@ -40,6 +40,8 @@ describe.skipIf(!hasGolden('videos'))('разбор игры', () => {
     expect(pl[1]).toHaveAttribute('data-me');
     expect(pl[1]).toHaveTextContent('2KHARKIVМирный+0.4▼KHARKIV ошибся.Речи:20:3440:00');
     expect(within(pl[1] as HTMLElement).getByLabelText('навредил своей команде')).toBeInTheDocument();
+    // значок ▲/▼ — картинка с подписью: без role у <span> aria-label читалками не озвучивается
+    expect(within(pl[1] as HTMLElement).getByRole('img', { name: 'навредил своей команде' })).toHaveTextContent('▼');
     expect(pl[0]).toHaveTextContent('Шериф');
     const tl = within(panel('Ход игры')).getAllByRole('listitem');
     expect(tl).toHaveLength(2);

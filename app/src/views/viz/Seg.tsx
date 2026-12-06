@@ -5,7 +5,7 @@ export function Seg<V extends string | number>({ id, items, value, onPick }: { i
   return (
     <div className="seg" id={id}>
       {items.map(([v, label]) => (
-        <button key={String(v)} type="button" data-v={v} className={value == v ? 'on' : ''} onClick={() => onPick(v)}>
+        <button key={String(v)} type="button" data-v={v} className={value === v ? 'on' : ''} onClick={() => onPick(v)}>
           {label}
         </button>
       ))}

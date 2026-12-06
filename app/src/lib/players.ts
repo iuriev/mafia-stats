@@ -3,7 +3,7 @@
 import { cmpCodes } from './route';
 import type { NickCtx, NickMethod, PlayerKey, RawData } from './types';
 
-const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
+const own = (o: object, k: string) => Object.hasOwn(o, k);
 
 /** Ник fiim → uid imafia (правка важнее автоматической связи) или null. */
 export function mapNick(c: NickCtx, n: string): number | null {

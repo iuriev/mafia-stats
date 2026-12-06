@@ -117,6 +117,7 @@ function Recognized({ ctx, rows, onPick }: { ctx: NickCtx; rows: Line[]; onPick:
   const [open, setOpen] = useState<{ q: string; el: HTMLElement } | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const focusBtn = (q: string) => setTimeout(() => box.current?.querySelector<HTMLElement>(`[data-fpb="${CSS.escape(q)}"]`)?.focus(), 0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: focusBtn читает только ref box; с ним close менялся бы каждый рендер (Picker следит за onClose)
   const close = useCallback((back?: boolean) => {
     setOpen((o) => {
       if (o && back) focusBtn(o.q);

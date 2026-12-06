@@ -89,6 +89,7 @@ function Windowed({
   };
   // Отступ может сдвинуться (перенос строки фильтров, шрифты) — сверяется после каждой отрисовки.
   useLayoutEffect(measureBox);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: подписка один раз; measureBox читает только ref и setBox
   useEffect(() => {
     if (typeof ResizeObserver === 'undefined' || !ref.current) return;
     const ro = new ResizeObserver(() => measureBox());

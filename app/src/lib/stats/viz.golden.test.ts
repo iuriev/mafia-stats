@@ -60,7 +60,7 @@ describe.skipIf(!hasGolden('viz'))('viz = старый код', () => {
         }),
       ).toEqual(o.cal);
       if (o.rolling !== undefined) {
-        expect(plain([10, 20, 40].flatMap((w) => [0, 1, 2, 3, 4].map((vr) => [w, vr, rolling(vr == 0 ? M : M.filter((g) => g.role == vr), w)])))).toEqual(
+        expect(plain([10, 20, 40].flatMap((w) => [0, 1, 2, 3, 4].map((vr) => [w, vr, rolling(vr === 0 ? M : M.filter((g) => g.role === vr), w)])))).toEqual(
           o.rolling,
         );
       } else expect(c.input.per).not.toBe('all');

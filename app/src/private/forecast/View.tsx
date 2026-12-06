@@ -69,7 +69,8 @@ export default function ForecastView(_: ViewProps) {
   const all = ctx && me != null ? selectGames(ctx.D, makeKey(ctx), { src: 'all', per: 'all' }, me).A : undefined;
   const P = rs ? rs.keys.length + rs.newbies.length : 0;
   const jb = useMemo(() => (all && keys ? fcJubilees(all, keys, { G: fgn, P, today: localToday() }) : []), [all, keys, fgn, P]);
-  const tp = useMemo(() => (A && sel && keys && me != null ? fcTips(A, sel.M, keys, me) : null), [A, sel?.M, keys, me]);
+  const selM = sel?.M;
+  const tp = useMemo(() => (A && selM && keys && me != null ? fcTips(A, selM, keys, me) : null), [A, selM, keys, me]);
 
   if (!ctx || !sel || !rs || me == null) return null;
   const go = () => {

@@ -60,7 +60,7 @@ async function edge(id, a, b, gid, cands, inA) {
  *    и не найдена в видео, — считаем, что это она (16.10.2026: игра 89 шла без плашек).
  *    Только если в этот день одна трансляция: при двух столах номера игр чередуются.
  */
-export function fillGaps(out, samples, cands, dur, { guess = true } = {}) {
+export function fillGaps(out, samples, cands, _dur, { guess = true } = {}) {
   const lab = (t) => {
     const s = samples.find((x) => x.t === t);
     return s ? labelSample(s, cands) : null;

@@ -15,6 +15,7 @@ export interface CalcState<Q, R> {
 export function useCalc<Q, R>(calc: Calc<Q, R>, ctx: NickCtx | null, q: Q | null, key: string): CalcState<Q, R> {
   const [st, setSt] = useState<{ ctx: NickCtx; key: string; r: R | null; q: Q } | null>(null);
   const on = ctx != null && q != null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: q описан ключом key — перезапуск по key, а не по ссылке на q
   useEffect(() => {
     if (!ctx || q == null) return;
     let live = true;
@@ -31,7 +32,6 @@ export function useCalc<Q, R>(calc: Calc<Q, R>, ctx: NickCtx | null, q: Q | null
     return () => {
       live = false;
     };
-    // q описан ключом key
   }, [calc, ctx, key, on]);
   if (!on) return { r: null, q: null, busy: false };
   return { r: st?.r ?? null, q: st?.q ?? null, busy: !st || st.key !== key || st.ctx !== ctx };

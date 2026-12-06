@@ -102,7 +102,7 @@ export default function VizView(_: ViewProps) {
       </div>
     );
   } else if (vz === 'form') {
-    const G = vr == 0 ? Mm : Mm.filter((g) => g.role == vr);
+    const G = vr === 0 ? Mm : Mm.filter((g) => g.role === vr);
     body = (
       <div className="pan">
         <div className="row" style={{ justifyContent: 'space-between' }}>

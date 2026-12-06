@@ -36,7 +36,7 @@ const COLS: [string, string][] = [
   ['u', 'Аккаунт imafia'],
   ['m', 'Как связан'],
 ];
-const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k);
+const own = (o: object, k: string) => Object.hasOwn(o, k);
 
 export default function NicksView(_: ViewProps) {
   const { t } = useTranslation();

@@ -37,7 +37,7 @@ export function useRoute(): Route {
   const mobile = useIsMobile();
   const priv = useRegistry((s) => s.priv);
   const p = parseHash(hash);
-  let { tab, arg } = resolveTab(p, { owner: owner && priv !== 'error', mobile });
+  const { tab, arg } = resolveTab(p, { owner: owner && priv !== 'error', mobile });
   const waiting = isPriv(tab) && priv !== 'ready';
   if (!ctx) return { tab, arg, me: null, meCode: '', waiting };
   const fromHash = p.code ? fromCode(ctx, p.code) : null;

@@ -18,7 +18,7 @@ export function fcLines(t: string | null | undefined): string[] {
     .split(/[\n,;]+/)
     .map((x) =>
       x
-        .replace(/^\s*[-•*–]?\s*\d+(?:[.):\-]\s*|\s+)/, '')
+        .replace(/^\s*[-•*–]?\s*\d+(?:[.):-]\s*|\s+)/, '')
         .replace(/^\s*[-•*–]\s*/, '')
         .replace(/[«»"`]/g, '')
         .replace(/\s+/g, ' ')

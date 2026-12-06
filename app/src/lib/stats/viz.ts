@@ -127,7 +127,7 @@ export interface SeatRow {
 /** Игровой стол: по каждому из 10 мест — игр, побед, убит первым (vr — роль, 0 = все). */
 export function tableRows(M: MyGame[], vr: number): SeatRow[] {
   return [...Array(10)].map((_, i) => {
-    const a = M.filter((g) => g.mi === i && (vr == 0 || g.role == vr));
+    const a = M.filter((g) => g.mi === i && (vr === 0 || g.role === vr));
     return { n: a.length, w: a.filter((g) => g.won).length, k: a.filter((g) => g.fk).length };
   });
 }
