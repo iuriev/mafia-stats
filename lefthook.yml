@@ -12,7 +12,7 @@ pre-commit:
       exclude:
         - "data/**"
       skip: [merge, rebase]
-      run: npx biome check --no-errors-on-unmatched {staged_files}
+      run: npx biome check --error-on-warnings --no-errors-on-unmatched {staged_files}
 
     - name: типы
       glob:

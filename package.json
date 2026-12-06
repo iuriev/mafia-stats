@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p e2e",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
-    "lint": "biome check .",
+    "lint": "biome check --error-on-warnings .",
     "format": "biome format --write .",
     "check": "npm run lint && npm run build && npm run typecheck && npm run coverage && node scripts/check-site.mjs",
     "smoke": "node scripts/smoke.mjs",
