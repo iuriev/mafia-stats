@@ -1,0 +1,4 @@
+# Коммиты только с форматированием — git blame их пропускает:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs   (GitHub учитывает файл сам)
+# Форматирование Biome
+b77534352e1dff60a51c9cb098d176f52a18a827

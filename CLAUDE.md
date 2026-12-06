@@ -48,7 +48,9 @@ fiim.world (09.2024–08.2026, заморожен). Интерфейс на ру
 ## Команды
 
 ```bash
-npm run check        # сборка + typecheck + vitest + check-site (приватное в публичном, размер старта)
+npm run check        # lint + сборка + typecheck + vitest + check-site (приватное в публичном, размер старта)
+npm run lint         # Biome: линтер + проверка форматирования (biome.jsonc)
+npm run format       # Biome: отформатировать всё
 npm run dev          # сборка + локальный Worker на :8788 (нужен .dev.vars, см. .dev.vars.example)
 npm run dev:ui       # Vite на :5173 с горячей перезагрузкой; /api, /data.json, /videos.json — с :8788
 npm run coverage     # Vitest с покрытием и порогами (их проверяет и npm run check); отчёт — coverage/index.html
@@ -94,7 +96,9 @@ npm run data:check   # что нового на imafia, ничего не зап
 - **Тесты.** Расчёты — Vitest, для перенесённых из старого кода — сверка с golden-эталонами
   (`app/src/test/golden/`, эталоны не править руками). UI — Testing Library по ролям и тексту; e2e — Playwright
   по ролям и тексту. Ни там, ни там не искать по классам CSS Modules (только роли, текст, `id`, `data-*`).
-- **Перед каждым коммитом lefthook** запускает typecheck и Vitest по связанным тестам (несколько секунд, без сборки).
+- **Линтер и форматтер — Biome** (`biome.jsonc`, не ESLint/Prettier): код форматировать `npm run format`, ошибки линтера
+  исправлять; правило мешает стилю проекта — выключить в `biome.jsonc` с причиной, единичное исключение — `// biome-ignore …: причина`.
+- **Перед каждым коммитом lefthook** запускает Biome по файлам коммита, typecheck и Vitest по связанным тестам (несколько секунд, без сборки).
   Упал — исправить, а не обходить. `LEFTHOOK=0 git commit …` — только если ошибка в чужой незаконченной правке
   в той же папке, и сказать об этом Ивану. Хук смотрит рабочую копию, а не только индекс.
 - **Пороги покрытия** — в `vite.config.ts` (`test.coverage.thresholds`). Не понижать ради зелёной проверки —

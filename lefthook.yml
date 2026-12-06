@@ -1,10 +1,19 @@
 # Проверка перед коммитом (lefthook). Хуки ставит postinstall пакета lefthook при npm install / npm ci
 # (при CI=true — не ставит; вручную: npx lefthook install). Обойти один раз: LEFTHOOK=0 git commit …
-# Только быстрое (секунды): типы и тесты, связанные с изменёнными файлами. Без сборки, dist/ и e2e — это npm run check.
+# Только быстрое (секунды): линтер, типы и тесты, связанные с изменёнными файлами. Без сборки, dist/ и e2e — это npm run check.
 # Проверяется рабочая копия, а не только то, что в индексе: чужие несохранённые правки в той же папке тоже видны.
 pre-commit:
   parallel: true
   jobs:
+    # Biome: линтер и форматирование только по файлам коммита (без --write — исправить: npm run format).
+    - name: линтер
+      glob:
+        - "*.{ts,tsx,js,mjs,css}"
+      exclude:
+        - "data/**"
+      skip: [merge, rebase]
+      run: npx biome check --no-errors-on-unmatched {staged_files}
+
     - name: типы
       glob:
         - "*.ts"
