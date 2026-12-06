@@ -57,14 +57,27 @@ export const useData = create<DataStore>()((set, get) => ({
   },
 }));
 
+/** Загрузить данные по адресу с хэшем из index.html (window.__DATA__: immutable, совпадает с <link rel="preload"> —
+ *  тот же адрес, mode и credentials, поэтому ответ preload переиспользуется). Запасной адрес — fallback: в vite dev
+ *  и тестах __DATA__ нет, а вкладка, открытая до деплоя, может спросить уже удалённую версию (404). */
+export async function fetchVersioned(key: 'data' | 'videos', fallback: string): Promise<Response> {
+  const url = typeof window !== 'undefined' ? window.__DATA__?.[key] : undefined;
+  if (url) {
+    const r = await fetch(url).catch(() => null);
+    if (r?.ok) return r;
+  }
+  const r = await fetch(fallback);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r;
+}
+
 /** Загрузка data.json с прогрессом, затем серверные правки ников. Повторный вызов ничего не делает. */
 export async function boot(): Promise<void> {
   const st = useData.getState();
   if (st.status !== 'idle') return;
   useData.setState({ status: 'loading', got: 0, total: 0 });
   try {
-    const r = await fetch('data.json');
-    if (!r.ok) throw new Error(String(r.status));
+    const r = await fetchVersioned('data', 'data.json');
     const total = +(r.headers.get('content-length') || 0) || 0;
     let D: RawData;
     if (r.body) {

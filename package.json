@@ -10,6 +10,7 @@
     "test": "vitest run",
     "check": "npm run build && npm run typecheck && npm test && node scripts/check-site.mjs",
     "smoke": "node scripts/smoke.mjs",
+    "check:cache": "node scripts/check-data-cache.mjs",
     "e2e": "playwright test",
     "screens": "node scripts/screens.mjs",
     "dev": "npm run build && wrangler dev --port 8788",

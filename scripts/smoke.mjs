@@ -31,6 +31,20 @@ check('data.json загружается', !!d && Array.isArray(d.G) && d.G.lengt
 const vr = await get('/videos.json');
 const vj = vr.ok ? await vr.json().catch(() => null) : null;
 check('/videos.json отдаётся посетителю', !!vj && typeof vj.G === 'object' && typeof vj.V === 'object', vj ? `${Object.keys(vj.G).length} игр с видео` : String(vr.status));
+// Кэш данных (scripts/data-version.mjs): страница не кэшируется, копии данных с хэшем — immutable и совпадают с /data.json.
+const pageCc = (await get('/')).headers.get('cache-control') || '';
+check('главная не кэшируется надолго', /no-store|no-cache|max-age=0\b/.test(pageCc) && !/immutable/.test(pageCc), pageCc || 'нет заголовка');
+const ver = JSON.parse(anon.match(/<script>window\.__DATA__=(\{[^<]*\})<\/script>/)?.[1] ?? 'null');
+check('главная ссылается на версии данных', !!ver?.data && !!ver?.videos, ver ? `${ver.data}, ${ver.videos}` : 'нет window.__DATA__');
+if (ver?.data && ver?.videos) {
+  for (const [name, path, ref] of [['data', ver.data, d], ['videos', ver.videos, vj]]) {
+    const r = await get(path);
+    const cc = r.headers.get('cache-control') || '';
+    const body = r.ok ? await r.json().catch(() => null) : null;
+    check(`${path} — immutable`, r.ok && /immutable/.test(cc) && /max-age=31536000/.test(cc), `${r.status}, ${cc || 'нет заголовка'}`);
+    check(`${path} совпадает с /${name}.json`, !!body && JSON.stringify(body) === JSON.stringify(ref));
+  }
+}
 check('неверный пароль отклонён', (await get('/api/login', { method: 'POST', body: '{"password":"definitely-wrong"}' })).status === 401);
 
 if (!password) {

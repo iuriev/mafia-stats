@@ -1,7 +1,9 @@
 // Проверка собранного dist/ без браузера:
 //  • в index.html осталась метка флага владельца (её подменяет сервер);
 //  • приватные чанки собраны в dist/private/; база видео — публичная dist/videos.json;
-//  • ни один файл вне dist/private/ (кроме data.json) не содержит маркеров приватного кода;
+//  • ни один файл вне dist/private/ (кроме data.json и его копии) не содержит маркеров приватного кода;
+//  • версии данных (scripts/data-version.mjs): index.html ссылается на dist/assets/{data,videos}-<хэш>.json, хэш совпадает
+//    с содержимым, копии совпадают с /data.json и /videos.json, других копий нет, preload data — тот же адрес;
 //  • все локальные <script src>/<link href> из index.html есть в dist/;
 //  • размер того, что посетитель качает на старте (index.html → скрипты, modulepreload, стили и их статические
 //    импорты), в gzip не больше START_GZIP_LIMIT;
@@ -39,7 +41,7 @@ else fail('нет dist/videos.json (или осталась старая dist/pr
 const TEXT = /\.(html|js|mjs|css|json|webmanifest|txt|svg|map)$|^_|^\.assetsignore$/;
 let leaks = 0;
 for (const f of files) {
-  if (f.startsWith('private/') || f === 'data.json' || !TEXT.test(f.split('/').pop())) continue;
+  if (f.startsWith('private/') || f === 'data.json' || /^assets\/data-[0-9a-f]{10}\.json$/.test(f) || !TEXT.test(f.split('/').pop())) continue;
   const txt = await readFile(join(DIST, f), 'utf8');
   for (const m of PRIVATE_MARKERS) if (txt.includes(m)) { leaks++; fail(`приватный код в публичном файле ${f} (маркер «${m}»)`); }
 }
@@ -49,6 +51,30 @@ const refs = [...html.matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)="([^"]+)"
 const missing = refs.filter((u) => !files.includes(u.replace(/^\//, '').split(/[?#]/)[0]));
 if (missing.length) fail(`в dist/ нет файлов из index.html: ${missing.join(', ')}`);
 else pass(`все ${refs.length} локальных ссылок index.html есть в dist/`);
+
+// ── Версии данных ──
+// Хэш — как dataHash в scripts/data-version.mjs (sha256, 10 hex), считается здесь заново, а не импортируется.
+const dv = html.match(/<script>window\.__DATA__=(\{[^<]*\})<\/script>/);
+if (!dv) fail('в index.html нет window.__DATA__ (scripts/data-version.mjs)');
+else {
+  const urls = JSON.parse(dv[1]);
+  const copies = files.filter((f) => /^assets\/(data|videos)-[0-9a-f]{10}\.json$/.test(f));
+  const bad = [];
+  for (const name of ['data', 'videos']) {
+    const u = urls[name] ?? '';
+    const m = /^\/(assets\/(?:data|videos)-([0-9a-f]{10})\.json)$/.exec(u);
+    if (!m || !u.includes(`/${name}-`) || !files.includes(m[1])) { bad.push(`${name}: нет файла ${u}`); continue; }
+    const buf = await readFile(join(DIST, m[1]));
+    if (createHash('sha256').update(buf).digest('hex').slice(0, 10) !== m[2]) bad.push(`${name}: хэш ${m[2]} не совпадает с содержимым`);
+    if (!buf.equals(await readFile(join(DIST, `${name}.json`)))) bad.push(`${name}: ${m[1]} отличается от ${name}.json`);
+  }
+  if (copies.length !== 2) bad.push(`в dist/assets/ ${copies.length} копий данных вместо 2: ${copies.join(', ')}`);
+  const preload = [...html.matchAll(/<link rel="preload" href="([^"]+)" as="fetch" crossorigin>/g)].map((m) => m[1]);
+  if (preload.length !== 1 || preload[0] !== urls.data) bad.push(`preload data: ${preload.join(', ') || 'нет'} вместо ${urls.data}`);
+  if (html.indexOf(dv[0]) > html.search(/<link[^>]*rel="stylesheet"/)) bad.push('window.__DATA__ стоит после стилей');
+  if (bad.length) fail(`версии данных: ${bad.join('; ')}`);
+  else pass(`версии данных: ${urls.data}, ${urls.videos} — хэш = содержимое = /data.json, /videos.json; preload data`);
+}
 
 // ── Размер старта у посетителя ──
 // Порог: фактически после оптимизации бандла (2026-12-06: главный index 13.0 + vendor 83.1 + rolldown-runtime 0.4

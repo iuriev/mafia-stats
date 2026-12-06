@@ -1,8 +1,9 @@
-// База видео с играми (публичный /videos.json): загружается один раз по требованию — для «Видео с играми»,
-// «Разбора игры» и «Спросить» (там речи идут в ответ Claude). Перенос VD/vdLoad/vdGame из site/private.js.
+// База видео с играми (публичная: копия с хэшем из window.__DATA__, запасной адрес /videos.json — см. fetchVersioned):
+// загружается один раз по требованию — для «Видео с играми», «Разбора игры» и «Спросить» (там речи идут в ответ Claude).
+// Перенос VD/vdLoad/vdGame из site/private.js.
 import { create } from 'zustand';
 import { dupPairs, findVideo, type VideoDb, type VideoGame } from '../lib/stats/videos';
-import { useData } from './data';
+import { fetchVersioned, useData } from './data';
 
 type Status = 'idle' | 'loading' | 'ok' | 'err';
 
@@ -20,8 +21,8 @@ export function loadVideos(): Promise<void> {
   if (st === 'ok' || st === 'err') return Promise.resolve();
   if (pending) return pending;
   useVideos.setState({ st: 'loading' });
-  pending = fetch('/videos.json')
-    .then((r) => (r.ok ? (r.json() as Promise<Partial<VideoDb>>) : Promise.reject(new Error('HTTP ' + r.status))))
+  pending = fetchVersioned('videos', '/videos.json')
+    .then((r) => r.json() as Promise<Partial<VideoDb>>)
     .then((j) => useVideos.setState({ V: j.V || {}, G: j.G || {}, st: 'ok' }))
     .catch(() => useVideos.setState({ st: 'err' }))
     .finally(() => {
