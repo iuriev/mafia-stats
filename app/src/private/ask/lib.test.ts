@@ -1,7 +1,11 @@
-// «Спросить»: данные для модели и системный текст — те же, что строил старый код (site/private.js),
-// на фикстуре и синтетической базе видео. Старые askVideo/toolData/roster/SYS вырезаются из site/private.js и
-// выполняются с теми же входными данными.
-import { existsSync, readFileSync } from 'node:fs';
+// «Спросить»: данные для модели и системный текст — те же, что строил старый код (site/private.js коммита
+// 7c6ca1e), на фикстуре и синтетической базе видео. Эталон — app/src/test/golden/ask.json. Пересоздать:
+//   UPDATE_GOLDEN=1 npx vitest run app/src/private/ask/lib.test.ts
+// старые askVideo/toolData/roster/SYS берутся из `git show 7c6ca1e:site/private.js`, вырезаются и выполняются
+// с теми же входными данными. Без UPDATE_GOLDEN git не нужен.
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { RE } from '../../lib/format';
@@ -9,11 +13,12 @@ import { makeKey, name } from '../../lib/players';
 import { selectGames } from '../../lib/select';
 import { dupPairs, findVideo } from '../../lib/stats/videos';
 import type { PlayerKey, SrcFilter } from '../../lib/types';
-import { ctxOf, fixture, hasGolden } from '../../test/golden';
+import { ctxOf, fixture, goldenPath, hasGolden, type Case } from '../../test/golden';
 import { AN_GAME, videoDb } from '../../test/videos';
 import { askErrCode, askVideo, rosterLine, sysText, toolData, TOOLS, type VideoOf } from './lib';
 
-const OLD = resolve(__dirname, '../../../../site/private.js');
+const LEGACY_REV = '7c6ca1ebf9dc7e81232829e07cb3cc4fdebf50d2';
+const GOLD = goldenPath('ask');
 
 function setup(src: SrcFilter = 'all', per = 'all', me: PlayerKey = 5686) {
   const D = fixture();
@@ -26,8 +31,7 @@ function setup(src: SrcFilter = 'all', per = 'all', me: PlayerKey = 5686) {
 }
 
 /** Старый код: askVideo, toolData, roster и SYS из site/private.js с подставленными глобалами. */
-function legacy(s: ReturnType<typeof setup>, o: { src: SrcFilter; period: string; uk: boolean }) {
-  const js = readFileSync(OLD, 'utf8');
+function legacy(js: string, s: ReturnType<typeof setup>, o: { src: SrcFilter; period: string; uk: boolean }) {
   const fn = (n: string) => js.match(new RegExp(`function ${n}\\([^)]*\\)\\{[\\s\\S]*?\\n(?=function |/\\*)`))![0];
   const rosterSrc = js.match(/const TD=toolData\(\);[\s\S]*?\.join\('; '\);/)![0];
   const sys = js.match(/const SYS=`([\s\S]*?)`;\n/)![1]!;
@@ -87,18 +91,40 @@ describe.skipIf(!hasGolden('videos'))('данные для модели', () => 
     expect(askErrCode(502, 'anthropic 500')).toBe('');
   });
 
-  const cases: [SrcFilter, string, string, boolean, PlayerKey][] = [
-    ['all', 'all', 'За всё время', false, 5686],
-    ['i', '2026', '2026', true, 5686],
-    ['f', 'd365', 'Останні 12 місяців', true, 5686],
+  type In = { src: SrcFilter; per: string; period: string; uk: boolean; me: PlayerKey };
+  // TD целиком — ~600 КБ на случай, поэтому в эталоне его хэш, длина и несколько игр для наглядного diff.
+  type Out = { TD: { n: number; sha256: string; sample: unknown[] }; roster: string; SYS: string };
+  const tdSum = (TD: unknown[]): Out['TD'] => {
+    const j = JSON.parse(JSON.stringify(TD)) as Record<string, unknown>[];
+    const sample = [...j.slice(0, 2), ...j.filter((g) => g.video).slice(0, 2), ...j.slice(-2)];
+    return { n: j.length, sha256: createHash('sha256').update(JSON.stringify(j)).digest('hex'), sample };
+  };
+  const inputs: In[] = [
+    { src: 'all', per: 'all', period: 'За всё время', uk: false, me: 5686 },
+    { src: 'i', per: '2026', period: '2026', uk: true, me: 5686 },
+    { src: 'f', per: 'd365', period: 'Останні 12 місяців', uk: true, me: 5686 },
   ];
-  it.skipIf(!existsSync(OLD)).each(cases)('совпадает со старым кодом: src=%s per=%s', (src, per, period, uk, me) => {
+  if (process.env.UPDATE_GOLDEN) {
+    const root = resolve(__dirname, '../../../..');
+    const js = execFileSync('git', ['show', `${LEGACY_REV}:site/private.js`], { cwd: root, encoding: 'utf8', maxBuffer: 64 << 20 });
+    const cases: Case<In, Out>[] = inputs.map((input) => {
+      const old = legacy(js, setup(input.src, input.per, input.me), input);
+      return { input, output: { TD: tdSum(old.TD as unknown[]), roster: old.roster, SYS: old.SYS } };
+    });
+    const meta = { generatedBy: 'app/src/private/ask/lib.test.ts (UPDATE_GOLDEN=1)', legacy: `${LEGACY_REV}:site/private.js`, fixture: 'app/src/test/fixtures/data.json' };
+    writeFileSync(GOLD, JSON.stringify({ meta, cases }) + '\n');
+  }
+  const cases = (JSON.parse(readFileSync(GOLD, 'utf8')) as { cases: Case<In, Out>[] }).cases;
+  it('эталон на все случаи', () => expect(cases.map((c) => c.input)).toEqual(inputs));
+  it.each(cases.map((c) => [c.input.src, c.input.per, c] as const))('совпадает со старым кодом: src=%s per=%s', (_src, _per, { input, output }) => {
+    const { src, per, period, uk, me } = input;
     const s = setup(src, per, me);
-    const old = legacy(s, { src, period, uk });
     const TD = toolData(s.D, s.A, s.vOf);
-    expect(JSON.parse(JSON.stringify(TD))).toEqual(JSON.parse(JSON.stringify(old.TD)));
-    expect(rosterLine(s.D, s.A)).toBe(old.roster);
-    expect(sysText({ D: s.D, me, src, period, uk, A: s.A, TD })).toBe(old.SYS);
+    const sum = tdSum(TD);
+    expect(sum.sample).toEqual(output.TD.sample);
+    expect(sum).toEqual(output.TD);
+    expect(rosterLine(s.D, s.A)).toBe(output.roster);
+    expect(sysText({ D: s.D, me, src, period, uk, A: s.A, TD })).toBe(output.SYS);
   });
 
   it('системный текст: игрок, период, язык, число игр с видео', () => {

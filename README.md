@@ -10,21 +10,44 @@
 ## Как устроено
 
 ```
-site/index.html        приложение (одна страница, без сборщика — этап 1)
-site/private.js        код приватных разделов: отдаётся только владельцу, прямого URL нет
+app/                   интерфейс: Vite 8 + React 19 + TypeScript, zustand, i18next, CSS Modules
+  index.html           шаблон страницы (флаг владельца window.__OWNER__, его подменяет Worker)
+  src/main.tsx         точка входа: общие стили, язык, <App/>
+  src/views/<вкладка>/ публичные разделы (View.tsx + стили, словари, тесты); подключаются сами
+  src/private/         «Подготовка к игре», «Спросить», «Ники» — только владельцу
+  src/lib/             расчёты без React (выборка игр, ники, маршрут, stats/ по разделам)
+  src/stores/          общее состояние (zustand)
+  src/components/      оболочка: боковое меню, фильтры, выбор игрока, вход, панели
+  src/styles/          общие стили: tokens, base, shell, ui
+  src/i18n/            переводы (ключ — русская фраза; uk.json, ru.json со склонениями)
+  src/test/            фикстура данных и эталоны старого кода (golden/)
+e2e/                   браузерные тесты Playwright
+vite.config.ts         сборка интерфейса
+site/static/           фавикон, иконки, og.png, манифест — копируются в dist/ как есть
 data/imafia.json       игры и ники с imafia.org — обновляются автоматически раз в день
 data/fiim.json         архив fiim.world (сентябрь 2024 — август 2026), больше не меняется
 data/nick-overrides.json  ручные правки связей «ник fiim → игрок imafia»
+data/videos.json, speeches.json, analysis.json   видео клуба, речи и разборы игр
 scripts/update-imafia.mjs скачивает новые игры клуба с imafia.org
-scripts/build-data.mjs    склеивает data/*.json в dist/data.json и находит дубли fiim/imafia
 scripts/build-site.mjs    собирает сайт в dist/
-worker/index.js        Cloudflare Worker: вход, приватный код, прокси к Claude (использует модули из functions/)
+scripts/build-data.mjs    склеивает data/*.json в dist/data.json и находит дубли fiim/imafia
+scripts/build-videos.mjs  собирает публичную базу видео dist/videos.json
+scripts/check-site.mjs    проверяет dist/ после сборки
+worker/index.js        Cloudflare Worker: вход, приватные чанки, прокси к Claude (использует модули из functions/)
 wrangler.jsonc         настройки Worker
 functions/             те же серверные функции в формате Cloudflare Pages
-.github/workflows/     ежедневное обновление данных и проверка сборки
+.github/workflows/     ежедневное обновление данных, разбор игр по видео, проверка сборки
 ```
 
-**Вход владельца.** Пароль хранится в секрете `OWNER_PASSWORD` на Cloudflare. После входа браузер получает подписанную cookie на 90 дней. Worker (`worker/index.js`) вставляет приватный код в страницу только при этой cookie. Остальные получают страницу без приватных разделов, а `/private/*` для них отвечает 404. Смена пароля сразу завершает все старые сессии.
+**Интерфейс.** Одностраничное приложение на React. Адрес вкладки — хэш `#<вкладка>[.<аргумент>]-<p123|f45>` (`app/src/lib/route.ts`; ссылки этого вида уже разосланы, формат не меняется). Каждая вкладка — папка `app/src/views/<вкладка>/` с `View.tsx`: реестр `app/src/views/registry.ts` находит их через `import.meta.glob` и грузит лениво, отдельным чанком. Расчёты разделов — чистые функции в `app/src/lib/` (без React), компоненты только рисуют. Тяжёлый расчёт прогноза («Подготовка к игре», симуляция вечера) идёт в Web Worker (`app/src/lib/calc/` + `private/forecast/sim.worker.ts`). Общее состояние — сторы zustand в `app/src/stores/`: данные и правки ников (`data`), настройки и фильтры (`settings`, тот же JSON в localStorage `mafS2`), адрес, оглавление, ширина экрана, база видео. Правки ников хранятся в `mafOV` и на сервере, язык — в `mafLang`.
+
+**Переводы.** i18next, ключ — русская фраза, поэтому русский работает без словаря. Украинский: общий `app/src/i18n/uk.json` и словари разделов `app/src/views/<вкладка>/uk.json`; склонения — плюралы i18next (`_one/_few/_many/_other` с `count`) в `ru.json` и `uk.json`. Украинский словарь — отдельный чанк, качается только при «Укр» (при сохранённом `mafLang=uk` — до первой отрисовки, без мигания русского). Тесты (`app/src/i18n/i18n.test.ts`, `app/src/private/i18n.test.ts`) проверяют, что у каждой фразы `t('…')` есть перевод и все формы склонения, в украинском нет ы/э/ё/ъ, а ключи не совпадают с никами. Ники не переводятся; в разметке они внутри `data-notr` — так их пропускает e2e-проверка «Укр».
+
+**Стили.** Общие — `app/src/styles/{tokens,base,shell,ui}.css` (переменные и цвета светлой/тёмной темы через `light-dark()`, сброс, каркас, общие компоненты); стили одного раздела — CSS Modules рядом с ним (`<Раздел>.module.css`).
+
+**Сборка.** `npm run build` (её же запускает Cloudflare) — `scripts/build-site.mjs`: чистит `dist/`, собирает интерфейс Vite (общий vendor-чанк React/i18next/zustand, чанк на вкладку, приватные чанки — в `dist/private/`), кладёт `data.json`, `videos.json`, их версии с хэшем, `_headers` и служебные файлы Cloudflare. `scripts/check-site.mjs` после сборки проверяет, что вне `dist/private/` нет маркеров приватного кода и что старт у посетителя (то, что качается до первой отрисовки) не больше 110 КБ gzip.
+
+**Вход владельца.** Пароль хранится в секрете `OWNER_PASSWORD` на Cloudflare. После входа браузер получает подписанную cookie на 90 дней. Worker (`worker/index.js`) при этой cookie ставит в странице `window.__OWNER__=true` и отдаёт файлы `/private/*`; остальным — страница с `false`, а `/private/*` отвечает 404. Интерфейс владельца подгружает приватный модуль через `import()` (`loadPrivate()` в `views/registry.ts`), тот регистрирует свои разделы в реестре. Публичный код приватное статически не импортирует, поэтому у посетителя его нет ни в одном файле. Смена пароля сразу завершает все старые сессии.
 
 > Репозиторий публичный, поэтому исходники приватных разделов видны на GitHub. Защищено то, что на сайте: приватные разделы, запросы к Claude (а значит, твои токены) и изменение связей ников. Сами данные и так публичные — с imafia.org и fiim.world.
 
@@ -62,12 +85,25 @@ functions/             те же серверные функции в форма
 ```bash
 npm install
 cp .dev.vars.example .dev.vars   # впиши пароль (и ключ Anthropic, если нужен «Спросить»)
-npm run dev                      # http://localhost:8788
+npm run dev                      # сборка + Worker на http://localhost:8788 — как на проде
+npm run dev:ui                   # Vite на http://localhost:5173 с горячей перезагрузкой (рядом с npm run dev:
+                                 #   /api, /data.json, /videos.json идут на :8788)
 npm run deploy                   # собрать и задеплоить вручную (нужен npx wrangler login)
 ```
 
-- `npm run check` — сборка, синтаксис страницы (для посетителя и для владельца) и проверка украинского перевода.
+Node ≥ 22.12 (`.node-version`).
+
+## Проверки и тесты
+
+- `npm run check` — сборка, `tsc` (приложение и e2e), Vitest и `check-site`. Его же запускает CI (`check.yml`) вместе с e2e.
+- `npm test` — только Vitest (`app/src/**/*.test.ts(x)`, jsdom, пояс Europe/Kyiv):
+  - **расчёты** — `app/src/lib/**`, `app/src/private/lib/**`. Перенесённые из старого интерфейса сверяются с эталонами `app/src/test/golden/*.json` на зафиксированной выборке данных `app/src/test/fixtures/data.json`. Эталоны посчитал старый код (`site/index.html` и `site/private.js` коммита `7c6ca1e`, из рабочей копии удалены): `node scripts/legacy-golden.mjs` берёт его через `git show 7c6ca1e:…` и выполняет в `node:vm` (`--out <папка>` — записать в другую папку для сверки, `--fixture` — пересобрать выборку из `data/`); эталон «Спросить» (`golden/ask.json`) — `UPDATE_GOLDEN=1 npx vitest run app/src/private/ask/lib.test.ts`. Комментарии «перенос из site/…» в коде ссылаются на тот же коммит;
+  - **компоненты** — Testing Library: разделы рендерятся на выборке, проверки по ролям и тексту, не по классам;
+  - **переводы** — см. «Переводы».
+- `npm run e2e` — Playwright (chromium): все вкладки, посетитель и владелец, 1280 и 390 px, «Укр». Берёт уже запущенный `:8788` или сам поднимает `npm run dev`; другой адрес — `E2E_URL=<адрес> npm run e2e`. Пароль владельца — из `OWNER_PASSWORD` или `.dev.vars`, без него тесты владельца пропускаются.
 - `npm run smoke` — проверить запущенный сайт: вход, закрытость приватной части, данные (`node scripts/smoke.mjs <адрес>` — любой адрес, например прод).
+- `npm run screens -- shoot <папка>` / `npm run screens -- diff <до> <после>` — скриншоты всех вкладок (1280 и 390 px, светлая и тёмная тема, посетитель и владелец) и попиксельное сравнение — когда вид не должен измениться.
+- `npm run check:cache` — кэш данных у посетителя в браузере (см. выше).
 - `npm run data:check` — проверить, что нового на imafia, ничего не записывая.
 - `npm run data:update` — скачать новые игры в `data/imafia.json`.
 
@@ -75,13 +111,8 @@ npm run deploy                   # собрать и задеплоить вру
 
 - `CLAUDE.md` — правила проекта для Claude Code; `AGENTS.md` — то же для Cursor.
 - `.claude/settings.json` — разрешённые команды проверки; запрещены ручной деплой и чтение `.dev.vars`.
-- Команды: `/check` — полная проверка перед сдачей, `/update-data` — скачать новые игры, `/add-text` — новый текст на двух языках.
+- Команды: `/check` — полная проверка перед сдачей, `/update-data` — скачать новые игры, `/update-videos` — разобрать новые видео, `/add-text` — новый текст на двух языках.
 
-## Дальше (этап 2)
+## Дальше
 
-Переписать интерфейс на Vite + React + TypeScript:
-- i18next с файлами `ru.json` / `uk.json` и правильными окончаниями;
-- графики компонентами;
-- тесты расчётов на Vitest и скриншот-тесты на Playwright.
-
-Серверная часть и данные останутся как есть.
+Список задач — `docs/backlog.md`.

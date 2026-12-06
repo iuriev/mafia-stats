@@ -2,7 +2,7 @@
 //   data/imafia.json          — игры и ники с imafia.org (обновляется скриптом update-imafia)
 //   data/fiim.json            — архив fiim.world (заморожен, новых игр не будет)
 //   data/nick-overrides.json  — ручные правки связей «ник fiim → игрок imafia»
-// Формат data.json совпадает с тем, что ждёт приложение (site/index.html).
+// Формат data.json совпадает с тем, что ждёт приложение (app/src/lib/types.ts, RawData).
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

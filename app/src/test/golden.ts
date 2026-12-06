@@ -1,4 +1,8 @@
-// Загрузка эталонов старого кода (scripts/legacy-golden.mjs) и сериализация как в нём (plain()).
+// Загрузка эталонов старого кода и сериализация как в scripts/legacy-golden.mjs (plain()).
+// Эталоны golden/*.json сняты со старого интерфейса (site/index.html + site/private.js коммита 7c6ca1e;
+// в рабочей копии этих файлов больше нет, «перенос из site/…» в комментариях кода — ссылки на тот коммит).
+// Пересоздать: node scripts/legacy-golden.mjs (читает старый код через git show 7c6ca1e:…);
+// golden/ask.json — UPDATE_GOLDEN=1 npx vitest run app/src/private/ask/lib.test.ts.
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { NickCtx, RawData } from '../lib/types';

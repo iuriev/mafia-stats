@@ -4,8 +4,10 @@
 полностью.** Как развернуть и настроить — в `README.md`.
 
 Коротко:
-- приложение — `site/index.html` (общий код) и `site/private.js` (только для владельца);
+- интерфейс — `app/` (Vite + React + TypeScript): публичные разделы `app/src/views/<вкладка>/`,
+  приватные (только для владельца) — `app/src/private/`, расчёты — `app/src/lib/`, состояние — zustand в `app/src/stores/`;
+- новая русская фраза — сразу с украинским переводом в `uk.json` (ключ — русская фраза);
 - сервер — `worker/index.js` + `functions/`;
 - данные — `data/`, их меняют только скрипты;
-- перед сдачей: `npm run check`, затем `npm run dev` и `npm run smoke`;
+- перед сдачей: `npm run check`, затем `npm run dev`, `npm run smoke` и `npm run e2e`;
 - коммит и push — только по просьбе: push в `main` сразу деплоит прод.

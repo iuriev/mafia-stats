@@ -4,6 +4,7 @@
  *
  *   node scripts/legacy-golden.mjs                      — посчитать эталоны на готовой фикстуре
  *   node scripts/legacy-golden.mjs --fixture [--tmp D]  — сначала пересобрать фикстуру из data/*.json
+ *   node scripts/legacy-golden.mjs --out D              — записать эталоны в D (сверить с app/src/test/golden)
  *
  * Фикстура app/src/test/fixtures/data.json — зафиксированная выборка из полного data.json
  * (scripts/build-data.mjs → временный файл в --tmp или os.tmpdir(), не в dist). По умолчанию она
@@ -19,7 +20,9 @@
  *   - FN — только встречающиеся ники в исходном относительном порядке; места -(i+1) перенумерованы;
  *     FM/FS/OV — только для этих ников; PL — uid из мест, цели FM/OV этих ников и ME.
  *
- * Эталоны считает СТАРЫЙ код: из <script>{…}</script> в site/index.html и из site/private.js
+ * Эталоны считает СТАРЫЙ код — site/index.html и site/private.js последнего коммита со старым интерфейсом
+ * (LEGACY_REV, 7c6ca1e); файлы удалены из рабочей копии и читаются через `git show 7c6ca1e:…`. Из <script>{…}</script>
+ * в index.html и из private.js
  * берутся объявления верхнего уровня (по списку имён), склеиваются в одну функцию-замыкание
  * и исполняются в node:vm. Расчёты, которые в старом коде живут внутри функций-рендеров, получены
  * «обрезкой»: исходник функции обрезается перед строкой-маркером и дописывается `return {…локальные…}`
@@ -34,6 +37,7 @@
 process.env.TZ = process.env.LEGACY_TZ || 'Europe/Kyiv';
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync, mkdtempSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
@@ -41,9 +45,12 @@ import vm from 'node:vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FIX = join(root, 'app/src/test/fixtures/data.json');
-const OUT = join(root, 'app/src/test/golden');
 const args = process.argv.slice(2);
 const argVal = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
+const OUT = resolve(argVal('--out') || join(root, 'app/src/test/golden'));
+/* последний коммит, где жил старый интерфейс (site/index.html + site/private.js) */
+const LEGACY_REV = '7c6ca1ebf9dc7e81232829e07cb3cc4fdebf50d2';
+const legacyFile = f => execFileSync('git', ['show', `${LEGACY_REV}:${f}`], { cwd: root, encoding: 'utf8', maxBuffer: 64 << 20 });
 
 /* ---------------- фикстура ---------------- */
 const FROM_I = '2026-08-01', CUT = '2026-12-05', FIIM_EVERY = 2;
@@ -92,8 +99,8 @@ if (args.includes('--fixture') || !existsSync(FIX)) {
 const D = JSON.parse(readFileSync(FIX, 'utf8'));
 
 /* ---------------- старый код ---------------- */
-const html = readFileSync(join(root, 'site/index.html'), 'utf8');
-const priv = readFileSync(join(root, 'site/private.js'), 'utf8');
+const html = legacyFile('site/index.html');
+const priv = legacyFile('site/private.js');
 const sm = html.match(/<script>\n\{\n([\s\S]*?)\n\}\n<\/script>/);
 if (!sm) throw new Error('не найден блок <script>{…}</script> в site/index.html');
 

@@ -63,6 +63,12 @@
    совпадение с эталоном по сиду).
 6. **Переключение:** удалить `site/index.html`, `site/private.js`, `check-i18n.mjs`; обновить CLAUDE.md,
    AGENTS.md, README, `.claude/commands/*`. Полная проверка, превью-деплой ветки, сравнение с продом.
+   **Сделано (2026-12-06), кроме полной проверки:** удалены `site/index.html`, `site/private.js`, `scripts/check-i18n.mjs`,
+   `scripts/ukd-to-json.mjs`, `app/src/private/ukd-private.json`. Эталоны: `scripts/legacy-golden.mjs` читает старый код
+   через `git show 7c6ca1e:…` (пересчёт байт-в-байт совпал с `app/src/test/golden/`); тест «Спросить» сверяется с новым
+   `golden/ask.json` (TD — хэш + выборка; пересоздать: `UPDATE_GOLDEN=1 npx vitest run app/src/private/ask/lib.test.ts`).
+   Переписаны CLAUDE.md, AGENTS.md, README, `.claude/commands/{add-text,check,update-videos}.md`. Превью-деплой не нужен
+   (решение Ивана). Осталось: полная проверка (`npm run check`, dev + smoke, e2e) главной сессией.
 
 ## Деплой ветки
 Cloudflare → Worker `mafia-stats` → Settings → Build → Branch control → **Enable Preview Builds**
@@ -94,7 +100,7 @@ Dev-серверы: `wrangler dev` :8788 (dist — пересобрать пер
 
 Дальше (по порядку, после агентов): 1) сведение: `npm run check` зелёный (App.test ждёт «Раздел переносится» — обновить,
 typecheck forecast.ts, i18n-пропуски); 2) TOC на zustand; 3) CSS: разнос + CSS Modules; 4) Playwright e2e;
-5) шаг 6 плана — удалить `site/index.html`, `site/private.js`, `scripts/check-i18n.mjs`, обновить CLAUDE.md/AGENTS.md/README/
+5) ~~шаг 6 плана~~ (сделан, кроме полной проверки — см. «Шаги») — удалить `site/index.html`, `site/private.js`, `scripts/check-i18n.mjs`, обновить CLAUDE.md/AGENTS.md/README/
 `.claude/commands/*`, полная проверка; показать Ивану локально. Коммит/слияние — только по его просьбе.
 
 **Решение Ивана (2026-12-06): общее состояние — только zustand.** Не только оглавление (`TocStore`/`TocCtx` в `components/Panel.tsx`),
