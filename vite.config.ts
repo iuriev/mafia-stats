@@ -93,6 +93,30 @@ function preloadTab(): Plugin {
   };
 }
 
+/** Предзагрузка шрифта (app/src/styles/fonts.css). Без неё браузер узнаёт о woff2 только после загрузки CSS и первой
+ *  отрисовки React (когда видит текст) — шрифт приходит после первого кадра и текст перерисовывается. Кириллица и латиница
+ *  (цифры) есть на каждом экране, поэтому качаются сразу — тем же адресом с хэшем, что в CSS, и с crossorigin
+ *  (шрифты всегда запрашиваются в режиме CORS, иначе предзагрузка не совпадёт и файл скачается дважды). */
+function preloadFont(): Plugin {
+  const FILES = ['manrope-cyrillic-wght-normal.woff2', 'manrope-latin-wght-normal.woff2'];
+  return {
+    name: 'mafia:preload-font',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        const assets = Object.values(ctx.bundle ?? {}).filter((a): a is Rolldown.OutputAsset => a.type === 'asset');
+        const links = FILES.map((f) => {
+          const a = assets.find((x) => x.originalFileNames.some((o) => o.endsWith('/' + f)));
+          if (!a) throw new Error(`preload-font: в сборке нет ${f} (styles/fonts.css)`);
+          return `<link rel="preload" href="/${a.fileName}" as="font" type="font/woff2" crossorigin>`;
+        });
+        return html.replace('</head>', links.join('\n') + '\n</head>');
+      },
+    },
+  };
+}
+
 /** JS-чанк: из app/src/private/** — в private/, остальное — в assets/. */
 const jsName = (c: Rolldown.PreRenderedChunk) =>
   isPrivate(c.facadeModuleId) || (c.moduleIds.length > 0 && c.moduleIds.every(isPrivate)) ? 'private/[name]-[hash].js' : 'assets/[name]-[hash].js';
@@ -100,13 +124,16 @@ const jsName = (c: Rolldown.PreRenderedChunk) =>
 export default defineConfig(({ command }) => ({
   root: APP,
   publicDir: resolve(here, 'site/static'),
-  plugins: [react(), preloadTab()],
+  plugins: [react(), preloadTab(), preloadFont()],
   css: {
     // Обработка CSS — postcss (по умолчанию в Vite 8); lightningcss только сжимает в сборке.
     modules: { generateScopedName: scopedName(command === 'serve') },
   },
   build: {
     outDir: resolve(here, 'dist'),
+    // Шрифты — всегда отдельными файлами: маленький woff2 (cyrillic-ext 2.5 КБ) иначе встал бы в CSS base64 и качался
+    // на старте у всех, хотя нужен только при редких символах (unicode-range).
+    assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
     emptyOutDir: false,
     rolldownOptions: {
       output: {

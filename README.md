@@ -18,7 +18,7 @@ app/                   интерфейс: Vite 8 + React 19 + TypeScript, zusta
   src/lib/             расчёты без React (выборка игр, ники, маршрут, stats/ по разделам)
   src/stores/          общее состояние (zustand)
   src/components/      оболочка: боковое меню, фильтры, выбор игрока, вход, панели
-  src/styles/          общие стили: tokens, base, shell, ui
+  src/styles/          общие стили: fonts, tokens, base, shell, ui
   src/i18n/            переводы (ключ — русская фраза; uk.json, ru.json со склонениями)
   src/test/            фикстура данных и эталоны старого кода (golden/)
 e2e/                   браузерные тесты Playwright
@@ -43,7 +43,7 @@ functions/             те же серверные функции в форма
 
 **Переводы.** i18next, ключ — русская фраза, поэтому русский работает без словаря. Украинский: общий `app/src/i18n/uk.json` и словари разделов `app/src/views/<вкладка>/uk.json`; склонения — плюралы i18next (`_one/_few/_many/_other` с `count`) в `ru.json` и `uk.json`. Украинский словарь — отдельный чанк, качается только при «Укр» (при сохранённом `mafLang=uk` — до первой отрисовки, без мигания русского). Тесты (`app/src/i18n/i18n.test.ts`, `app/src/private/i18n.test.ts`) проверяют, что у каждой фразы `t('…')` есть перевод и все формы склонения, в украинском нет ы/э/ё/ъ, а ключи не совпадают с никами. Ники не переводятся; в разметке они внутри `data-notr` — так их пропускает e2e-проверка «Укр».
 
-**Стили.** Общие — `app/src/styles/{tokens,base,shell,ui}.css` (переменные и цвета светлой/тёмной темы через `light-dark()`, сброс, каркас, общие компоненты); стили одного раздела — CSS Modules рядом с ним (`<Раздел>.module.css`).
+**Стили.** Общие — `app/src/styles/{fonts,tokens,base,shell,ui}.css` (свой шрифт Manrope: variable woff2 из npm-пакета `@fontsource-variable/manrope`, лицензия SIL OFL в `styles/fonts/OFL.txt`, кириллица и латиница предзагружаются плагином `preload-font` в `vite.config.ts`; переменные и цвета светлой/тёмной темы через `light-dark()`, сброс, каркас, общие компоненты); стили одного раздела — CSS Modules рядом с ним (`<Раздел>.module.css`).
 
 **Сборка.** `npm run build` (её же запускает Cloudflare) — `scripts/build-site.mjs`: чистит `dist/`, собирает интерфейс Vite (общий vendor-чанк React/i18next/zustand, чанк на вкладку, приватные чанки — в `dist/private/`), кладёт `data.json`, `videos.json`, их версии с хэшем, `_headers` и служебные файлы Cloudflare. `scripts/check-site.mjs` после сборки проверяет, что вне `dist/private/` нет маркеров приватного кода и что старт у посетителя (то, что качается до первой отрисовки) не больше 110 КБ gzip.
 

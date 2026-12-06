@@ -6,9 +6,12 @@ import { App } from '../../App';
 import { setLang } from '../../i18n';
 import { code } from '../../lib/players';
 import type { PlayerKey } from '../../lib/types';
-import { useSettings } from '../../stores/settings';
+import { useData } from '../../stores/data';
+import { setS, useSettings } from '../../stores/settings';
+import { useUi } from '../../stores/ui';
 import { resetApp, stubFetch } from '../../test/app';
 import { fixture, golden, hasGolden } from '../../test/golden';
+import { openGameOf } from './focus';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -72,6 +75,38 @@ describe.skipIf(!hasGolden('games'))('игры', () => {
     const ids = gold(k);
     expect(cardIds()).toEqual(ids.slice(0, 40));
     expect(document.querySelectorAll('.gc .st.me')).toHaveLength(40);
+  });
+
+  it('смена игрока по адресу (ссылка, «Назад») сбрасывает лимит до 40', async () => {
+    history.replaceState(null, '', '/#games-p5686');
+    render(<App />);
+    await screen.findByRole('button', { name: 'Игры игрока' });
+    act(() => setS({ glim: 240 }));
+    expect(cardIds()).toHaveLength(240);
+    act(() => {
+      location.hash = 'games-p2554';
+    });
+    await waitFor(() => expect(useSettings.getState().S.me).toBe(2554));
+    expect(useSettings.getState().S.glim).toBe(40);
+    expect(cardIds()).toEqual(gold(2554).slice(0, 40));
+    expect(screen.getByRole('button', { name: 'Показать ещё 40' })).toBeInTheDocument();
+  });
+
+  // Прокрутку к карточке и обводку в окне виртуализатора проверяет e2e (jsdom не считает раскладку).
+  it('переход к старой игре другого игрока («Рекорды клуба»): лимит под игру не сбрасывается', async () => {
+    history.replaceState(null, '', '/#club-p5686');
+    render(<App />);
+    await waitFor(() => expect(useData.getState().ctx).not.toBeNull());
+    const ids = gold(2554);
+    const old = ids.at(-1)!; // самая старая игра (список — от новых к старым)
+    act(() => openGameOf(useData.getState().ctx!, { src: 'all', per: 'all' }, 2554, old));
+    await screen.findByRole('button', { name: 'Игры игрока' });
+    await waitFor(() => expect(useSettings.getState().S.me).toBe(2554));
+    const lim = Math.ceil(ids.length / 40) * 40;
+    expect(useSettings.getState().S.glim).toBe(lim);
+    expect(lim).toBeGreaterThan(200);
+    await waitFor(() => expect(document.querySelector('main article')).toHaveAttribute('aria-setsize', String(ids.length)));
+    expect(useUi.getState().focusGame).toBeNull(); // «Игры» забрали игру для прокрутки
   });
 
   it('украинский', async () => {

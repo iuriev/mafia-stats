@@ -5,8 +5,9 @@
 //
 // shoot: посетитель (+ владелец, если есть OWNER_PASSWORD или .dev.vars — как scripts/smoke.mjs), 1280 и 390 px,
 //   светлая и тёмная тема (тема сайта следует системной: prefers-color-scheme), полная высота страницы.
-//   Стабильность: Google Fonts отдаются из памяти, ждём /api/nickmap и шрифты, анимации выключены,
-//   отрисовка без GPU/LCD-сглаживания. Два прогона подряд на одной сборке дают 0 различий.
+//   Стабильность: шрифт свой (app/src/styles/fonts.css, с того же сервера), ждём /api/nickmap и шрифты, анимации выключены,
+//   отрисовка без GPU/LCD-сглаживания. Два прогона подряд на одной сборке дают 0 различий (изредка
+//   owner-390-*-picker: другая прокрутка бокового меню под поповером).
 //   Сервер должен уже работать (npm run dev). Перед съёмкой — свежий `npm run build`, но не во время неё.
 // diff: попиксельно (pixelmatch), разный размер картинки — тоже отличие; разницы пишутся в --out
 //   (по умолчанию <папка-после>/_diff). Код выхода 1, если есть отличия или файлы не совпадают по списку.
@@ -67,7 +68,6 @@ async function shoot() {
     args: ['--disable-gpu', '--disable-gpu-rasterization', '--disable-lcd-text', '--font-render-hinting=none', '--force-color-profile=srgb', '--disable-partial-raster', '--num-raster-threads=1', '--disable-font-subpixel-positioning'],
   });
   const problems = [];
-  const fontCache = new Map();
   let n = 0;
   try {
     for (const role of roles)
@@ -89,16 +89,6 @@ async function shoot() {
             if (!r.ok()) throw new Error(`вход владельца не удался: ${r.status()}`);
             meta.owner = true;
           }
-          // Google Fonts — из памяти: шрифты приходят сразу и в одном порядке (иначе гонка загрузки начертаний
-          // даёт ширины, плавающие на 1/32 px, и другое сглаживание текста).
-          await ctx.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, async (r) => {
-            const u = r.request().url();
-            if (!fontCache.has(u)) {
-              const res = await r.fetch();
-              fontCache.set(u, { status: res.status(), headers: res.headers(), body: await res.body() });
-            }
-            await r.fulfill(fontCache.get(u));
-          });
           // ничего не записывать и не спрашивать платный API
           await ctx.route('**/api/ask', (r) => r.fulfill({ status: 503, json: { error: 'screens' } }));
           await ctx.route('**/api/nickmap', (r) => (r.request().method() === 'GET' ? r.continue() : r.fulfill({ json: { ok: true } })));
@@ -207,7 +197,7 @@ async function ready(page) {
 /** Шрифты, картинки, отсутствие наведения, стабильная высота страницы. */
 async function settle(page) {
   await page.evaluate(async () => {
-    // Все начертания веб-шрифта (Google Fonts режет их по unicode-range и грузит лениво) — сразу, иначе
+    // Все подмножества шрифта (fonts.css режет их по unicode-range, браузер грузит лениво) — сразу, иначе
     // текст, дорисованный позже, может сняться запасным шрифтом.
     await document.fonts.ready;
     await Promise.all([...document.fonts].filter((f) => f.status !== 'loaded').map((f) => f.load().catch(() => {})));
@@ -216,7 +206,7 @@ async function settle(page) {
   });
   await page.waitForLoadState('networkidle').catch(() => {});
   // Страховка: раскладка с нуля (display:none на <body>), фокус и прокрутка возвращаются на место. Нестабильность
-  // в опытах это не убирало — помогли отдача шрифтов из памяти (см. ctx.route) и ожидание /api/nickmap.
+  // в опытах это не убирало — помогли ожидание /api/nickmap и (во времена Google Fonts) отдача шрифтов из памяти.
   await page.evaluate(() => {
     const f = document.activeElement;
     const y = scrollY;

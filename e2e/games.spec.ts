@@ -81,3 +81,64 @@ test('переход к свежей игре, потом «Показать е�
   await expect(main(page).getByText('показано 40 из', { exact: false })).toBeVisible();
   await crossThreshold(page);
 });
+
+/** Два imafia-игрока с наибольшим числом игр. */
+function topPlayers(d: SiteData): [number, number] {
+  const cnt = new Map<number, number>();
+  for (const g of d.G) for (const p of g[6]) if (p[0] > 0) cnt.set(p[0], (cnt.get(p[0]) ?? 0) + 1);
+  const [a, b] = [...cnt].sort((x, y) => y[1] - x[1]);
+  return [a![0], b![0]];
+}
+
+test('после перехода к старой игре смена игрока кнопкой «Назад» и ссылкой: в «Играх» снова 40 карточек', async ({ page, request }) => {
+  const [top, second] = topPlayers(await siteData(request));
+  await page.goto(`/#overview-p${second}`);
+  await waitReady(page, main(page).getByRole('heading', { level: 2, name: 'Вечер за вечером' }));
+  // ссылка на другого игрока (новая запись в истории) и переход к его самой старой игре — лимит в сотни
+  await page.evaluate((u) => (location.hash = `overview-p${u}`), top);
+  await main(page).getByRole('button', { name: /^Показать все \d+ вечер/ }).click();
+  await main(page).locator('button[data-g]').last().click();
+  await expect(page).toHaveURL(new RegExp(`#games-p${top}$`));
+  // лимит поднят под самую старую игру: в списке все игры (setsize > 200)
+  await expect(main(page).locator('article[style*="outline"]')).toBeInViewport();
+  expect(Number(await cards(page).first().getAttribute('aria-setsize'))).toBeGreaterThan(200);
+  // «Назад» дважды — снова second: лимит сброшен
+  await page.goBack();
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`#overview-p${second}$`));
+  await page.evaluate(() => (location.hash = 'games'));
+  await waitReady(page, games.ready(main(page)));
+  await expect(main(page).getByText('показано 40 из', { exact: false })).toBeVisible();
+  await expect(cards(page)).toHaveCount(40);
+  // ссылкой снова на top (раньше у него был лимит в сотни): тоже 40
+  await page.evaluate((u) => (location.hash = `games-p${u}`), top);
+  await expect(page).toHaveURL(new RegExp(`#games-p${top}$`));
+  await expect(main(page).getByText('показано 40 из', { exact: false })).toBeVisible();
+});
+
+test('«Рекорды клуба» → самая старая игра другого игрока: карточка прокручена в окно и обведена', async ({ page }) => {
+  await page.goto('/#club');
+  const recs = main(page).getByRole('heading', { level: 2, name: 'Рекорды клуба' });
+  await waitReady(page, recs);
+  const me = await page.evaluate(() => location.hash.match(/-(p\d+|f\d+)$/)?.[1]);
+  // даты рекордов (кнопки «Открыть игру») с держателем; самая старая — у игрока не me
+  const items = await main(page).locator('[data-rec]').evaluateAll((els) =>
+    els.flatMap((el) =>
+      [...el.querySelectorAll<HTMLButtonElement>('button[title="Открыть игру"]')].map((b) => ({
+        rec: el.getAttribute('data-rec')!,
+        date: b.textContent!.split('.').reverse().join('-'),
+        i: [...el.querySelectorAll('button[title="Открыть игру"]')].indexOf(b),
+      })),
+    ),
+  );
+  items.sort((a, b) => a.date.localeCompare(b.date));
+  const pick = items[0]!;
+  await main(page).locator(`[data-rec="${pick.rec}"] button[title="Открыть игру"]`).nth(pick.i).click();
+  await expect(page).toHaveURL(/#games-[pf]\d+$/);
+  const card = main(page).locator('article[style*="outline"]');
+  await expect(card).toBeInViewport();
+  await expect(card).toHaveCSS('outline-style', 'solid');
+  // карточка дальше первых 40: лимит поднят под игру, а не сброшен до 40 сменой игрока
+  expect(Number(await card.getAttribute('aria-posinset'))).toBeGreaterThan(40);
+  expect(page.url().endsWith(me ?? '__'), 'тест должен уйти к другому игроку').toBe(false);
+});

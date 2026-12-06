@@ -84,8 +84,8 @@ npm run data:check   # что нового на imafia, ничего не зап
 - **Общее состояние — только zustand** (`app/src/stores/`, у приватной части — свои сторы рядом с ней).
   Никаких `createContext`, `useSyncExternalStore` или самописных списков подписчиков для общего состояния;
   локальный `useState` внутри одного компонента — можно.
-- **Стили.** Общие — глобальные `app/src/styles/{tokens,base,shell,ui}.css`, подключаются в `main.tsx` в этом
-  порядке: tokens — переменные и цвета (`light-dark()`); base — сброс, шрифт, поля, фокус; shell — каркас;
+- **Стили.** Общие — глобальные `app/src/styles/{fonts,tokens,base,shell,ui}.css`, подключаются в `main.tsx` в этом
+  порядке: fonts — свой Manrope (`@fontsource-variable/manrope`, Google Fonts не подключать); tokens — переменные и цвета (`light-dark()`); base — сброс, шрифт, поля, фокус; shell — каркас;
   ui — компоненты, которые встречаются в двух и более разделах. Стили одного раздела — CSS Modules рядом:
   `views/<раздел>/<Раздел>.module.css`, приватные — `app/src/private/**/*.module.css`; импорт
   `import css from './X.module.css'`. Общие классы и `#id` внутри модуля — через `:global(...)`, у каждого правила

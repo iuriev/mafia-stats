@@ -51,13 +51,16 @@ export function useRouteEffects(r: Route): void {
   const ctx = useData((s) => s.ctx);
   const savedMe = useS('me');
 
-  // Игрок из адреса запоминается; при смене — сброс выбранных строк (как в render()).
+  // Игрок из адреса запоминается; при смене — сброс выбранных строк (как в render()) и лимита «Игр» до 40
+  // (как при выборе в PlayerPicker), кроме перехода к игре нового игрока: openGameOf уже поставил лимит под неё
+  // и ждёт прокрутки (focusGame).
   useLayoutEffect(() => {
     if (!ctx) return;
     const c = parseHash(hash).code;
     const k = c ? fromCode(ctx, c) : null;
     if (k != null && k !== savedMe) {
-      setS({ me: k, pl: null, cp: null, gpl: '' });
+      const toGame = useUi.getState().focusGame !== null;
+      setS({ me: k, pl: null, cp: null, gpl: '', ...(toGame ? {} : { glim: 40 }) });
     }
   }, [hash, ctx, savedMe]);
 

@@ -111,7 +111,7 @@
 
 .cmp .ca,
 .cmp .cb {
-  font-weight: 750;
+  font-weight: 800;
   font-size: 15px;
   font-variant-numeric: tabular-nums;
   display: flex;
@@ -175,7 +175,7 @@
 }
 
 .cmp .one .cv {
-  font-weight: 750;
+  font-weight: 800;
 }
 
 .cmp .sb {

@@ -1,4 +1,5 @@
 // Общие стили — первыми, до компонентов: CSS Modules статически подключённых компонентов должны встать после них.
+import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/shell.css';

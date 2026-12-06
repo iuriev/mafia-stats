@@ -1,4 +1,4 @@
-/* Общие стили (глобальные), часть 1 из 4: переменные. Порядок подключения — app/src/main.tsx: tokens → base → shell → ui.
+/* Общие стили (глобальные), часть 1 из 4: переменные. Порядок подключения — app/src/main.tsx: (fonts →) tokens → base → shell → ui.
    Стили одного раздела — в CSS Modules рядом с ним (views/<раздел>/<Раздел>.module.css, приватные — в app/src/private/).
 
    VOICE everyday analytics of a hobby: calm, exact, easy to scan

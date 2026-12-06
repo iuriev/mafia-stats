@@ -7,6 +7,7 @@
 //  • все локальные <script src>/<link href> из index.html есть в dist/;
 //  • размер того, что посетитель качает на старте (index.html → скрипты, modulepreload, стили и их статические
 //    импорты), в gzip не больше START_GZIP_LIMIT;
+//  • шрифт свой: нет ссылок на Google Fonts, предзагрузка woff2 (плагин preload-font) — на те же файлы, что в CSS;
 //  • карта предзагрузки вкладок (плагин preload-tab в vite.config.ts) ссылается на существующие публичные файлы;
 //  • классы приватных CSS Modules (app/src/private/**/*.module.css) есть в dist/private/*.css и нет в dist/assets/*.css.
 // Запуск: npm run build && node scripts/check-site.mjs
@@ -116,6 +117,28 @@ if (![...start].some((f) => /^assets\/vendor-[\w-]+\.js$/.test(f))) fail('на �
 if ([...start].some((f) => f.startsWith('private/'))) fail(`на старте у посетителя приватный файл: ${[...start].join(', ')}`);
 if (gz > START_GZIP_LIMIT) fail(`старт у посетителя ${kb(gz)} gzip > порога ${kb(START_GZIP_LIMIT)}: ${sizes.join(', ')}`);
 else pass(`старт у посетителя ${kb(gz)} gzip ≤ ${kb(START_GZIP_LIMIT)} (${sizes.join(', ')})`);
+
+// ── Шрифт ──
+// Свой Manrope (app/src/styles/fonts.css): никаких обращений к Google Fonts; <link rel="preload" as="font"> (плагин
+// preload-font) — на woff2 из dist/assets/, на которые ссылается CSS. Порог старта шрифт не включает: woff2 уже сжат,
+// gzip его не уменьшает, и он не блокирует отрисовку (font-display: swap), хотя на медленной сети делит канал с JS
+// (замер Fast 3G: FCP +~120 мс, зато текст сразу в Manrope, CLS 0.13 → 0.01) — его размер печатается отдельно
+// (кириллица + латиница — около 39 КБ, столько же раньше отдавал Google).
+{
+  const google = [];
+  for (const f of files.filter((f) => !f.startsWith('private/') && /\.(html|js|css)$/.test(f)))
+    if (/fonts\.(googleapis|gstatic)\.com/.test(await readFile(join(DIST, f), 'utf8'))) google.push(f);
+  const pubCss = (await Promise.all(files.filter((f) => /^assets\/.*\.css$/.test(f)).map((f) => readFile(join(DIST, f), 'utf8')))).join('\n');
+  const fonts = [...html.matchAll(/<link rel="preload" href="\/([^"]+)" as="font" type="font\/woff2" crossorigin>/g)].map((m) => m[1]);
+  const bad = fonts.filter((f) => !files.includes(f) || !pubCss.includes('url(/' + f + ')'));
+  if (google.length) fail(`ссылки на Google Fonts: ${google.join(', ')}`);
+  else if (fonts.length !== 2) fail(`в index.html ${fonts.length} предзагрузок шрифта вместо 2 (кириллица и латиница, плагин preload-font)`);
+  else if (bad.length) fail(`предзагрузка шрифта не совпадает с файлом из CSS: ${bad.join(', ')}`);
+  else {
+    const sz = await Promise.all(fonts.map(async (f) => `${f} ${kb((await readFile(join(DIST, f))).length)}`));
+    pass(`шрифт свой, без Google Fonts; предзагрузка: ${sz.join(', ')}`);
+  }
+}
 
 // ── Карта предзагрузки вкладок ──
 const pre = html.match(/var m=(\{.*?\});try\{/);
