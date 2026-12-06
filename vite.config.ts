@@ -172,6 +172,8 @@ export default defineConfig(({ command }) => ({
     // + тесты сервера (worker/*.test.js: модули functions/ и маршруты Worker).
     include: ['src/**/*.test.{ts,tsx}', '../worker/**/*.test.js'],
     setupFiles: ['src/test/setup.ts'],
+    // CI (GitHub, 2 ядра, с покрытием) в разы медленнее Mac: тяжёлые тесты разделов не укладывались в 5 с.
+    testTimeout: 30_000,
     // CSS в тестах не обрабатывается; модули отдают стабильные имена _класс_<хэш файла> (classNameStrategy 'stable'),
     // поэтому тесты ищут элементы по ролям, текстам, id и data-атрибутам, а не по классам разделов.
     css: { modules: { classNameStrategy: 'stable' } },

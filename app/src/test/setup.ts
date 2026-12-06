@@ -1,10 +1,13 @@
 // Пояс как у эталонов (d90/d365 в data() считаются по локальному времени); ставится до любых расчётов дат.
 process.env.TZ = 'Europe/Kyiv';
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
 import { loadUk } from '../i18n';
 import { useHash } from '../stores/route';
+
+// findBy*/waitFor ждут 1 с по умолчанию — на медленном CI с покрытием раздел не успевает отрисоваться.
+configure({ asyncUtilTimeout: 10_000 });
 
 // jsdom не умеет: matchMedia, ResizeObserver, scrollTo, scrollIntoView, <dialog>, clipboard.
 let mobile = false;
