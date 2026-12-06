@@ -141,5 +141,27 @@ export default defineConfig(({ command }) => ({
     // CSS в тестах не обрабатывается; модули отдают стабильные имена _класс_<хэш файла> (classNameStrategy 'stable'),
     // поэтому тесты ищут элементы по ролям, текстам, id и data-атрибутам, а не по классам разделов.
     css: { modules: { classNameStrategy: 'stable' } },
+    // Покрытие: npm run coverage (отчёт — в coverage/ в корне). Пути — от app/. Не считаются: тесты и их помощники
+    // (src/test/**: фикстуры, эталоны, setup), точка входа main.tsx, *.d.ts и обвязки Web Worker'ов (*.worker.ts —
+    // две строки вызова serve(), в jsdom не запускаются; сам расчёт покрыт через запасной путь в основном потоке).
+    // Пороги — фактические значения минус 1–2 п.п.: падают, если покрытие заметно просело. Подняли тесты — поднимите и пороги.
+    coverage: {
+      provider: 'v8',
+      reportsDirectory: resolve(here, 'coverage'),
+      reporter: ['text-summary', 'html'],
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/main.tsx', 'src/**/*.d.ts', 'src/**/*.worker.ts'],
+      // Факт на 06.12.2026: всё — 95.6 / 87.8 / 96.5 / 96.9 (statements / branches / functions / lines);
+      // lib/** — 98.5 / 95.4 / 99.1 / 98.9; private/lib/** — 98.7 / 93.5 / 100 / 99.0.
+      thresholds: {
+        statements: 94,
+        branches: 86,
+        functions: 95,
+        lines: 95,
+        // Расчёты — отдельно и выше: здесь пропущенная ветка — это неверная цифра на сайте.
+        'src/lib/**': { statements: 97, branches: 94, functions: 98, lines: 97 },
+        'src/private/lib/**': { statements: 97, branches: 92, functions: 98, lines: 97 },
+      },
+    },
   },
 }));

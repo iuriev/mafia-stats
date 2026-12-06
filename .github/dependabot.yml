@@ -1,0 +1,66 @@
+# Dependabot: обновления зависимостей раз в неделю, понедельник 09:00 по Киеву, PR в main.
+# Минорные и патчи — одним PR на группу; мажорные — каждый отдельным PR (в группы не попадают: update-types).
+# Каждый PR прогоняет check.yml (сборка, типы, тесты с порогом покрытия, e2e). Сливать — только вручную.
+# Europe/Kiev, а не Europe/Kyiv: в списке поясов Dependabot (и в схеме SchemaStore) пока только старое имя.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Europe/Kiev
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "Зависимости"
+    groups:
+      # Группа берёт пакет по первому совпадению — порядок важен.
+      react:
+        patterns:
+          - react
+          - react-dom
+          - "@types/react"
+          - "@types/react-dom"
+          - i18next
+          - react-i18next
+          - zustand
+          - "@tanstack/*"
+          - "@testing-library/*"
+        update-types: [minor, patch]
+      vite-vitest-ts:
+        patterns:
+          - vite
+          - vitest
+          - "@vitest/*"
+          - "@vitejs/*"
+          - typescript
+          - jsdom
+          - "@types/node"
+        update-types: [minor, patch]
+      playwright:
+        patterns:
+          - "@playwright/*"
+          - playwright
+        update-types: [minor, patch]
+      dev:
+        dependency-type: development
+        update-types: [minor, patch]
+      prod:
+        dependency-type: production
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Europe/Kiev
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "Actions"
+    groups:
+      actions:
+        patterns: ["*"]
+        update-types: [minor, patch]

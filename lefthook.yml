@@ -1,0 +1,26 @@
+# Проверка перед коммитом (lefthook). Хуки ставит postinstall пакета lefthook при npm install / npm ci
+# (при CI=true — не ставит; вручную: npx lefthook install). Обойти один раз: LEFTHOOK=0 git commit …
+# Только быстрое (секунды): типы и тесты, связанные с изменёнными файлами. Без сборки, dist/ и e2e — это npm run check.
+# Проверяется рабочая копия, а не только то, что в индексе: чужие несохранённые правки в той же папке тоже видны.
+pre-commit:
+  parallel: true
+  jobs:
+    - name: типы
+      glob:
+        - "*.ts"
+        - "*.tsx"
+        - "*.json"
+        - "tsconfig*.json"
+      exclude:
+        - "data/**"
+      skip: [merge, rebase]
+      run: npm run --silent typecheck
+
+    # Корень Vitest — app/, поэтому пути передаются абсолютными. Правка vite.config.ts или setup-файла — весь набор.
+    # Тесты переводов читают исходники через fs (не import) — vitest related их не найдёт, поэтому они идут всегда.
+    - name: тесты
+      glob:
+        - "app/src/**"
+        - "vite.config.ts"
+      skip: [merge, rebase]
+      run: npx vitest related --run --passWithNoTests $(for f in {staged_files}; do printf '%s ' "$PWD/$f"; done) "$PWD/app/src/i18n/i18n.test.ts" "$PWD/app/src/private/i18n.test.ts"
