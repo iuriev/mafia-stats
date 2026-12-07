@@ -69,6 +69,7 @@ export function VideoDialog() {
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
   };
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: клик мимо окна — запасной способ закрыть для мыши (если нет closedby); с клавиатуры закрывает Escape
     <dialog id="vidDlg" ref={dlg} aria-label={t('Видео игры')} {...lightDismiss} onClose={() => usePlayer.setState({ at: null })} onClick={onClick}>
       <div className={css.vdbar}>
         <a id="vdExt" target="_blank" rel="noopener" href={at ? ytUrl(at.vid, at.t) : undefined}>

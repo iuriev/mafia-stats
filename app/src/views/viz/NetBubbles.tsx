@@ -22,7 +22,7 @@ export function NetBubbles({ D, L, vsel, onPick }: Props) {
   // 300 шагов «физики» — только при смене данных или размера, не на каждый выбор точки.
   const B = useMemo(() => (W > 0 && H > 0 ? bubbleLayout(L, W, H) : []), [L, W, H]);
   return (
-    <svg id="vz" ref={ref}>
+    <svg id="vz" ref={ref} aria-label={t('Партнёры')}>
       {B.map((b) => {
         const p = b.sn ? b.sw / b.sn : 0;
         const big = b.r >= 24;
@@ -30,7 +30,23 @@ export function NetBubbles({ D, L, vsel, onPick }: Props) {
         const short = nmx.length > Math.floor(b.r / 4) ? nmx.slice(0, Math.max(3, Math.floor(b.r / 4))) + '…' : nmx;
         const sel = String(b.k) === vsel;
         return (
-          <g key={String(b.k)} data-nk={String(b.k)} style={{ cursor: 'pointer' }} onClick={() => onPick(String(b.k))}>
+          // biome-ignore lint/a11y/useSemanticElements: внутри <svg> нет <button>, кружок — <g role="button">
+          <g
+            key={String(b.k)}
+            data-nk={String(b.k)}
+            role="button"
+            tabIndex={0}
+            aria-label={nmx}
+            aria-pressed={sel}
+            style={{ cursor: 'pointer' }}
+            onClick={() => onPick(String(b.k))}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onPick(String(b.k));
+              }
+            }}
+          >
             <circle cx={b.x} cy={b.y} r={b.r} fill={hue(p, b.sn, 3)} stroke={sel ? 'var(--ink)' : 'var(--bg)'} strokeWidth={sel ? 4 : 2}>
               <title>{partnerTip(t, D, b)}</title>
             </circle>

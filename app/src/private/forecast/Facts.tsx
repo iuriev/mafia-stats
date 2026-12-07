@@ -17,7 +17,7 @@ function Card({ D, f, onHide }: { D: RawData; f: Fact; onHide: () => void }) {
   const { t } = useTranslation();
   const big = (f as JubileeFact).big;
   return (
-    <div className={css.fact + ' ' + css[f.cls] + (big ? ' ' + css.big : '')} role="listitem" data-fact={f.cls} data-big={big ? '' : undefined}>
+    <li className={css.fact + ' ' + css[f.cls] + (big ? ' ' + css.big : '')} data-fact={f.cls} data-big={big ? '' : undefined}>
       <span className={css.ftag}>{t(f.type)}</span>
       <p>
         {factSegs(f, t).map((s, j) =>
@@ -39,7 +39,7 @@ function Card({ D, f, onHide }: { D: RawData; f: Fact; onHide: () => void }) {
           <path fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" d="M6 6l12 12M18 6 6 18" />
         </svg>
       </button>
-    </div>
+    </li>
   );
 }
 
@@ -63,11 +63,11 @@ export function FcFacts({ D, fx, jb = [] }: { D: RawData; fx: FactsOut | null; j
           <p className="mut" style={{ marginTop: -4 }}>
             {t('Сегодня {{count}} юбилей.', { count: jbs.length })}
           </p>
-          <div className={css.facts} role="list" data-jubilees style={{ marginBottom: 16 }}>
+          <ul className={css.facts} data-jubilees style={{ marginBottom: 16 }}>
             {jbs.map((f) => (
               <Card key={fid(f)} D={D} f={f} onHide={() => hide(f)} />
             ))}
-          </div>
+          </ul>
         </>
       )}
       {fx && !allHidden && (
@@ -79,11 +79,11 @@ export function FcFacts({ D, fx, jb = [] }: { D: RawData; fx: FactsOut | null; j
           </p>
           {fx.F.length ? (
             <>
-              <div className={css.facts} role="list" data-facts>
+              <ul className={css.facts} data-facts>
                 {tops.map((f) => (
                   <Card key={fid(f)} D={D} f={f} onHide={() => hide(f)} />
                 ))}
-              </div>
+              </ul>
               {out.length > 12 && (
                 <button className="btn ghost sm" id="fall" type="button" style={{ marginTop: 12 }} onClick={() => setS({ fall: !fall })}>
                   {fall ? t('Свернуть') : t('Показать все ({{n}})', { n: out.length })}

@@ -30,7 +30,7 @@ export function Calendar({ M }: { M: MyGame[] }) {
                   </span>
                 </div>
                 <div className="scroll">
-                  <svg width={30 + 54 * (cs + g)} height={h} style={{ display: 'block' }}>
+                  <svg width={30 + 54 * (cs + g)} height={h} style={{ display: 'block' }} role="img" aria-label={t('Календарь вечеров')}>
                     {Y.months.map((col, mi) => (
                       <text key={'m' + mi} x={30 + col * (cs + g)} y="11" style={{ fontSize: '11px' }}>
                         {t(MONTHS[mi]!)}

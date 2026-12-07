@@ -1,5 +1,5 @@
 // «Игроки и рейтинг клуба»: итоги клуба, игроки по ролям с профилем, место первой жертвы (club() в site/index.html).
-import { useState, type MouseEvent } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bar } from '../../components/bits';
 import { ClipBars, ClipTable } from '../../components/Clip';
@@ -129,8 +129,7 @@ export default function ClubView(_: ViewProps) {
     setS({ cp: cp === k ? null : k });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
-  const jump = (e: MouseEvent, id: string) => {
-    e.preventDefault();
+  const jump = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   const kpis: [string | number, string][] = [
@@ -154,15 +153,15 @@ export default function ClubView(_: ViewProps) {
       {o && <Detail D={D} o={o} />}
       {!mobile && (
         <nav className={css.jump + ' full'} aria-label={t('Разделы страницы')}>
-          <a href="#" data-jump="sec-rec" onClick={(e) => jump(e, 'sec-rec')}>
+          <button type="button" data-jump="sec-rec" onClick={() => jump('sec-rec')}>
             {t('Рекорды клуба')}
-          </a>
-          <a href="#" data-jump="sec-roles" onClick={(e) => jump(e, 'sec-roles')}>
+          </button>
+          <button type="button" data-jump="sec-roles" onClick={() => jump('sec-roles')}>
             {t('Игроки по ролям')}
-          </a>
-          <a href="#" data-jump="sec-seat" onClick={(e) => jump(e, 'sec-seat')}>
+          </button>
+          <button type="button" data-jump="sec-seat" onClick={() => jump('sec-seat')}>
             {t('Какое место убивают первым')}
-          </a>
+          </button>
         </nav>
       )}
       <ClubRecords ctx={ctx} A={A} f={{ src, per }} onPlayer={pick} />

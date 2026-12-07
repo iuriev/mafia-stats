@@ -83,7 +83,7 @@ export function FormChart({ M, G, w }: { M: MyGame[]; G: MyGame[]; w: number }) 
     }
   }
   return (
-    <svg id="vz" ref={ref}>
+    <svg id="vz" ref={ref} role="img" aria-label={t('Форма во времени')}>
       {body}
     </svg>
   );

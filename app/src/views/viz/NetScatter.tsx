@@ -128,7 +128,24 @@ export function NetScatter({ D, L, AV, vmin, vsel, onPick }: Props) {
           {S.pts.map((o) => {
             const sel = String(o.k) === vsel;
             return (
-              <g key={String(o.k)} data-nk={String(o.k)} className="dot" style={{ cursor: 'pointer' }} onClick={() => onPick(String(o.k))}>
+              // biome-ignore lint/a11y/useSemanticElements: внутри <svg> нет <button>, кружок — <g role="button">
+              <g
+                key={String(o.k)}
+                data-nk={String(o.k)}
+                className="dot"
+                role="button"
+                tabIndex={0}
+                aria-label={name(D, o.k)}
+                aria-pressed={sel}
+                style={{ cursor: 'pointer' }}
+                onClick={() => onPick(String(o.k))}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onPick(String(o.k));
+                  }
+                }}
+              >
                 <circle
                   cx={o.px}
                   cy={o.py}
@@ -159,7 +176,7 @@ export function NetScatter({ D, L, AV, vmin, vsel, onPick }: Props) {
     }
   }
   return (
-    <svg id="vz" ref={ref}>
+    <svg id="vz" ref={ref} aria-label={t('Партнёры')}>
       {body}
     </svg>
   );

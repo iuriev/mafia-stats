@@ -36,8 +36,11 @@
   gap: 8px;
 }
 
-.jump a {
+.jump button {
+  font: inherit;
   font-size: 14px;
+  background: none;
+  cursor: pointer;
   font-weight: 700;
   color: var(--club);
   text-decoration: none;
@@ -49,6 +52,6 @@
   align-items: center;
 }
 
-.jump a:hover {
+.jump button:hover {
   background: color-mix(in srgb, var(--club) 12%, transparent);
 }

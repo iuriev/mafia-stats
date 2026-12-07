@@ -26,13 +26,13 @@ export function SourceSeg() {
   return (
     <div className="fgrp fset">
       <span className="flabel">{t('Источник')}</span>
-      <div className="seg" id="srcSeg" role="group" aria-label={t('Источник данных')}>
+      <fieldset className="seg" id="srcSeg" aria-label={t('Источник данных')}>
         {SRC.map(([v, l]) => (
           <button key={v} type="button" data-v={v} className={src === v ? 'on' : undefined} onClick={() => setS({ src: v, glim: 40 })}>
             {tr(t, l)}
           </button>
         ))}
-      </div>
+      </fieldset>
     </div>
   );
 }
@@ -43,7 +43,7 @@ export function LangSeg() {
   return (
     <div className="fgrp fset">
       <span className="flabel">{t('Язык')}</span>
-      <div className="seg" id="langSeg" role="group" aria-label={t('Язык интерфейса')} data-notr>
+      <fieldset className="seg" id="langSeg" aria-label={t('Язык интерфейса')} data-notr>
         {(
           [
             ['ru', 'Рус'],
@@ -54,7 +54,7 @@ export function LangSeg() {
             {l}
           </button>
         ))}
-      </div>
+      </fieldset>
     </div>
   );
 }

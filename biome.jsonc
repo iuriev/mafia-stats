@@ -70,15 +70,6 @@
       "performance": {
         // innerText ≠ textContent (переносы строк, скрытый текст) — тесты на это опираются
         "useDomNodeTextContent": "off"
-      },
-      // Разметка повторяет старый сайт; правки ролей/SVG — отдельная задача (docs/backlog.md), не перед выкладкой.
-      "a11y": {
-        "noSvgWithoutTitle": "off",
-        "useSemanticElements": "off",
-        "useKeyWithClickEvents": "off",
-        "noStaticElementInteractions": "off",
-        "noNoninteractiveElementInteractions": "off",
-        "useValidAnchor": "off"
       }
     }
   },

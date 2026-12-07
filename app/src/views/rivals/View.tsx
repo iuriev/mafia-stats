@@ -168,13 +168,13 @@ function Fly({ L, AV }: { L: Rival[]; AV: number }) {
             ))}
           </select>
         </label>
-        <div className={'seg ' + css['rv-s']} id="rsort" role="group" aria-label={t('Сортировка')}>
+        <fieldset className={'seg ' + css['rv-s']} id="rsort" aria-label={t('Сортировка')}>
           {RSORT.map(([k, l]) => (
             <button key={k} type="button" data-rs={k} className={rsort === k ? 'on' : ''} onClick={() => setS({ rsort: k })}>
               {t(l)}
             </button>
           ))}
-        </div>
+        </fieldset>
       </div>
       <div className={css['rv-lg']}>
         <span>

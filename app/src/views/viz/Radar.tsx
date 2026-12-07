@@ -68,7 +68,7 @@ export function Radar({ D, A, me, cmp }: { D: RawData; A: Game[]; me: PlayerKey;
     );
   }
   return (
-    <svg id="vz" ref={ref}>
+    <svg id="vz" ref={ref} role="img" aria-label={t('Профиль ролей')}>
       {body}
     </svg>
   );

@@ -1,14 +1,16 @@
 // «Процент побед по ходу игр»: накопительный процент после каждой игры (старый drawCum()).
+import { useTranslation } from 'react-i18next';
 import { useSize } from '../../hooks/useSize';
 import { fd } from '../../lib/format';
 import { cumChart } from '../../lib/stats/overview';
 import type { MyGame } from '../../lib/types';
 
 export function CumChart({ M }: { M: MyGame[] }) {
+  const { t } = useTranslation();
   const [ref, { width, height }] = useSize<SVGSVGElement>();
   const c = cumChart(M, width, height);
   return (
-    <svg id="cum" ref={ref}>
+    <svg id="cum" ref={ref} role="img" aria-label={t('Процент побед по ходу игр')}>
       {c && (
         <>
           {c.grid.map(({ v, y }) => (

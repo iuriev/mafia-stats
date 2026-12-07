@@ -10,6 +10,12 @@
   background: var(--pan);
 }
 
+/* <fieldset class="seg">: без полей и минимальной ширины браузера по умолчанию */
+fieldset.seg {
+  margin: 0;
+  min-inline-size: 0;
+}
+
 .seg button {
   border: 0;
   background: none;

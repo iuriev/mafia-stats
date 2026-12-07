@@ -98,7 +98,7 @@ describe.skipIf(!hasGolden('forecast'))('подготовка к игре', () =
     const list = facts.querySelector<HTMLElement>('[data-facts]')!;
     expect(within(list).getAllByRole('listitem')).toHaveLength(Math.min(12, fx.out.length));
     expect(within(list).getAllByRole('listitem')[0]!.firstElementChild!.textContent).toBe(fx.out[0]!.type);
-    expect(list.querySelector('[role="listitem"] p b')).toBeTruthy();
+    expect(list.querySelector('li p b')).toBeTruthy();
     if (fx.out.length > 12) {
       await userEvent.click(screen.getByRole('button', { name: `Показать все (${fx.out.length})` }));
       expect(within(list).getAllByRole('listitem')).toHaveLength(fx.out.length);

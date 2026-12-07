@@ -57,7 +57,12 @@ export function Sidebar({ onAuth }: { onAuth: () => void }) {
 
   const meName = D && me != null ? name(D, me) : '';
   const link = (tb: Tab, label: string, cls?: string) => (
-    <a key={tb} href={'#' + buildHash(tb, '', meCode)} className={[cls, on === tb ? 'on' : ''].filter(Boolean).join(' ') || undefined}>
+    <a
+      key={tb}
+      href={'#' + buildHash(tb, '', meCode)}
+      className={[cls, on === tb ? 'on' : ''].filter(Boolean).join(' ') || undefined}
+      onClick={() => setNav(false)}
+    >
       <span className="dot"></span>
       {t(label)}
     </a>
@@ -90,13 +95,7 @@ export function Sidebar({ onAuth }: { onAuth: () => void }) {
           )}
         </small>
       </div>
-      <nav
-        className="nav"
-        id="nav"
-        onClick={(e) => {
-          if ((e.target as Element).closest('a')) setNav(false);
-        }}
-      >
+      <nav className="nav" id="nav">
         <div className="navtop">
           <b>{t('Меню')}</b>
           <button
@@ -137,7 +136,7 @@ export function Sidebar({ onAuth }: { onAuth: () => void }) {
             {PRIV_TABS.map(([tb, l]) => link(tb, l, 'pv'))}
           </>
         )}
-        <a href={'#' + buildHash('settings', '', meCode)} className={'st' + (on === 'settings' ? ' on' : '')}>
+        <a href={'#' + buildHash('settings', '', meCode)} className={'st' + (on === 'settings' ? ' on' : '')} onClick={() => setNav(false)}>
           <svg className="sti" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
             <path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M4 7h10M18 7h2M4 17h4M12 17h8" />
             <circle cx="16" cy="7" r="2" fill="none" stroke="currentColor" strokeWidth="2" />
@@ -152,7 +151,7 @@ export function Sidebar({ onAuth }: { onAuth: () => void }) {
           {owner ? t('Выйти') : t('Войти')}
         </button>
       </nav>
-      <div className="navbg" id="navbg" onClick={() => setNav(false)}></div>
+      <div className="navbg" id="navbg" aria-hidden="true" onClick={() => setNav(false)}></div>
       <div className="sidefoot" id="foot">
         {D ? `${t('imafia.org и fiim.world · данные на')} ${fd(D.updated)}` : t('imafia.org и fiim.world')}
       </div>

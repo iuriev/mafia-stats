@@ -65,7 +65,7 @@ export function TableChart({ M, vr, vm }: { M: MyGame[]; vr: number; vm: string 
     );
   }
   return (
-    <svg id="vz" ref={ref}>
+    <svg id="vz" ref={ref} role="img" aria-label={t('Игровой стол')}>
       {body}
     </svg>
   );
