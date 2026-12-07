@@ -1,7 +1,20 @@
 // Адрес страницы: #<вкладка>[.<аргумент>]-<p123|f45> (как render() в site/index.html; ссылки уже разосланы).
 // «Сравнение»: #compare.<B>-<игрок сайта> (слева игрок сайта, старые ссылки) или #compare.<A>.<B>-<игрок сайта>.
 
-export const PUBLIC_TABS = ['overview', 'first-night', 'rivals', 'compare', 'seats', 'games', 'viz', 'videos', 'analysis', 'club', 'settings'] as const;
+export const PUBLIC_TABS = [
+  'overview',
+  'first-night',
+  'rivals',
+  'compare',
+  'seats',
+  'games',
+  'viz',
+  'videos',
+  'analysis',
+  'club',
+  'evening',
+  'settings',
+] as const;
 /** Вкладки только для владельца («Видео с играми» и «Разбор игры» — публичные). */
 export const PRIV = ['forecast', 'ask', 'nicks'] as const;
 export const TABS: readonly string[] = [...PUBLIC_TABS, ...PRIV];
@@ -16,6 +29,7 @@ export const TITLES: Record<Tab, string> = {
   compare: 'Сравнение',
   viz: 'Визуализации',
   club: 'Игроки и рейтинг клуба',
+  evening: 'Карточка вечера',
   seats: 'Рассадка',
   games: 'Игры',
   nicks: 'Ники imafia ↔ fiim',

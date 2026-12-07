@@ -6,7 +6,8 @@ import { test, expect, PUBLIC_TABS, openTab, title, main, waitReady, expectNoHSc
 for (const s of PUBLIC_TABS) {
   test(`вкладка ${s.tab} открывается`, async ({ page }) => {
     await openTab(page, s);
-    await expect(page).toHaveURL(new RegExp(`#${s.tab}-p\\d+$`));
+    // «Карточка вечера» без даты переходит на адрес последнего вечера: #evening.<дата>-p…
+    await expect(page).toHaveURL(new RegExp(`#${s.tab}(\\.[\\d-]+)?-p\\d+$`));
     await expectNoHScroll(page);
   });
 }

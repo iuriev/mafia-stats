@@ -30,7 +30,7 @@ fiim.world (09.2024–08.2026, заморожен). Интерфейс на ру
 | `e2e/`, `playwright.config.ts` | Playwright: посетитель и владелец, 1280 и 390 px, «Укр» |
 | `vite.config.ts` | сборка: корень `app/`, статика `site/static/`, приватные чанки → `dist/private/`, vendor-чанк |
 | `site/static/` | фавикон, иконки, `og.png`, манифест — копируются в `dist/` как есть |
-| `worker/index.js` | Worker: флаг владельца в странице, `/private/*` только владельцу, `/api/*`, отдача статики |
+| `worker/index.js` | Worker: флаг владельца в странице, og-теги вечера для `/e/<дата>[/uk]` (`functions/_lib/og.js`), `/private/*` только владельцу, `/api/*`, отдача статики |
 | `functions/` | общие модули сервера (`_lib/auth.js`, `api/*.js`); тот же сервер в формате Pages Functions |
 | `functions/api/err.js`, `app/src/lib/errlog.ts` | ошибки JS посетителей → KV `NICKMAP` (`err:*`, 30 дней); смотреть владельцу — `GET /api/err`; тесты сервера — `worker/*.test.js` |
 | `data/imafia.json` | игры и ники imafia — **пишет только** `scripts/update-imafia.mjs` |
@@ -38,7 +38,7 @@ fiim.world (09.2024–08.2026, заморожен). Интерфейс на ру
 | `data/nick-overrides.json` | ручные связи «ник fiim → uid imafia» (`null` = отвязать) |
 | `data/analysis.json` | разборы игр по видео — пишет только `scripts/videos/analysis.mjs` |
 | `data/transcripts/` | расшифровки игр (`<игра>.txt.gz`, субтитры YouTube + Whisper) — хранятся навсегда, не удалять |
-| `scripts/` | `build-site` (dist), `build-data` (data.json, дубли), `build-videos` (videos.json), `data-version` (хэши данных для кэша), `check-site` (проверка dist), `smoke`, `screens`, `check-data-cache`, `update-imafia`, `legacy-golden` (эталоны), `videos/` |
+| `scripts/` | `build-site` (dist), `build-data` (data.json, дубли), `build-videos` (videos.json), `og-evening` (карточки вечеров `dist/og/evening/`), `data-version` (хэши данных для кэша), `check-site` (проверка dist), `smoke`, `screens`, `check-data-cache`, `update-imafia`, `legacy-golden` (эталоны), `videos/` |
 | `.github/workflows/` | `update-data.yml` — ежедневно 21:30, 23:00 и 03:17 UTC; `analysis.yml` — разбор игр из `data/analysis-queue/` через Claude API; `check.yml` — сборка, тесты и e2e на push |
 
 Формат `dist/data.json`: `{PL:{uid:ник}, FN:[ники fiim], FM:{ник fiim:[uid,метод]}, FS, G:[игры], ME, OV, updated}`;

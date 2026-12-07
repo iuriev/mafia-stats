@@ -144,11 +144,13 @@ async function shoot() {
           };
           const open = (hash) => load(BASE + '/#' + hash);
 
-          const tabs = ['overview', 'first-night', 'rivals', 'compare', 'seats', 'games', 'viz', 'videos', 'club'];
+          const tabs = ['overview', 'first-night', 'rivals', 'compare', 'seats', 'games', 'viz', 'videos', 'club', 'evening'];
           if (mobile) tabs.push('settings');
           if (role === 'owner') tabs.push('forecast', 'nicks', 'ask');
           for (const t of tabs) {
             await open(t);
+            // «Карточка вечера»: дождаться картинки вечера
+            if (t === 'evening') await page.waitForFunction(() => [...document.images].every((i) => i.complete));
             await snap(t);
           }
           // разбор первой игры из «Видео»

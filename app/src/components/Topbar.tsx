@@ -37,7 +37,7 @@ export function Topbar() {
       <div className="bar-in">
         <div>
           <h1 id="title">
-            {tab === 'club' && <span className="clubhead">{t('Клуб')}</span>}
+            {(tab === 'club' || tab === 'evening') && <span className="clubhead">{t('Клуб')}</span>}
             {isPriv(tab) && <span className="pvhead">{t('Приватно')}</span>}
             {t(TITLES[tab])}
           </h1>

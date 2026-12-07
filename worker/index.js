@@ -2,9 +2,12 @@
 // Использует те же модули, что и Pages Functions в functions/, поэтому логика одна:
 //  • /private/* (приватные чанки интерфейса) — только владельцу, остальным 404;
 //  • в главной странице подменяется флаг владельца window.__OWNER__;
+//  • /e/<дата>[/uk] — та же страница с og-тегами вечера (картинка и подпись из dist/og/evening/, их пишет сборка),
+//    чтобы ссылка в Telegram раскрывалась карточкой вечера; интерфейс сам переходит на #evening.<дата>;
 //  • /api/* — вход, выход, сессия, правки ников, прокси к Claude, ошибки JS посетителей.
 // Статика (data.json, videos.json и т. п.) отдаётся напрямую, без запуска Worker (см. run_worker_first в wrangler.jsonc).
 import { isOwner, json } from '../functions/_lib/auth.js';
+import { EV, withEveningOg } from '../functions/_lib/og.js';
 import * as login from '../functions/api/login.js';
 import * as logout from '../functions/api/logout.js';
 import * as session from '../functions/api/session.js';
@@ -30,10 +33,12 @@ export default {
       return handler({ request, env, data });
     }
 
-    if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
+    const ev = url.pathname.match(EV);
+    if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html' || ev)) {
       const res = await env.ASSETS.fetch(new URL('/index.html', url));
       if (!res.ok) return res;
-      const html = (await res.text()).replace('/*@@OWNER@@*/false', owner ? 'true' : 'false');
+      let html = (await res.text()).replace('/*@@OWNER@@*/false', owner ? 'true' : 'false');
+      if (ev) html = await withEveningOg(html, env, url, ev[1], ev[2] === 'uk' ? 'uk' : 'ru');
       return new Response(html, {
         headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' },
       });

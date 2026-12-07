@@ -1,0 +1,78 @@
+/* «Карточка вечера» */
+
+.nav {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav > :first-child {
+  justify-self: start;
+}
+
+.nav > :last-child {
+  justify-self: end;
+}
+
+.head {
+  margin: 0;
+  text-align: center;
+}
+
+.card {
+  display: block;
+  width: 100%;
+  max-width: 720px;
+  height: auto;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  margin: 12px 0;
+}
+
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tbl td.left,
+.tbl th.left {
+  text-align: left;
+}
+
+.tbl tr.mvp td {
+  font-weight: 800;
+}
+
+.facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.facts li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.flab {
+  color: var(--mut);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+@media (max-width: 480px) {
+  .nav {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .head {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+}

@@ -121,6 +121,7 @@ export function Sidebar({ onAuth }: { onAuth: () => void }) {
         {ME_TABS.map(([tb, l]) => link(tb, l))}
         <div className="nsec club">{t('Клуб')}</div>
         {link('club', 'Игроки и рейтинг', 'cl')}
+        {link('evening', 'Карточка вечера', 'cl')}
         {owner && (
           <>
             <div className="nsec priv" id="navPriv">

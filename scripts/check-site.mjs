@@ -6,6 +6,7 @@
 //    с содержимым, копии совпадают с /data.json и /videos.json, других копий нет, preload data — тот же адрес;
 //  • видео по частям: лёгкий список dist/assets/vlist-<хэш>.json (__DATA__.vlist) не больше VLIST_GZIP_LIMIT, каждый файл
 //    игры из списка есть в dist/assets/v/, хэш = содержимое = [речи, разбор] из /videos.json, лишних файлов нет;
+//  • у каждого вечера imafia есть карточка: dist/og/evening/<дата>-{ru,uk}.png и <дата>.json;
 //  • все локальные <script src>/<link href> из index.html есть в dist/;
 //  • размер того, что посетитель качает на старте (index.html → скрипты, modulepreload, стили и их статические
 //    импорты), в gzip не больше START_GZIP_LIMIT;
@@ -51,6 +52,16 @@ else fail(`воркер прогноза должен быть один и в di
 
 if (files.includes('videos.json') && !files.includes('private/videos.json')) pass('база видео публичная: dist/videos.json');
 else fail('нет dist/videos.json (или осталась старая dist/private/videos.json)');
+
+// Карточки вечеров (scripts/og-evening.mjs): у каждого вечера imafia — картинки ru/uk и подписи og.
+{
+  const data = JSON.parse(await readFile(join(DIST, 'data.json'), 'utf8'));
+  const dates = [...new Set(data.G.filter((g) => g[1] === 'i').map((g) => g[4]))];
+  const need = dates.flatMap((d) => [`og/evening/${d}-ru.png`, `og/evening/${d}-uk.png`, `og/evening/${d}.json`]);
+  const miss = need.filter((f) => !files.includes(f));
+  if (dates.length && !miss.length) pass(`карточки вечеров: ${dates.length} вечеров × (ru, uk, подписи)`);
+  else fail(`карточки вечеров: нет ${miss.slice(0, 5).join(', ') || 'ни одного вечера imafia'}${miss.length > 5 ? ` и ещё ${miss.length - 5}` : ''}`);
+}
 
 const TEXT = /\.(html|js|mjs|css|json|webmanifest|txt|svg|map)$|^_|^\.assetsignore$/;
 let leaks = 0;

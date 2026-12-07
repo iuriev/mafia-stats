@@ -1,27 +1,9 @@
 // Подписи и значения рекордов и ачивок — общие для «Клуба» (рекорды клуба) и «Обзора» (личные).
-import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { fd } from '../lib/format';
-import type { AchKey, RecKey, RecVal } from '../lib/stats/records';
+import type { AchKey, RecVal } from '../lib/stats/records';
 
-export const REC_LABEL: Record<RecKey, string> = {
-  winStreak: 'Серия побед подряд',
-  sherStreak: 'Серия побед шерифом',
-  donStreak: 'Серия побед доном',
-  perfect: 'Идеальный вечер',
-  weekStreak: 'Недель подряд без пропуска',
-};
-
-export function recValue(t: TFunction, k: RecKey, v: number): string {
-  switch (k) {
-    case 'perfect':
-      return t('{{count}} раз', { count: v });
-    case 'weekStreak':
-      return t('{{count}} недель', { count: v });
-    default:
-      return t('{{count}} игр', { count: v });
-  }
-}
+export { REC_LABEL, recValue } from '../lib/stats/rec-labels';
 
 export const ACH_LABEL: Record<AchKey, string> = {
   games: 'Игр сыграно',

@@ -1,8 +1,10 @@
 // Работает перед каждым запросом к страницам и /api (см. dist/_routes.json).
 //  • /private/* (приватные чанки интерфейса) — только владельцу, остальным 404.
+//  • /e/<дата>[/uk] — главная страница с og-тегами вечера (functions/_lib/og.js).
 //  • В главной странице подменяется флаг владельца window.__OWNER__; приватные чанки
 //    интерфейс грузит сам через import(), если флаг true.
 import { isOwner } from './_lib/auth.js';
+import { EV, withEveningOg } from './_lib/og.js';
 
 export async function onRequest(ctx) {
   const { request, env, next } = ctx;
@@ -19,10 +21,12 @@ export async function onRequest(ctx) {
     return r;
   }
 
-  if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
-    const res = await next();
+  const ev = url.pathname.match(EV);
+  if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html' || ev)) {
+    const res = ev ? await env.ASSETS.fetch(new URL('/index.html', url)) : await next();
     if (!res.ok) return res;
-    const html = (await res.text()).replace('/*@@OWNER@@*/false', owner ? 'true' : 'false');
+    let html = (await res.text()).replace('/*@@OWNER@@*/false', owner ? 'true' : 'false');
+    if (ev) html = await withEveningOg(html, env, url, ev[1], ev[2] === 'uk' ? 'uk' : 'ru');
     return new Response(html, {
       status: res.status,
       headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' },
