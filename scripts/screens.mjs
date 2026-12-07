@@ -164,11 +164,8 @@ async function shoot() {
           }
           // сравнение с первым предложенным игроком
           await open('compare');
-          await page
-            .getByRole('main')
-            .getByRole('button', { name: /\d+ игр/ })
-            .first()
-            .click();
+          await page.getByRole('main').getByRole('button', { name: 'Второй игрок' }).click();
+          await page.getByRole('main').getByRole('listbox', { name: 'Второй игрок' }).getByRole('option').first().click();
           await page.getByRole('button', { name: 'Поменять местами' }).waitFor();
           await snap('compare-pair');
           // выбор игрока (поповер)
