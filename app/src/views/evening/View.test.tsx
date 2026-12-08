@@ -63,6 +63,33 @@ describe('карточка вечера', () => {
     expect(roles.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Игрок', 'Мирный', 'Шериф', 'Мафия', 'Дон']);
   });
 
+  it('два стола: голая дата — стол выбранного игрока, у каждого стола своя карточка и ссылка; переключатель столов', async () => {
+    const user = userEvent.setup();
+    const write = vi.fn(async () => {});
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: write }, configurable: true });
+    history.replaceState(null, '', '/#evening.2026-12-02-p5686');
+    render(<App />);
+    await screen.findByRole('heading', { level: 2, name: 'Вечер 02.12.2026' });
+    // KHARKIV играл за вторым столом
+    await waitFor(() => expect(location.hash).toBe('#evening.2026-12-02-2-p5686'));
+    expect(screen.getByText(/^4 игры · 11 игроков/)).toBeTruthy();
+    const img = screen.getByRole('img', { name: 'Карточка вечера 02.12.2026, стол 2' });
+    expect(img.getAttribute('src')).toBe('/og/evening/2026-12-02-2-ru.png');
+    const tables = within(screen.getByRole('navigation', { name: 'Столы вечера' }));
+    expect(tables.getByRole('link', { name: 'Стол 2' }).getAttribute('aria-current')).toBe('page');
+    expect(tables.getByRole('link', { name: 'Стол 1' }).getAttribute('href')).toBe('#evening.2026-12-02-1-p5686');
+    await user.click(within(screen.getByRole('main')).getByRole('button', { name: 'Скопировать ссылку' }));
+    expect(write).toHaveBeenCalledWith(location.origin + '/e/2026-12-02-2');
+    // соседние вечера — по дате, стол выберется сам
+    expect(screen.getByRole('link', { name: /← 28\.11\.2026/ }).getAttribute('href')).toBe('#evening.2026-11-28-p5686');
+  });
+
+  it('нет такого стола — сообщение', async () => {
+    history.replaceState(null, '', '/#evening.2026-12-02-3-p5686');
+    render(<App />);
+    await screen.findByText('Вечера с такой датой нет.');
+  });
+
   it('нет такого вечера — сообщение и ссылка на последний', async () => {
     history.replaceState(null, '', '/#evening.2020-01-01-p5686');
     render(<App />);
@@ -79,6 +106,7 @@ describe('ссылки и форматы', () => {
     expect([signed(0.4), signed(-0.3), signed(0)]).toEqual(['+0.4', '−0.3', '—']);
     expect(evPathHash('/e/2026-12-04')).toBe('evening.2026-12-04');
     expect(evPathHash('/e/2026-12-04/uk/')).toBe('evening.2026-12-04');
+    expect(evPathHash('/e/2026-12-02-2/uk')).toBe('evening.2026-12-02-2');
     expect(evPathHash('/e/2026-12')).toBeNull();
     expect(evPathHash('/')).toBeNull();
   });

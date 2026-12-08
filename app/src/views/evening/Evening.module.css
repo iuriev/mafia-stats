@@ -117,3 +117,28 @@
     grid-row: 1;
   }
 }
+
+/* столы вечера (по средам два стола — у каждого своя карточка): ссылки в виде сегментов */
+.tables {
+  margin-top: 10px;
+}
+
+.tables a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 0 auto;
+  padding: 0 14px;
+  min-height: 38px;
+  border-radius: 9px;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--mut);
+  text-decoration: none;
+}
+
+.tables a:global(.on) {
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}

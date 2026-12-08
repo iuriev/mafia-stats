@@ -5,7 +5,7 @@ import { ctxOf, fixture } from '../../test/golden';
 import { makeKey, name } from '../players';
 import { selectGames } from '../select';
 import type { Game, PlayerKey, Role, Seat } from '../types';
-import { evening, eveningDates, eveningFacts, factText, JUBILEE, standings } from './evcard';
+import { evening, eveningDates, eveningFacts, eveningIds, factText, JUBILEE, parseEvId, splitTables, standings } from './evcard';
 
 let seq = 0;
 /** Игра imafia: места — [ключ, роль, баллы, доп?]; win 1 — город, 2 — мафия. */
@@ -109,6 +109,53 @@ describe('evening / eveningFacts', () => {
   });
 });
 
+describe('столы вечера', () => {
+  /** Стол из 10 игроков base..base+9; swap — заменить игрока с индексом i на другого. */
+  const T = (date: string, base: number, no: string, swap: [number, PlayerKey][] = [], win: 1 | 2 = 1) =>
+    G(
+      date,
+      win,
+      Array.from({ length: 10 }, (_, i): [PlayerKey, Role, number] => [swap.find(([j]) => j === i)?.[1] ?? base + i, i < 3 ? 3 : 1, 1]),
+      'i',
+      no,
+    );
+
+  it('два стола вперемешку по номерам, с заменой; у каждого — свои места и счёт; голая дата — стол игрока', () => {
+    const d = '2026-05-06';
+    const A = [T(d, 100, '1'), T(d, 200, '2', [], 2), T(d, 100, '3', [[0, 300]]), T(d, 200, '4', [], 2), T(d, 100, '5', [[9, 200]]), T(d, 200, '6', [], 2)];
+    expect(splitTables(A.filter((g) => g.date === d)).map((t) => t.map((g) => g.no))).toEqual([
+      ['1', '3', '5'],
+      ['2', '4', '6'],
+    ]);
+    expect(eveningIds(A)).toEqual([`${d}-1`, `${d}-2`]);
+    const e2 = evening(A, `${d}-2`)!;
+    expect([e2.id, e2.table, e2.tables, e2.rows.length, e2.city, e2.maf]).toEqual([`${d}-2`, 2, [`${d}-1`, `${d}-2`], 10, 0, 3]);
+    expect(evening(A, `${d}-1`)!.rows.length).toBe(12);
+    expect(evening(A, d)!.id).toBe(`${d}-1`);
+    expect(evening(A, d, 205)!.id).toBe(`${d}-2`);
+    expect(evening(A, d, 999)!.id).toBe(`${d}-1`);
+    expect(evening(A, `${d}-3`)).toBeNull();
+  });
+
+  it('стол за вечер один (с заменами) или составы перемешаны каждую игру — одна карточка', () => {
+    const one = [T('2026-05-07', 1, '1'), T('2026-05-07', 1, '2', [[0, 50]]), T('2026-05-07', 1, '3', [[1, 51]])];
+    expect(splitTables(one)).toHaveLength(1);
+    const e = evening(one, '2026-05-07')!;
+    expect([e.id, e.table, e.tables, e.rows.length]).toEqual(['2026-05-07', 0, ['2026-05-07'], 12]);
+    expect(evening(one, '2026-05-07-1')).toBeNull();
+    // пересадка: группы по 1–2 игры — не столы
+    const mix = [T('2026-05-08', 1, '1'), T('2026-05-08', 11, '2'), T('2026-05-08', 6, '3'), T('2026-05-08', 16, '4')];
+    expect(splitTables(mix)).toHaveLength(1);
+    expect(eveningIds(mix)).toEqual(['2026-05-08']);
+  });
+
+  it('parseEvId', () => {
+    expect(parseEvId('2026-12-02')).toEqual({ date: '2026-12-02', table: 0 });
+    expect(parseEvId('2026-12-02-2')).toEqual({ date: '2026-12-02', table: 2 });
+    expect(parseEvId('x')).toEqual({ date: '', table: 0 });
+  });
+});
+
 describe('factText', () => {
   const nm = (k: PlayerKey) => 'N' + String(k);
   it('подпись, игрок, значение для каждого вида факта', () => {
@@ -127,9 +174,16 @@ describe('на данных клуба (фикстура)', () => {
     const ds = eveningDates(A);
     expect(ds.length).toBeGreaterThan(30);
     let games = 0;
-    for (const d of ds) {
-      const e = evening(A, d)!;
+    const ids = eveningIds(A);
+    // два стола 02.12.2026: игры 183–186 и 187–190
+    expect(ids.filter((x) => x.startsWith('2026-12-02'))).toEqual(['2026-12-02-1', '2026-12-02-2']);
+    for (const id of ids) {
+      const e = evening(A, id)!;
+      expect(e.id).toBe(id);
       games += e.games.length;
+      // стол — один состав: с первой игрой стола совпадает не меньше 6 игроков в каждой игре (вечер с пересадкой — не делится)
+      const first = new Set(e.games[0]!.seats.map((s) => s.k));
+      if (e.table) for (const g of e.games) expect(g.seats.filter((s) => first.has(s.k)).length).toBeGreaterThanOrEqual(6);
       expect(e.rows[0]!.place).toBe(1);
       expect(e.rows.reduce((s, r) => s + r.games, 0)).toBe(e.games.length * 10);
       // по ролям: игр и побед столько же, сколько всего
@@ -140,5 +194,6 @@ describe('на данных клуба (фикстура)', () => {
     }
     expect(games).toBe(A.filter((g) => g.src === 'i').length);
     expect(name(D, evening(A, ds.at(-1)!)!.rows[0]!.k)).toBeTruthy();
+    expect(ids.length).toBeGreaterThan(ds.length);
   });
 });

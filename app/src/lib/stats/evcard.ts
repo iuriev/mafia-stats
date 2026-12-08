@@ -1,4 +1,4 @@
-// «Карточка вечера»: итоги одного вечера imafia — места по сумме баллов imafia (основные + дополнительные), MVP (1-е место)
+// «Карточка вечера»: итоги одного стола вечера imafia (по средам играют два стола по 10 человек — у каждого своя карточка) — места по сумме баллов imafia (основные + дополнительные), MVP (1-е место)
 // и интересные факты (рекорд клуба «идеальных вечеров», серия побед за вечер, идеальный вечер, юбилейная игра).
 // Считается и в интерфейсе (#evening.<дата>), и при сборке картинок (scripts/og-evening.mjs).
 import { team } from '../format';
@@ -27,13 +27,20 @@ export type EvFact =
   | { t: 'jubilee'; k: PlayerKey; v: number };
 
 export interface Evening {
+  /** Адрес карточки: <дата> (один стол) или <дата>-<стол>. */
+  id: string;
   date: string;
-  /** Игры вечера по номеру. */
+  /** Номер стола (1, 2…) или 0, если стол за вечер один. */
+  table: number;
+  /** Адреса карточек всех столов этого вечера (по порядку). */
+  tables: string[];
+  /** Игры стола по номеру. */
   games: Game[];
   city: number;
   maf: number;
   rows: EvRow[];
   facts: EvFact[];
+  /** Соседние вечера (даты; стол по ссылке выберется сам). */
   prev: string | null;
   next: string | null;
 }
@@ -46,9 +53,53 @@ export const JUBILEE = 100;
 const r2 = (x: number) => Math.round(x * 100) / 100;
 const num = (no: string) => parseFloat(no) || 0;
 
+/** Стол — игры, в которых с первой игрой стола совпадает не меньше стольких игроков (замены не разрывают стол). */
+export const SAME_TABLE = 6;
+/** Делить вечер на столы, только если за каждым столом сыграно не меньше стольких игр:
+ *  иначе это вечер с пересадкой (составы перемешиваются каждую игру) — одна общая карточка. */
+export const TABLE_MIN = 3;
+
 /** Даты вечеров imafia по возрастанию. */
 export function eveningDates(A: Game[]): string[] {
   return [...new Set(A.filter((g) => g.src === 'i').map((g) => g.date))].sort();
+}
+
+/** Игры одного вечера → столы (по номеру первой игры). Сравнение — с составом первой игры стола, не цепочкой. */
+export function splitTables(games: Game[]): Game[][] {
+  const byNo = [...games].sort((a, b) => num(a.no) - num(b.no));
+  const groups: { anchor: Set<PlayerKey>; games: Game[] }[] = [];
+  for (const g of byNo) {
+    let best: (typeof groups)[number] | undefined;
+    let bo = 0;
+    for (const t of groups) {
+      const o = g.seats.filter((s) => t.anchor.has(s.k)).length;
+      if (o > bo) [best, bo] = [t, o];
+    }
+    if (best && bo >= SAME_TABLE) best.games.push(g);
+    else groups.push({ anchor: new Set(g.seats.map((s) => s.k)), games: [g] });
+  }
+  if (groups.length < 2 || groups.some((t) => t.games.length < TABLE_MIN)) return [byNo];
+  return groups.map((t) => t.games);
+}
+
+/** Игры imafia одной даты. */
+const dayGames = (A: Game[], date: string) => A.filter((g) => g.src === 'i' && g.date === date);
+
+/** Адреса карточек одной даты: <дата> или <дата>-1, <дата>-2… */
+const dayIds = (A: Game[], date: string) => {
+  const n = splitTables(dayGames(A, date)).length;
+  return n < 2 ? [date] : Array.from({ length: n }, (_, i) => `${date}-${i + 1}`);
+};
+
+/** Адреса всех карточек по порядку: вечера по дате, внутри — столы. */
+export function eveningIds(A: Game[]): string[] {
+  return eveningDates(A).flatMap((d) => dayIds(A, d));
+}
+
+/** Адрес карточки → дата и стол (0 — не указан). */
+export function parseEvId(id: string): { date: string; table: number } {
+  const m = id.match(/^(\d{4}-\d{2}-\d{2})(?:-(\d+))?$/);
+  return { date: m?.[1] ?? '', table: m?.[2] ? +m[2] : 0 };
 }
 
 /** Места вечера: баллы ↓, победы ↓, игр ↑. */
@@ -78,12 +129,12 @@ export function standings(games: Game[]): EvRow[] {
   return rows;
 }
 
-/** Факты вечера по важности: рекорд клуба «идеальных вечеров», серии побед внутри вечера, идеальные вечера, юбилеи. */
-export function eveningFacts(A: Game[], date: string): EvFact[] {
+/** Факты стола по важности: рекорд клуба «идеальных вечеров», серии побед внутри вечера, идеальные вечера, юбилеи.
+ *  ev — игры стола (по умолчанию — все игры imafia этой даты); история для рекордов и юбилеев — весь клуб. */
+export function eveningFacts(A: Game[], date: string, ev: Game[] = dayGames(A, date)): EvFact[] {
   const G = chrono(A);
   const before = G.filter((g) => g.date < date);
   const through = G.filter((g) => g.date <= date);
-  const ev = through.filter((g) => g.date === date && g.src === 'i');
   if (!ev.length) return [];
   const players = new Set(ev.flatMap((g) => g.seats.map((s) => s.k)));
   const out: EvFact[] = [];
@@ -129,21 +180,39 @@ export function eveningFacts(A: Game[], date: string): EvFact[] {
   return out;
 }
 
-/** Вечер imafia по дате или null. A — все игры клуба (обе базы без дублей): факты смотрят на всю историю. */
-export function evening(A: Game[], date: string): Evening | null {
-  const games = A.filter((g) => g.src === 'i' && g.date === date).sort((a, b) => num(a.no) - num(b.no));
-  if (!games.length) return null;
+/** Карточка по адресу (<дата> или <дата>-<стол>) или null. A — все игры клуба (обе базы без дублей): факты смотрят
+ *  на всю историю. Голая дата вечера с несколькими столами — стол, за которым сидел игрок me (иначе первый). */
+export function evening(A: Game[], id: string, me?: PlayerKey): Evening | null {
+  const { date, table } = parseEvId(id);
+  const day = dayGames(A, date);
+  if (!day.length) return null;
+  const split = splitTables(day);
+  const tables = dayIds(A, date);
+  let i = 0;
+  if (split.length > 1) {
+    if (table) i = table - 1;
+    else if (me !== undefined)
+      i = Math.max(
+        0,
+        split.findIndex((t) => t.some((g) => g.seats.some((s) => s.k === me))),
+      );
+  } else if (table) return null;
+  const games = split[i];
+  if (!games) return null;
   const ds = eveningDates(A);
-  const i = ds.indexOf(date);
+  const j = ds.indexOf(date);
   return {
+    id: tables[i]!,
     date,
+    table: split.length > 1 ? i + 1 : 0,
+    tables,
     games,
     city: games.filter((g) => g.win === 1).length,
     maf: games.filter((g) => g.win === 2).length,
     rows: standings(games),
-    facts: eveningFacts(A, date),
-    prev: ds[i - 1] ?? null,
-    next: ds[i + 1] ?? null,
+    facts: eveningFacts(A, date, games),
+    prev: ds[j - 1] ?? null,
+    next: ds[j + 1] ?? null,
   };
 }
 

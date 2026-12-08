@@ -1,4 +1,4 @@
-// «Карточка вечера» (#evening.<дата>): итоги вечера imafia — картинка для Telegram (ru/uk, собирается при сборке:
+// «Карточка вечера» (#evening.<дата>[-<стол>]): итоги стола вечера imafia (два стола — две карточки) — картинка для Telegram (ru/uk, собирается при сборке:
 // /og/evening/<дата>-<язык>.png), ссылка /e/<дата>[/uk] с og-превью, места вечера и интересные факты.
 // Без даты — последний вечер. Выборка не зависит от фильтров: вечер целиком, факты — по всей истории клуба.
 import { useEffect, useRef, useState } from 'react';
@@ -30,22 +30,24 @@ export const signed = (x: number) => (x > 0 ? '+' + x : x < 0 ? '−' + -x : '�
 
 export default function EveningView({ arg }: ViewProps) {
   const { t, i18n } = useTranslation();
-  const { meCode } = useRoute();
+  const { me, meCode } = useRoute();
   const ctx = useData((s) => s.ctx);
   const [lang, setLang] = useState<Lang>(i18n.language === 'uk' ? 'uk' : 'ru');
   const [st, setSt] = useState<St>('idle');
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const A = ctx ? selectGames(ctx.D, makeKey(ctx), { src: 'all', per: 'all' }, ctx.D.ME).A : [];
+  const sel = ctx ? selectGames(ctx.D, makeKey(ctx), { src: 'all', per: 'all' }, ctx.D.ME) : null;
+  const A = sel?.A ?? [];
   const dates = eveningDates(A);
-  const date = arg || dates.at(-1) || '';
-  // без даты в адресе — показать последний вечер под его постоянным адресом
+  // без даты — последний вечер; голая дата вечера с двумя столами — стол выбранного игрока
+  const ev = sel && (arg || dates.length) ? evening(A, arg || dates.at(-1)!, me ?? undefined) : null;
+  const id = ev?.id;
+  // показать карточку под её постоянным адресом
   useEffect(() => {
-    if (!arg && date) replaceHash(buildHash('evening', date, meCode));
-  }, [arg, date, meCode]);
+    if (id && id !== arg) replaceHash(buildHash('evening', id, meCode));
+  }, [arg, id, meCode]);
   if (!ctx) return null;
-  const ev = date ? evening(A, date) : null;
   const href = (d: string) => '#' + buildHash('evening', d, meCode);
 
   if (!ev)
@@ -65,7 +67,7 @@ export default function EveningView({ arg }: ViewProps) {
   const nm = (k: Parameters<typeof name>[1]) => name(ctx.D, k);
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(shareUrl(location.origin, ev.date, lang));
+      await navigator.clipboard.writeText(shareUrl(location.origin, ev.id, lang));
       setSt('done');
     } catch {
       setSt('fail');
@@ -95,10 +97,25 @@ export default function EveningView({ arg }: ViewProps) {
             <span />
           )}
         </nav>
+        {ev.tables.length > 1 && (
+          <nav className={`seg ${css.tables}`} aria-label={t('Столы вечера')}>
+            {ev.tables.map((x, i) => (
+              <a key={x} href={href(x)} className={x === ev.id ? 'on' : undefined} aria-current={x === ev.id ? 'page' : undefined}>
+                {t('Стол {{n}}', { n: i + 1 })}
+              </a>
+            ))}
+          </nav>
+        )}
         <p className="mut">
           {t('{{count}} игр', { count: ev.games.length })} · {t('{{count}} игроков', { count: players })} · {t('город')} {ev.city} : {ev.maf} {t('мафия')}
         </p>
-        <img className={css.card} src={cardSrc(ev.date, lang)} width={1080} height={1920} alt={t('Карточка вечера {{d}}', { d: fd(ev.date) })} />
+        <img
+          className={css.card}
+          src={cardSrc(ev.id, lang)}
+          width={1080}
+          height={1920}
+          alt={ev.table ? t('Карточка вечера {{d}}, стол {{n}}', { d: fd(ev.date), n: ev.table }) : t('Карточка вечера {{d}}', { d: fd(ev.date) })}
+        />
         <div className={css.acts}>
           <fieldset className="seg" aria-label={t('Язык карточки')} data-notr>
             {(
@@ -115,7 +132,7 @@ export default function EveningView({ arg }: ViewProps) {
           <button type="button" className="btn sm" onClick={() => void copy()}>
             {st === 'done' ? t('Ссылка скопирована') : st === 'fail' ? t('Не удалось скопировать') : t('Скопировать ссылку')}
           </button>
-          <a className="btn ghost sm" href={cardSrc(ev.date, lang)} download={`evening-${ev.date}-${lang}.png`}>
+          <a className="btn ghost sm" href={cardSrc(ev.id, lang)} download={`evening-${ev.id}-${lang}.png`}>
             {t('Скачать картинку')}
           </a>
         </div>

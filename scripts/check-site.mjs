@@ -57,9 +57,11 @@ else fail('нет dist/videos.json (или осталась старая dist/pr
 {
   const data = JSON.parse(await readFile(join(DIST, 'data.json'), 'utf8'));
   const dates = [...new Set(data.G.filter((g) => g[1] === 'i').map((g) => g[4]))];
-  const need = dates.flatMap((d) => [`og/evening/${d}-ru.png`, `og/evening/${d}-uk.png`, `og/evening/${d}.json`]);
+  // у вечера с двумя столами есть и <дата>-1.*, <дата>-2.* — у каждого стола своя карточка
+  const ids = [...dates, ...files.filter((f) => /^og\/evening\/\d{4}-\d{2}-\d{2}-\d\.json$/.test(f)).map((f) => f.slice(11, -5))];
+  const need = ids.flatMap((d) => [`og/evening/${d}-ru.png`, `og/evening/${d}-uk.png`, `og/evening/${d}.json`]);
   const miss = need.filter((f) => !files.includes(f));
-  if (dates.length && !miss.length) pass(`карточки вечеров: ${dates.length} вечеров × (ru, uk, подписи)`);
+  if (dates.length && !miss.length) pass(`карточки вечеров: ${dates.length} вечеров, ${ids.length - dates.length} карточек столов × (ru, uk, подписи)`);
   else fail(`карточки вечеров: нет ${miss.slice(0, 5).join(', ') || 'ни одного вечера imafia'}${miss.length > 5 ? ` и ещё ${miss.length - 5}` : ''}`);
 }
 

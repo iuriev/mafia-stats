@@ -2,9 +2,9 @@
 // и после replaceHash() (history.replaceState событий не шлёт). Маршрут поверх него — hooks/useRoute.ts.
 import { create } from 'zustand';
 
-/** Ссылка вечера для Telegram /e/<дата>[/uk] (og-картинку отдаёт Worker) → хэш раздела «Карточка вечера». */
+/** Ссылка вечера для Telegram /e/<дата>[-<стол>][/uk] (og-картинку отдаёт Worker) → хэш раздела «Карточка вечера». */
 export function evPathHash(path: string): string | null {
-  const m = path.match(/^\/e\/(\d{4}-\d{2}-\d{2})(?:\/(?:uk|ru))?\/?$/);
+  const m = path.match(/^\/e\/(\d{4}-\d{2}-\d{2}(?:-\d)?)(?:\/(?:uk|ru))?\/?$/);
   return m ? 'evening.' + m[1] : null;
 }
 if (typeof location !== 'undefined' && !location.hash) {

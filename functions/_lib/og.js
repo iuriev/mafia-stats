@@ -1,6 +1,6 @@
 // og-теги «Карточки вечера» для ссылки /e/<дата>[/uk] (Worker и Pages Functions).
-/** Ссылка вечера: /e/<дата>[/uk|/ru]. */
-export const EV = /^\/e\/(\d{4}-\d{2}-\d{2})(?:\/(uk|ru))?\/?$/;
+/** Ссылка вечера: /e/<дата>[-<стол>][/uk|/ru]; у вечера с двумя столами — карточка каждого стола. */
+export const EV = /^\/e\/(\d{4}-\d{2}-\d{2}(?:-\d)?)(?:\/(uk|ru))?\/?$/;
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 

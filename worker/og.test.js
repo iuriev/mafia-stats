@@ -29,6 +29,7 @@ describe('og вечера', () => {
   it('EV: дата и язык', () => {
     expect('/e/2026-12-04'.match(EV)?.slice(1)).toEqual(['2026-12-04', undefined]);
     expect('/e/2026-12-04/uk/'.match(EV)?.slice(1)).toEqual(['2026-12-04', 'uk']);
+    expect('/e/2026-12-02-2/uk'.match(EV)?.slice(1)).toEqual(['2026-12-02-2', 'uk']);
     expect('/e/2026-12'.match(EV)).toBeNull();
   });
 

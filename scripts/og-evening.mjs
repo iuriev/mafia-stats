@@ -1,5 +1,6 @@
-// «Карточка вечера»: вертикальные картинки 1080×1920 (сторис Instagram, превью ссылки в Telegram) — по одной на вечер imafia и язык
-// (dist/og/evening/<дата>-ru.png, -uk.png) и подписи og (dist/og/evening/<дата>.json: {ru:{title,desc}, uk:{…}}).
+// «Карточка вечера»: вертикальные картинки 1080×1920 (сторис Instagram, превью ссылки в Telegram) — по одной на стол вечера imafia
+// и язык (dist/og/evening/<id>-ru.png, -uk.png) и подписи og (dist/og/evening/<id>.json: {ru:{title,desc}, uk:{…}});
+// id — <дата> (один стол) или <дата>-<стол>. У вечера с двумя столами <дата>.* — копия первого стола (для старых ссылок).
 // Расчёт и тексты — те же модули интерфейса (app/src/lib/stats/evcard.ts), загружаются через Vite (TypeScript).
 // Рисует satori (разметка → SVG) + resvg (SVG → PNG), шрифт — Manrope (@fontsource/manrope, статичные начертания).
 // Картинки кэшируются в node_modules/.cache/og-evening по хэшу содержимого: пересобираются только изменившиеся вечера.
@@ -17,7 +18,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE = join(ROOT, 'node_modules/.cache/og-evening');
 const SITE = 'mafia-stats.ivan-iuriev.workers.dev';
 /** Меняй при правке разметки картинки — иначе кэш отдаст старые. */
-const LAYOUT = 3;
+const LAYOUT = 4;
 const W = 1080;
 const H = 1920;
 const C = { bg: '#141416', pan: '#1d1d22', line: '#2c2c33', ink: '#f3f0e8', mut: '#9b9ba8', red: '#e03a45', gold: '#e8b53a' };
@@ -68,6 +69,8 @@ const el = (type, style, ...children) => ({
 const txt = (style, s) => el('div', style, String(s));
 const fdate = (d) => d.split('-').reverse().join('.');
 const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+/** «Вечер 28.10.2026» или «Вечер 28.10.2026, стол 2». */
+const evTitle = (ev, t) => t('Вечер {{d}}', { d: fdate(ev.date) }) + (ev.table ? `, ${t('стол {{n}}', { n: ev.table })}` : '');
 
 /** Подписи og: заголовок и описание (тройка мест). */
 export function ogMeta(ev, t, nm) {
@@ -77,7 +80,7 @@ export function ogMeta(ev, t, nm) {
     .map((r) => `${r.place}. ${nm(r.k)} — ${r.pts}`)
     .join(' · ');
   return {
-    title: `${t('Вечер {{d}}', { d: fdate(ev.date) })} · Cappuccino Mafia Club`,
+    title: `${evTitle(ev, t)} · Cappuccino Mafia Club`,
     desc: `${t('{{count}} игр', { count: ev.games.length })} · ${t('город')} ${ev.city} : ${ev.maf} ${t('мафия')}. ${top}`,
   };
 }
@@ -98,7 +101,7 @@ export function cardTree(ev, t, nm, factText) {
     txt({ fontSize: 84, fontWeight: 800, color: C.ink, lineHeight: 1.05 }, t('Вечер {{d}}', { d: fdate(ev.date) })),
     txt(
       { fontSize: 34, color: C.mut, paddingTop: 8 },
-      `${t('{{count}} игр', { count: ev.games.length })} · ${t('{{count}} игроков', { count: ev.rows.length })}`,
+      `${ev.table ? `${t('Стол {{n}}', { n: ev.table })} · ` : ''}${t('{{count}} игр', { count: ev.games.length })} · ${t('{{count}} игроков', { count: ev.rows.length })}`,
     ),
     txt({ fontSize: 40, color: C.ink, fontWeight: 700 }, `${t('город')} ${ev.city} : ${ev.maf} ${t('мафия')}`),
   );
@@ -207,9 +210,9 @@ export async function buildEveningCards({ dist = join(ROOT, 'dist'), only } = {}
     mkdirSync(out, { recursive: true });
     mkdirSync(CACHE, { recursive: true });
     let made = 0;
-    const dates = ev.eveningDates(A).filter((d) => !only || only.includes(d));
-    for (const date of dates) {
-      const e = ev.evening(A, date);
+    const ids = ev.eveningIds(A).filter((d) => !only || only.includes(d.slice(0, 10)));
+    for (const id of ids) {
+      const e = ev.evening(A, id);
       const meta = {};
       for (const lang of ['ru', 'uk']) {
         const t = tFor(lang);
@@ -219,16 +222,18 @@ export async function buildEveningCards({ dist = join(ROOT, 'dist'), only } = {}
           .update(JSON.stringify([LAYOUT, tree]))
           .digest('hex')
           .slice(0, 16);
-        const cached = join(CACHE, `${date}-${lang}-${key}.png`);
+        const cached = join(CACHE, `${id}-${lang}-${key}.png`);
         if (!existsSync(cached)) {
           writeFileSync(cached, await renderPng(tree));
           made++;
         }
-        copyFileSync(cached, join(out, `${date}-${lang}.png`));
+        copyFileSync(cached, join(out, `${id}-${lang}.png`));
+        if (e.table === 1) copyFileSync(cached, join(out, `${e.date}-${lang}.png`));
       }
-      writeFileSync(join(out, `${date}.json`), JSON.stringify(meta));
+      writeFileSync(join(out, `${id}.json`), JSON.stringify(meta));
+      if (e.table === 1) writeFileSync(join(out, `${e.date}.json`), JSON.stringify(meta));
     }
-    return { n: dates.length, made, ms: Date.now() - t0 };
+    return { n: ids.length, made, ms: Date.now() - t0 };
   } finally {
     await vite.close();
   }
@@ -236,5 +241,5 @@ export async function buildEveningCards({ dist = join(ROOT, 'dist'), only } = {}
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const r = await buildEveningCards({ dist: resolve(process.argv[2] || join(ROOT, 'dist')) });
-  console.log(`карточки вечеров: ${r.n} вечеров, нарисовано ${r.made} картинок, ${r.ms} мс`);
+  console.log(`карточки вечеров: ${r.n} карточек (столов), нарисовано ${r.made} картинок, ${r.ms} мс`);
 }
