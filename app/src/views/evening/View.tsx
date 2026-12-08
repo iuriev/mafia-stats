@@ -182,8 +182,8 @@ export default function EveningView({ arg }: ViewProps) {
         <p className="note">{t('Побед из сыгранных в каждой роли за вечер.')}</p>
       </Panel>
 
-      <Panel title="Интересное за вечер">
-        {ev.facts.length ? (
+      {ev.facts.length > 0 && (
+        <Panel title="Интересное за вечер">
           <ul className={css.facts}>
             {ev.facts.map((f, i) => {
               const x = factText(f, t, nm);
@@ -197,10 +197,8 @@ export default function EveningView({ arg }: ViewProps) {
               );
             })}
           </ul>
-        ) : (
-          <p className="empty">{t('Рекордов и юбилеев в этот вечер нет.')}</p>
-        )}
-      </Panel>
+        </Panel>
+      )}
     </div>
   );
 }

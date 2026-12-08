@@ -17,7 +17,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE = join(ROOT, 'node_modules/.cache/og-evening');
 const SITE = 'mafia-stats.ivan-iuriev.workers.dev';
 /** Меняй при правке разметки картинки — иначе кэш отдаст старые. */
-const LAYOUT = 2;
+const LAYOUT = 3;
 const W = 1080;
 const H = 1920;
 const C = { bg: '#141416', pan: '#1d1d22', line: '#2c2c33', ink: '#f3f0e8', mut: '#9b9ba8', red: '#e03a45', gold: '#e8b53a' };
@@ -85,8 +85,7 @@ export function ogMeta(ev, t, nm) {
 /** Разметка карточки (satori), вертикальная 1080×1920 — под сторис Instagram. factText — из evcard.ts. */
 export function cardTree(ev, t, nm, factText) {
   const best = ev.rows[0];
-  const facts = ev.facts.filter((f) => f.t !== 'ex');
-  const shown = (facts.length ? facts : ev.facts).slice(0, 3).map((f) => factText(f, t, nm));
+  const shown = ev.facts.slice(0, 3).map((f) => factText(f, t, nm));
   const rows = ev.rows.slice(0, TOP);
   const roles = ['Мирный', 'Шериф', 'Мафия', 'Дон'];
   const NUM = 112;
@@ -167,10 +166,15 @@ export function cardTree(ev, t, nm, factText) {
       fontFamily: 'Manrope-latin, Manrope-cyrillic',
       gap: 32,
     },
-    head,
-    top,
-    table,
-    el('div', { flexDirection: 'column', gap: 20, flexGrow: 1 }, factBoxes),
+    // без фактов картинка короче — содержимое по центру, а не пустота снизу
+    el(
+      'div',
+      { flexDirection: 'column', gap: 32, flexGrow: 1, justifyContent: 'center' },
+      head,
+      top,
+      table,
+      factBoxes.length ? el('div', { flexDirection: 'column', gap: 20 }, factBoxes) : null,
+    ),
     txt({ fontSize: 26, color: C.mut, justifyContent: 'center' }, SITE),
   );
 }

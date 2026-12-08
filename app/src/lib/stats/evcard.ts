@@ -1,5 +1,5 @@
 // «Карточка вечера»: итоги одного вечера imafia — места по сумме баллов imafia (основные + дополнительные), MVP (1-е место)
-// и интересные факты (рекорд клуба «идеальных вечеров», серия побед за вечер, идеальный вечер, юбилейная игра, больше всего дополнительных баллов за игру).
+// и интересные факты (рекорд клуба «идеальных вечеров», серия побед за вечер, идеальный вечер, юбилейная игра).
 // Считается и в интерфейсе (#evening.<дата>), и при сборке картинок (scripts/og-evening.mjs).
 import { team } from '../format';
 import type { Game, PlayerKey } from '../types';
@@ -24,8 +24,7 @@ export type EvFact =
   | { t: 'club'; rec: RecKey; k: PlayerKey; v: number }
   | { t: 'streak'; k: PlayerKey; v: number }
   | { t: 'perfect'; k: PlayerKey; v: number }
-  | { t: 'jubilee'; k: PlayerKey; v: number }
-  | { t: 'ex'; k: PlayerKey; v: number; no: string };
+  | { t: 'jubilee'; k: PlayerKey; v: number };
 
 export interface Evening {
   date: string;
@@ -79,7 +78,7 @@ export function standings(games: Game[]): EvRow[] {
   return rows;
 }
 
-/** Факты вечера по важности: рекорд клуба «идеальных вечеров», серии побед внутри вечера, идеальные вечера, юбилеи, больше всего дополнительных баллов за игру. */
+/** Факты вечера по важности: рекорд клуба «идеальных вечеров», серии побед внутри вечера, идеальные вечера, юбилеи. */
 export function eveningFacts(A: Game[], date: string): EvFact[] {
   const G = chrono(A);
   const before = G.filter((g) => g.date < date);
@@ -127,11 +126,6 @@ export function eveningFacts(A: Game[], date: string): EvFact[] {
     if (j > 0 && j > n0) out.push({ t: 'jubilee', k, v: j });
   }
 
-  let best: EvFact | null = null;
-  for (const g of [...ev].sort((a, b) => num(a.no) - num(b.no))) {
-    for (const s of g.seats) if (s.ex > 0 && (!best || s.ex > best.v)) best = { t: 'ex', k: s.k, v: s.ex, no: g.no };
-  }
-  if (best) out.push(best);
   return out;
 }
 
@@ -165,7 +159,5 @@ export function factText(f: EvFact, t: Tr, nm: (k: PlayerKey) => string): { labe
       return { label: t('Идеальный вечер'), who, value: t('{{n}} из {{n}} побед', { n: f.v }) };
     case 'jubilee':
       return { label: t('Юбилейная игра'), who, value: t('{{n}}-я игра в клубе', { n: f.v }) };
-    case 'ex':
-      return { label: t('Больше всего дополнительных баллов за игру'), who, value: t('+{{v}} в игре №{{no}}', { v: f.v, no: f.no }) };
   }
 }

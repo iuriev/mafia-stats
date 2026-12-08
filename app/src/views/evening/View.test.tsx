@@ -54,6 +54,15 @@ describe('карточка вечера', () => {
     await within(screen.getByRole('main')).findByRole('button', { name: 'Не удалось скопировать' });
   });
 
+  it('фактов за вечер нет — блока «Интересное за вечер» нет; победы по ролям есть', async () => {
+    history.replaceState(null, '', '/#evening.2026-11-22-p5686');
+    render(<App />);
+    await screen.findByRole('heading', { level: 2, name: 'Вечер 22.11.2026' });
+    expect(screen.queryByRole('heading', { level: 2, name: 'Интересное за вечер' })).toBeNull();
+    const roles = within(screen.getByRole('heading', { level: 2, name: 'Победы по ролям' }).closest('section, .pan')!);
+    expect(roles.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Игрок', 'Мирный', 'Шериф', 'Мафия', 'Дон']);
+  });
+
   it('нет такого вечера — сообщение и ссылка на последний', async () => {
     history.replaceState(null, '', '/#evening.2020-01-01-p5686');
     render(<App />);
