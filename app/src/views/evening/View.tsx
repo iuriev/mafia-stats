@@ -22,6 +22,9 @@ export const cardSrc = (date: string, lang: Lang) => `/og/evening/${date}-${lang
 
 type St = 'idle' | 'done' | 'fail';
 
+/** Роли по номеру (1–4). */
+export const ROLES = ['Мирный', 'Шериф', 'Мафия', 'Дон'] as const;
+
 /** Доп со знаком: +0.4, −0.3, 0 → «—». */
 export const signed = (x: number) => (x > 0 ? '+' + x : x < 0 ? '−' + -x : '—');
 
@@ -95,28 +98,30 @@ export default function EveningView({ arg }: ViewProps) {
         <p className="mut">
           {t('{{count}} игр', { count: ev.games.length })} · {t('{{count}} игроков', { count: players })} · {t('город')} {ev.city} : {ev.maf} {t('мафия')}
         </p>
-        <img className={css.card} src={cardSrc(ev.date, lang)} width={1200} height={630} alt={t('Карточка вечера {{d}}', { d: fd(ev.date) })} />
-        <div className={css.acts}>
-          <fieldset className="seg" aria-label={t('Язык карточки')} data-notr>
-            {(
-              [
-                ['ru', 'Рус'],
-                ['uk', 'Укр'],
-              ] as const
-            ).map(([v, l]) => (
-              <button key={v} type="button" className={lang === v ? 'on' : undefined} aria-pressed={lang === v} onClick={() => setLang(v)}>
-                {l}
-              </button>
-            ))}
-          </fieldset>
-          <button type="button" className="btn sm" onClick={() => void copy()}>
-            {st === 'done' ? t('Ссылка скопирована') : st === 'fail' ? t('Не удалось скопировать') : t('Скопировать ссылку')}
-          </button>
-          <a className="btn ghost sm" href={cardSrc(ev.date, lang)} download={`evening-${ev.date}-${lang}.png`}>
-            {t('Скачать картинку')}
-          </a>
+        <div className={css.body}>
+          <img className={css.card} src={cardSrc(ev.date, lang)} width={1080} height={1920} alt={t('Карточка вечера {{d}}', { d: fd(ev.date) })} />
+          <div className={css.acts}>
+            <fieldset className="seg" aria-label={t('Язык карточки')} data-notr>
+              {(
+                [
+                  ['ru', 'Рус'],
+                  ['uk', 'Укр'],
+                ] as const
+              ).map(([v, l]) => (
+                <button key={v} type="button" className={lang === v ? 'on' : undefined} aria-pressed={lang === v} onClick={() => setLang(v)}>
+                  {l}
+                </button>
+              ))}
+            </fieldset>
+            <button type="button" className="btn sm" onClick={() => void copy()}>
+              {st === 'done' ? t('Ссылка скопирована') : st === 'fail' ? t('Не удалось скопировать') : t('Скопировать ссылку')}
+            </button>
+            <a className="btn ghost sm" href={cardSrc(ev.date, lang)} download={`evening-${ev.date}-${lang}.png`}>
+              {t('Скачать картинку')}
+            </a>
+          </div>
+          <p className="note">{t('Картинку можно скачать для сторис Instagram, а ссылку отправить в Telegram: в сообщении появится эта картинка.')}</p>
         </div>
-        <p className="note">{t('Ссылку можно отправить в Telegram: в сообщении появится эта картинка.')}</p>
       </div>
 
       <Panel title="Места вечера">
@@ -128,7 +133,7 @@ export default function EveningView({ arg }: ViewProps) {
                 <th className={css.left}>{t('Игрок')}</th>
                 <th>{t('Баллы')}</th>
                 <th>{t('Побед')}</th>
-                <th>{t('Доп')}</th>
+                <th>{t('Дополнительные баллы')}</th>
               </tr>
             </thead>
             <tbody>
@@ -148,7 +153,35 @@ export default function EveningView({ arg }: ViewProps) {
             </tbody>
           </table>
         </div>
-        <p className="note">{t('Баллы imafia за вечер: основные + доп. Первое место — MVP вечера.')}</p>
+        <p className="note">{t('Баллы imafia за вечер: основные и дополнительные. Первое место — MVP вечера.')}</p>
+      </Panel>
+
+      <Panel title="Победы по ролям">
+        <div className="scroll">
+          <table className={css.tbl}>
+            <thead>
+              <tr>
+                <th className={css.left}>{t('Игрок')}</th>
+                {ROLES.map((r) => (
+                  <th key={r}>{t(r)}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {ev.rows.map((r) => (
+                <tr key={String(r.k)}>
+                  <td className={css.left} data-notr>
+                    {nm(r.k)}
+                  </td>
+                  {r.roles.map(([w, n], i) => (
+                    <td key={ROLES[i]}>{n ? `${w}/${n}` : '—'}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="note">{t('Побед из сыгранных в каждой роли за вечер.')}</p>
       </Panel>
 
       <Panel title="Интересное за вечер">

@@ -7,6 +7,8 @@ const HTML = `<html lang="ru"><head><title>Мафия</title>
 <meta property="og:title" content="T">
 <meta property="og:description" content="D">
 <meta property="og:image" content="https://x/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta property="og:url" content="https://x/">
 <script>window.__OWNER__=/*@@OWNER@@*/false</script></head></html>`;
 const META = { ru: { title: 'Вечер 04.12.2026 · Club', desc: '4 игры · "1." <b>' }, uk: { title: 'Вечір 04.12.2026 · Club', desc: '4 гри' } };
@@ -37,6 +39,8 @@ describe('og вечера', () => {
     expect(html).toContain('<html lang="uk">');
     expect(html).toContain('<title>Вечір 04.12.2026 · Club</title>');
     expect(html).toContain('<meta property="og:image" content="https://site.dev/og/evening/2026-12-04-uk.png">');
+    expect(html).toContain('<meta property="og:image:width" content="1080">');
+    expect(html).toContain('<meta property="og:image:height" content="1920">');
     expect(html).toContain('<meta property="og:url" content="https://site.dev/e/2026-12-04/uk">');
     expect(html).toContain('<meta property="og:description" content="4 гри">');
     expect(html).toContain('window.__OWNER__=false');

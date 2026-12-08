@@ -17,6 +17,9 @@ export async function withEveningOg(html, env, url, date, lang) {
   set('og:title', m.title);
   set('og:description', m.desc);
   set('og:image', `${url.origin}/og/evening/${date}-${lang}.png`);
+  // картинка вечера вертикальная — под сторис Instagram (scripts/og-evening.mjs)
+  set('og:image:width', '1080');
+  set('og:image:height', '1920');
   set('og:url', url.origin + url.pathname);
   return html.replace(/<title>[^<]*<\/title>/, `<title>${esc(m.title)}</title>`).replace('<html lang="ru">', `<html lang="${lang}">`);
 }

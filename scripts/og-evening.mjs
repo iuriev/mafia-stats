@@ -1,4 +1,4 @@
-// «Карточка вечера»: картинки 1200×630 для превью ссылки в Telegram — по одной на вечер imafia и язык
+// «Карточка вечера»: вертикальные картинки 1080×1920 (сторис Instagram, превью ссылки в Telegram) — по одной на вечер imafia и язык
 // (dist/og/evening/<дата>-ru.png, -uk.png) и подписи og (dist/og/evening/<дата>.json: {ru:{title,desc}, uk:{…}}).
 // Расчёт и тексты — те же модули интерфейса (app/src/lib/stats/evcard.ts), загружаются через Vite (TypeScript).
 // Рисует satori (разметка → SVG) + resvg (SVG → PNG), шрифт — Manrope (@fontsource/manrope, статичные начертания).
@@ -17,9 +17,9 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE = join(ROOT, 'node_modules/.cache/og-evening');
 const SITE = 'mafia-stats.ivan-iuriev.workers.dev';
 /** Меняй при правке разметки картинки — иначе кэш отдаст старые. */
-const LAYOUT = 1;
-const W = 1200;
-const H = 630;
+const LAYOUT = 2;
+const W = 1080;
+const H = 1920;
 const C = { bg: '#141416', pan: '#1d1d22', line: '#2c2c33', ink: '#f3f0e8', mut: '#9b9ba8', red: '#e03a45', gold: '#e8b53a' };
 const TOP = 10;
 
@@ -82,100 +82,96 @@ export function ogMeta(ev, t, nm) {
   };
 }
 
-/** Разметка карточки (satori). factText — из evcard.ts. */
+/** Разметка карточки (satori), вертикальная 1080×1920 — под сторис Instagram. factText — из evcard.ts. */
 export function cardTree(ev, t, nm, factText) {
-  const mvp = ev.rows[0];
+  const best = ev.rows[0];
   const facts = ev.facts.filter((f) => f.t !== 'ex');
-  const shown = (facts.length ? facts : ev.facts).slice(0, 2).map((f) => factText(f, t, nm));
+  const shown = (facts.length ? facts : ev.facts).slice(0, 3).map((f) => factText(f, t, nm));
   const rows = ev.rows.slice(0, TOP);
-  const rowH = rows.length > 8 ? 34 : 40;
+  const roles = ['Мирный', 'Шериф', 'Мафия', 'Дон'];
+  const NUM = 112;
+  const signed = (x) => (x > 0 ? '+' : '−') + Math.abs(x);
 
   const head = el(
     'div',
-    { justifyContent: 'space-between', alignItems: 'flex-end' },
-    el(
-      'div',
-      { flexDirection: 'column' },
-      txt({ fontSize: 24, fontWeight: 800, color: C.red }, 'Cappuccino Mafia Club'),
-      txt({ fontSize: 52, fontWeight: 800, color: C.ink, lineHeight: 1.1 }, t('Вечер {{d}}', { d: fdate(ev.date) })),
+    { flexDirection: 'column', gap: 6 },
+    txt({ fontSize: 34, fontWeight: 800, color: C.red }, 'Cappuccino Mafia Club'),
+    txt({ fontSize: 84, fontWeight: 800, color: C.ink, lineHeight: 1.05 }, t('Вечер {{d}}', { d: fdate(ev.date) })),
+    txt(
+      { fontSize: 34, color: C.mut, paddingTop: 8 },
+      `${t('{{count}} игр', { count: ev.games.length })} · ${t('{{count}} игроков', { count: ev.rows.length })}`,
     ),
-    el(
-      'div',
-      { flexDirection: 'column', alignItems: 'flex-end', fontSize: 24, color: C.mut },
-      txt({}, `${t('{{count}} игр', { count: ev.games.length })} · ${t('{{count}} игроков', { count: ev.rows.length })}`),
-      txt({ color: C.ink, fontWeight: 700 }, `${t('город')} ${ev.city} : ${ev.maf} ${t('мафия')}`),
+    txt({ fontSize: 40, color: C.ink, fontWeight: 700 }, `${t('город')} ${ev.city} : ${ev.maf} ${t('мафия')}`),
+  );
+
+  const box = (color, ...ch) =>
+    el('div', { flexDirection: 'column', background: C.pan, borderRadius: 24, padding: '24px 32px', borderLeft: `8px solid ${color}`, gap: 4 }, ...ch);
+
+  const top = box(
+    C.gold,
+    txt({ fontSize: 30, fontWeight: 800, color: C.gold }, t('MVP вечера')),
+    txt({ fontSize: 64, fontWeight: 800, color: C.ink, lineHeight: 1.1 }, cut(nm(best.k), 24)),
+    txt(
+      { fontSize: 32, color: C.mut },
+      `${t('Баллы')} ${best.pts} · ${t('Побед {{w}} из {{n}}', { w: best.wins, n: best.games })}${best.ex ? ` · ${t('дополнительные баллы')} ${signed(best.ex)}` : ''}`,
     ),
   );
 
+  const cell = (style, s) => txt({ width: NUM, justifyContent: 'center', ...style }, s);
   const table = el(
     'div',
-    { flexDirection: 'column', width: 600 },
+    { flexDirection: 'column' },
     el(
       'div',
-      { fontSize: 18, color: C.mut, fontWeight: 700, paddingBottom: 6, borderBottom: `1px solid ${C.line}` },
+      { fontSize: 24, color: C.mut, fontWeight: 700, paddingBottom: 10, borderBottom: `2px solid ${C.line}` },
       txt({ width: 56 }, '#'),
       txt({ flexGrow: 1 }, t('Игрок')),
-      txt({ width: 100, justifyContent: 'flex-end' }, t('Баллы')),
-      txt({ width: 100, justifyContent: 'flex-end' }, t('Побед')),
+      cell({}, t('Баллы')),
+      roles.map((r) => cell({}, t(r))),
     ),
     rows.map((r) =>
       el(
         'div',
-        {
-          height: rowH,
-          alignItems: 'center',
-          fontSize: 24,
-          color: r.place === 1 ? C.ink : C.ink,
-          fontWeight: r.place === 1 ? 800 : 400,
-          borderBottom: `1px solid ${C.line}`,
-        },
+        { height: 66, alignItems: 'center', fontSize: 32, color: C.ink, fontWeight: r.place === 1 ? 800 : 400, borderBottom: `1px solid ${C.line}` },
         txt({ width: 56, color: r.place <= 3 ? C.gold : C.mut, fontWeight: 800 }, r.place),
-        txt({ flexGrow: 1, width: 0, overflow: 'hidden' }, cut(nm(r.k), 24)),
-        txt({ width: 100, justifyContent: 'flex-end', fontWeight: 800 }, r.pts),
-        txt({ width: 100, justifyContent: 'flex-end', color: C.mut }, `${r.wins}/${r.games}`),
+        txt({ flexGrow: 1, width: 0, overflow: 'hidden' }, cut(nm(r.k), 16)),
+        cell({ fontWeight: 800 }, r.pts),
+        r.roles.map(([w, n]) => cell({ color: n ? C.ink : C.line, fontSize: 30 }, n ? `${w}/${n}` : '—')),
       ),
     ),
-    ev.rows.length > TOP ? txt({ fontSize: 18, color: C.mut, paddingTop: 6 }, `+ ${t('{{count}} игроков', { count: ev.rows.length - TOP })}`) : null,
+    txt(
+      { fontSize: 24, color: C.mut, paddingTop: 10 },
+      `${t('Роли: побед из сыгранных')}${ev.rows.length > TOP ? ` · + ${t('{{count}} игроков', { count: ev.rows.length - TOP })}` : ''}`,
+    ),
   );
 
-  const box = (style, ...ch) => el('div', { flexDirection: 'column', background: C.pan, borderRadius: 18, padding: '18px 22px', ...style }, ...ch);
-  const side = el(
-    'div',
-    { flexDirection: 'column', width: 440, gap: 14 },
+  const factBoxes = shown.map((x) =>
     box(
-      { borderLeft: `6px solid ${C.gold}` },
-      txt({ fontSize: 20, fontWeight: 800, color: C.gold, letterSpacing: 1 }, t('MVP вечера')),
-      txt({ fontSize: 40, fontWeight: 800, color: C.ink, lineHeight: 1.15 }, cut(nm(mvp.k), 18)),
-      txt(
-        { fontSize: 22, color: C.mut },
-        `${mvp.pts} · ${t('Побед')} ${mvp.wins}/${mvp.games}${mvp.ex ? ` · ${t('Доп')} ${mvp.ex > 0 ? '+' : '−'}${Math.abs(mvp.ex)}` : ''}`,
-      ),
-    ),
-    shown.map((x) =>
-      box(
-        { borderLeft: `6px solid ${C.red}` },
-        txt({ fontSize: 18, fontWeight: 700, color: C.mut }, x.label),
-        txt({ fontSize: 26, fontWeight: 800, color: C.ink }, cut(x.who, 22)),
-        txt({ fontSize: 20, color: C.mut }, x.value),
-      ),
+      C.red,
+      txt({ fontSize: 26, fontWeight: 700, color: C.mut }, x.label),
+      txt({ fontSize: 40, fontWeight: 800, color: C.ink }, cut(x.who, 30)),
+      txt({ fontSize: 30, color: C.mut }, x.value),
     ),
   );
 
   return el(
     'div',
     {
-      width: W - 112,
-      height: H - 68,
+      width: W - 128,
+      height: H - 300,
       flexDirection: 'column',
       background: C.bg,
-      padding: '40px 56px 28px',
+      // сверху и снизу ~150 px закрывает интерфейс сторис Instagram
+      padding: '150px 64px 150px',
       boxSizing: 'content-box',
       fontFamily: 'Manrope-latin, Manrope-cyrillic',
-      gap: 22,
+      gap: 32,
     },
     head,
-    el('div', { justifyContent: 'space-between', flexGrow: 1 }, table, side),
-    txt({ fontSize: 18, color: C.mut, justifyContent: 'flex-end' }, SITE),
+    top,
+    table,
+    el('div', { flexDirection: 'column', gap: 20, flexGrow: 1 }, factBoxes),
+    txt({ fontSize: 26, color: C.mut, justifyContent: 'center' }, SITE),
   );
 }
 

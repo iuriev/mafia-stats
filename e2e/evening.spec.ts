@@ -21,5 +21,5 @@ test('/e/<дата>/uk: og-теги вечера, картинка отдаёт�
   await expect(page).toHaveURL(new RegExp(`/#evening\\.${last}-p5686$`));
   const card = main(page).getByRole('img', { name: `Карточка вечера ${dd}` });
   await expect(card).toBeVisible();
-  expect(await card.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1200);
+  expect(await card.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1080);
 });

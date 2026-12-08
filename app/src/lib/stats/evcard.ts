@@ -1,5 +1,5 @@
-// «Карточка вечера»: итоги одного вечера imafia — места по сумме баллов imafia (основные + доп), MVP (1-е место)
-// и интересные факты (рекорд клуба, личный рекорд, идеальный вечер, юбилейная игра, лучший доп).
+// «Карточка вечера»: итоги одного вечера imafia — места по сумме баллов imafia (основные + дополнительные), MVP (1-е место)
+// и интересные факты (рекорд клуба «идеальных вечеров», серия побед за вечер, идеальный вечер, юбилейная игра, больше всего дополнительных баллов за игру).
 // Считается и в интерфейсе (#evening.<дата>), и при сборке картинок (scripts/og-evening.mjs).
 import { team } from '../format';
 import type { Game, PlayerKey } from '../types';
@@ -10,15 +10,19 @@ export interface EvRow {
   k: PlayerKey;
   /** Место: равные баллы, победы и игры — одно место (1, 1, 3). */
   place: number;
-  /** Сумма баллов imafia за вечер (основные + доп). */
+  /** Сумма баллов imafia за вечер (основные + дополнительные). */
   pts: number;
   games: number;
   wins: number;
+  /** Дополнительные баллы imafia за вечер. */
   ex: number;
+  /** По ролям (индекс — роль − 1: мирный, шериф, мафия, дон): [побед, игр]. */
+  roles: [number, number][];
 }
 
 export type EvFact =
-  | { t: 'club' | 'personal'; rec: RecKey; k: PlayerKey; v: number }
+  | { t: 'club'; rec: RecKey; k: PlayerKey; v: number }
+  | { t: 'streak'; k: PlayerKey; v: number }
   | { t: 'perfect'; k: PlayerKey; v: number }
   | { t: 'jubilee'; k: PlayerKey; v: number }
   | { t: 'ex'; k: PlayerKey; v: number; no: string };
@@ -35,8 +39,8 @@ export interface Evening {
   next: string | null;
 }
 
-/** Личный рекорд серии побед попадает в факты от такой длины. */
-export const STREAK_MIN = 5;
+/** Серия побед подряд внутри вечера попадает в факты от такой длины. */
+export const STREAK_MIN = 4;
 /** Юбилей — каждая сотая игра игрока. */
 export const JUBILEE = 100;
 
@@ -54,11 +58,15 @@ export function standings(games: Game[]): EvRow[] {
   for (const g of games) {
     for (const s of g.seats) {
       let r = acc.get(s.k);
-      if (!r) acc.set(s.k, (r = { k: s.k, place: 0, pts: 0, games: 0, wins: 0, ex: 0 }));
+      if (!r) acc.set(s.k, (r = { k: s.k, place: 0, pts: 0, games: 0, wins: 0, ex: 0, roles: Array.from({ length: 4 }, (): [number, number] => [0, 0]) }));
       r.pts += (s.pts ?? 0) + s.ex;
       r.ex += s.ex;
       r.games++;
-      r.wins += +(team(s.r) === g.win);
+      const won = +(team(s.r) === g.win);
+      r.wins += won;
+      const rr = r.roles[s.r - 1]!;
+      rr[0] += won;
+      rr[1]++;
     }
   }
   const rows = [...acc.values()].map((r) => ({ ...r, pts: r2(r.pts), ex: r2(r.ex) }));
@@ -71,7 +79,7 @@ export function standings(games: Game[]): EvRow[] {
   return rows;
 }
 
-/** Факты вечера по важности: рекорды клуба, личные рекорды серии побед, идеальные вечера, юбилеи, лучший доп. */
+/** Факты вечера по важности: рекорд клуба «идеальных вечеров», серии побед внутри вечера, идеальные вечера, юбилеи, больше всего дополнительных баллов за игру. */
 export function eveningFacts(A: Game[], date: string): EvFact[] {
   const G = chrono(A);
   const before = G.filter((g) => g.date < date);
@@ -81,23 +89,34 @@ export function eveningFacts(A: Game[], date: string): EvFact[] {
   const players = new Set(ev.flatMap((g) => g.seats.map((s) => s.k)));
   const out: EvFact[] = [];
 
+  // рекорд клуба — только «идеальные вечера» (заработан этим вечером); серии, тянущиеся через вечера, сюда не идут
   const cb = new Map(clubRecords(before).map((r) => [r.k, r.v]));
   for (const r of clubRecords(through)) {
-    if (r.date === date && r.v > (cb.get(r.k) ?? 0) && players.has(r.who)) out.push({ t: 'club', rec: r.k, k: r.who, v: r.v });
+    if (r.k === 'perfect' && r.date === date && r.v > (cb.get(r.k) ?? 0) && players.has(r.who)) out.push({ t: 'club', rec: r.k, k: r.who, v: r.v });
   }
 
   const sb = allStats(before);
   const st = allStats(through);
-  const personal: EvFact[] = [];
+  const rows = standings(ev);
+  const perfect = new Set(rows.filter((r) => r.games >= PERFECT_MIN && r.wins === r.games).map((r) => r.k));
+  // серия побед подряд внутри вечера (идеальный вечер — отдельный факт)
+  const byNo = [...ev].sort((a, b) => num(a.no) - num(b.no));
+  const streaks: EvFact[] = [];
   for (const k of players) {
-    const w = st.get(k)?.recs.winStreak;
-    if (!w || w.date !== date || w.v < STREAK_MIN || w.v <= (sb.get(k)?.recs.winStreak?.v ?? 0)) continue;
-    if (out.some((f) => f.t === 'club' && f.rec === 'winStreak' && f.k === k)) continue;
-    personal.push({ t: 'personal', rec: 'winStreak', k, v: w.v });
+    if (perfect.has(k)) continue;
+    let cur = 0;
+    let max = 0;
+    for (const g of byNo) {
+      const s = g.seats.find((x) => x.k === k);
+      if (!s) continue;
+      cur = team(s.r) === g.win ? cur + 1 : 0;
+      max = Math.max(max, cur);
+    }
+    if (max >= STREAK_MIN) streaks.push({ t: 'streak', k, v: max });
   }
-  out.push(...personal.sort((a, b) => b.v - a.v));
+  out.push(...streaks.sort((a, b) => b.v - a.v));
 
-  for (const r of standings(ev)) {
+  for (const r of rows) {
     if (r.games >= PERFECT_MIN && r.wins === r.games) out.push({ t: 'perfect', k: r.k, v: r.games });
   }
 
@@ -140,13 +159,13 @@ export function factText(f: EvFact, t: Tr, nm: (k: PlayerKey) => string): { labe
   switch (f.t) {
     case 'club':
       return { label: `${t('Рекорд клуба')}: ${t(REC_LABEL[f.rec]).toLowerCase()}`, who, value: recValue(t, f.rec, f.v) };
-    case 'personal':
-      return { label: `${t('Личный рекорд')}: ${t(REC_LABEL[f.rec]).toLowerCase()}`, who, value: recValue(t, f.rec, f.v) };
+    case 'streak':
+      return { label: t('Серия побед за вечер'), who, value: t('{{count}} побед подряд', { count: f.v }) };
     case 'perfect':
       return { label: t('Идеальный вечер'), who, value: t('{{n}} из {{n}} побед', { n: f.v }) };
     case 'jubilee':
       return { label: t('Юбилейная игра'), who, value: t('{{n}}-я игра в клубе', { n: f.v }) };
     case 'ex':
-      return { label: t('Лучший доп вечера'), who, value: t('+{{v}} в игре №{{no}}', { v: f.v, no: f.no }) };
+      return { label: t('Больше всего дополнительных баллов за игру'), who, value: t('+{{v}} в игре №{{no}}', { v: f.v, no: f.no }) };
   }
 }

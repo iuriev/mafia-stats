@@ -22,12 +22,26 @@
 
 .card {
   display: block;
+  /* вертикальная 1080×1920: на компьютере — как экран телефона, чтобы влезала целиком */
   width: 100%;
-  max-width: 720px;
   height: auto;
   border-radius: 12px;
   border: 1px solid var(--line);
   margin: 12px 0;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: min(100%, 360px) 1fr;
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  gap: 8px 24px;
+  margin-top: 12px;
+}
+
+.body > .card {
+  grid-row: span 2;
+  margin: 0;
 }
 
 .acts {
@@ -64,6 +78,17 @@
   color: var(--mut);
   font-size: 14px;
   font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .body {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+  }
+
+  .body > .card {
+    grid-row: auto;
+  }
 }
 
 @media (max-width: 480px) {
