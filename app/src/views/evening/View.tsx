@@ -76,8 +76,8 @@ export default function EveningView({ arg }: ViewProps) {
   const players = ev.rows.length;
 
   return (
-    <div className="grid">
-      <div className="pan full">
+    <div className={`grid ${css.layout}`}>
+      <div className={`pan ${css.cardPan}`}>
         <nav className={css.nav} aria-label={t('Другие вечера')}>
           {ev.prev ? (
             <a className="btn ghost sm" href={href(ev.prev)} rel="prev">
@@ -98,30 +98,28 @@ export default function EveningView({ arg }: ViewProps) {
         <p className="mut">
           {t('{{count}} игр', { count: ev.games.length })} · {t('{{count}} игроков', { count: players })} · {t('город')} {ev.city} : {ev.maf} {t('мафия')}
         </p>
-        <div className={css.body}>
-          <img className={css.card} src={cardSrc(ev.date, lang)} width={1080} height={1920} alt={t('Карточка вечера {{d}}', { d: fd(ev.date) })} />
-          <div className={css.acts}>
-            <fieldset className="seg" aria-label={t('Язык карточки')} data-notr>
-              {(
-                [
-                  ['ru', 'Рус'],
-                  ['uk', 'Укр'],
-                ] as const
-              ).map(([v, l]) => (
-                <button key={v} type="button" className={lang === v ? 'on' : undefined} aria-pressed={lang === v} onClick={() => setLang(v)}>
-                  {l}
-                </button>
-              ))}
-            </fieldset>
-            <button type="button" className="btn sm" onClick={() => void copy()}>
-              {st === 'done' ? t('Ссылка скопирована') : st === 'fail' ? t('Не удалось скопировать') : t('Скопировать ссылку')}
-            </button>
-            <a className="btn ghost sm" href={cardSrc(ev.date, lang)} download={`evening-${ev.date}-${lang}.png`}>
-              {t('Скачать картинку')}
-            </a>
-          </div>
-          <p className="note">{t('Картинку можно скачать для сторис Instagram, а ссылку отправить в Telegram: в сообщении появится эта картинка.')}</p>
+        <img className={css.card} src={cardSrc(ev.date, lang)} width={1080} height={1920} alt={t('Карточка вечера {{d}}', { d: fd(ev.date) })} />
+        <div className={css.acts}>
+          <fieldset className="seg" aria-label={t('Язык карточки')} data-notr>
+            {(
+              [
+                ['ru', 'Рус'],
+                ['uk', 'Укр'],
+              ] as const
+            ).map(([v, l]) => (
+              <button key={v} type="button" className={lang === v ? 'on' : undefined} aria-pressed={lang === v} onClick={() => setLang(v)}>
+                {l}
+              </button>
+            ))}
+          </fieldset>
+          <button type="button" className="btn sm" onClick={() => void copy()}>
+            {st === 'done' ? t('Ссылка скопирована') : st === 'fail' ? t('Не удалось скопировать') : t('Скопировать ссылку')}
+          </button>
+          <a className="btn ghost sm" href={cardSrc(ev.date, lang)} download={`evening-${ev.date}-${lang}.png`}>
+            {t('Скачать картинку')}
+          </a>
         </div>
+        <p className="note">{t('Картинку можно скачать для сторис Instagram, а ссылку отправить в Telegram: в сообщении появится эта картинка.')}</p>
       </div>
 
       <Panel title="Места вечера">
