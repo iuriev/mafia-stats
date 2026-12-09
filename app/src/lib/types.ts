@@ -117,6 +117,8 @@ export interface Settings {
   fgn: number;
   fpick: Record<string, string>;
   fall: boolean;
+  /** Шапка свёрнута (только заголовок и подзаголовок, без фильтров; на компьютере). */
+  tbc?: boolean;
   /** Сортировка таблицы ников (появляется не у всех). */
   nsk?: string;
   nsd?: number;

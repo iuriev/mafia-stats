@@ -25,6 +25,22 @@ describe('оболочка', () => {
     expect(document.body).not.toHaveClass('inclub');
   });
 
+  it('шапку можно свернуть: фильтры прячутся, заголовок и подзаголовок остаются, выбор запоминается', async () => {
+    render(<App />);
+    await screen.findByText(/^KHARKIV: \d+ игр/);
+    expect(screen.getByRole('button', { name: 'Скопировать ссылку' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Свернуть шапку' }));
+    expect(screen.queryByRole('button', { name: 'Скопировать ссылку' })).toBeNull();
+    expect(screen.getByText('Обзор', { selector: 'h1' })).toBeInTheDocument();
+    expect(screen.getByText(/^KHARKIV: \d+ игр/)).toBeInTheDocument();
+    expect(useSettings.getState().S.tbc).toBe(true);
+    const open = screen.getByRole('button', { name: 'Развернуть шапку' });
+    expect(open).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(open);
+    expect(screen.getByRole('button', { name: 'Скопировать ссылку' })).toBeInTheDocument();
+    expect(useSettings.getState().S.tbc).toBe(false);
+  });
+
   it('приватные пункты меню скрыты без владельца, приватная вкладка → обзор', async () => {
     history.replaceState(null, '', '/#forecast-p5686');
     render(<App />);

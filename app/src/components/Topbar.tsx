@@ -8,7 +8,7 @@ import { cmpPlayers, makeKey, name } from '../lib/players';
 import { isPriv, TITLES } from '../lib/route';
 import { selectGames } from '../lib/select';
 import { useData } from '../stores/data';
-import { useS } from '../stores/settings';
+import { setS, useS } from '../stores/settings';
 import { FilterGroups } from './Filters';
 import { PlayerPicker } from './PlayerPicker';
 
@@ -19,6 +19,8 @@ export function Topbar() {
   const src = useS('src');
   const per = useS('per');
   const mobile = useIsMobile();
+  // свернуть можно только на компьютере: на телефоне шапка не липкая, а фильтры — в боковом меню
+  const folded = !!useS('tbc') && !mobile;
 
   let sub = t('Загружаю данные…');
   const pair = ctx && me != null && tab === 'compare' ? cmpPlayers(ctx, arg, me) : null;
@@ -33,7 +35,7 @@ export function Topbar() {
       : `${nm}: ${t('нет игр в этом фильтре')} · ${t('игр клуба:')} ${A.length}`;
   }
   return (
-    <header className="topbar">
+    <header className={folded ? 'topbar folded' : 'topbar'}>
       <div className="bar-in">
         <div>
           <h1 id="title">
@@ -45,8 +47,22 @@ export function Topbar() {
             {sub}
           </div>
         </div>
+        {!mobile && (
+          <button
+            type="button"
+            className="tb-fold"
+            aria-expanded={!folded}
+            aria-label={folded ? t('Развернуть шапку') : t('Свернуть шапку')}
+            title={folded ? t('Развернуть шапку') : t('Свернуть шапку')}
+            onClick={() => setS({ tbc: !folded })}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        )}
         <div className="filters">
-          {!mobile && (
+          {!mobile && !folded && (
             <>
               <PlayerPicker />
               <FilterGroups />
