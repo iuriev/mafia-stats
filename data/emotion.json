@@ -1213,7 +1213,8 @@
   "t731": "2026-10-24",
   "t607": "2026-11-07",
   "t733": "2026-11-24",
-  "t614": "2026-12-05"
+  "t614": "2026-12-05",
+  "c3163": "2026-12-09"
 },
 "games": [
   {"id":"e1016","kind":"c","no":"1016","date":"2024-05-17","win":1,"seats":[[261,1,null,0,0,null],[25,1,null,0,0,null],[44,1,null,0,1,null],[467,3,null,0,0,null],[262,1,null,0,0,null],[401,3,null,0,0,null],[46,1,null,0,0,null],[267,1,null,0,0,null],[69,4,null,0,0,null],[264,2,null,0,0,null]],"src":"c33"},
@@ -4604,7 +4605,11 @@
   {"id":"e19437","kind":"c","no":"19437","date":"2026-12-08","win":1,"seats":[[95,1,null,0.4,0,null],[2629,3,null,0,0,null],[289,2,null,0.6,0,null],[1418,1,null,0.8,0,null],[1714,1,null,-0.5,0,null],[94,3,null,0,0,null],[1201,1,null,0.9,0,null],[1338,1,null,0,0,null],[490,4,null,0.3,0,null],[1386,1,null,0.1,1,null]],"src":"c3157"},
   {"id":"e19440","kind":"c","no":"19440","date":"2026-12-08","win":1,"seats":[[1714,1,null,0,0,null],[95,1,null,0.5,0,null],[490,4,null,-0.3,0,null],[1201,1,null,0.3,0,null],[1338,3,null,0,0,null],[289,2,null,0.8,0,null],[2629,3,null,0,0,null],[1418,1,null,-0.2,1,null],[94,1,null,0.5,0,null],[1386,1,null,0,0,null]],"src":"c3157"},
   {"id":"e19443","kind":"c","no":"19443","date":"2026-12-08","win":1,"seats":[[2629,4,null,0,0,null],[1338,1,null,0.65,1,null],[95,1,null,0,0,null],[490,1,null,0.5,0,null],[289,1,null,0.8,0,null],[1418,3,null,0,0,null],[1714,3,null,0,0,null],[1201,2,null,0.7,0,null],[94,1,null,0.8,0,null],[1386,1,null,0.6,0,null]],"src":"c3157"},
-  {"id":"e19444","kind":"c","no":"19444","date":"2026-12-08","win":2,"seats":[[1338,1,null,0.2,0,null],[95,1,null,0.65,1,null],[1201,3,null,0.8,0,null],[2629,1,null,0,0,null],[1418,4,null,0,0,null],[289,1,null,0.8,0,null],[490,3,null,0.2,0,null],[1714,2,null,0.3,0,null],[94,1,null,0,0,null],[1386,1,null,0.7,0,null]],"src":"c3157"}
+  {"id":"e19444","kind":"c","no":"19444","date":"2026-12-08","win":2,"seats":[[1338,1,null,0.2,0,null],[95,1,null,0.65,1,null],[1201,3,null,0.8,0,null],[2629,1,null,0,0,null],[1418,4,null,0,0,null],[289,1,null,0.8,0,null],[490,3,null,0.2,0,null],[1714,2,null,0.3,0,null],[94,1,null,0,0,null],[1386,1,null,0.7,0,null]],"src":"c3157"},
+  {"id":"e19449","kind":"c","no":"19449","date":"2026-12-09","win":2,"seats":[[262,3,null,0,0,null],[1068,1,null,0,0,null],[1669,1,null,0.2,0,null],[131,1,null,-0.2,1,null],[2549,2,null,0.5,0,null],[564,1,null,0.2,0,null],[25,4,null,0.8,0,null],[2013,1,null,-0.3,0,null],[69,1,null,0.2,0,null],[1783,3,null,0.6,0,null]],"src":"c3163"},
+  {"id":"e19451","kind":"c","no":"19451","date":"2026-12-09","win":1,"seats":[[2013,1,null,0.6,0,null],[131,3,null,0,0,null],[1783,4,null,0,0,null],[1068,1,null,0.3,0,null],[69,2,null,0.7,0,null],[1669,1,null,0.6,0,null],[2549,1,null,0.6,0,null],[262,1,null,0.4,0,null],[564,3,null,0,0,null],[25,1,null,0.95,1,null]],"src":"c3163"},
+  {"id":"e19456","kind":"c","no":"19456","date":"2026-12-09","win":1,"seats":[[1783,1,null,0.95,1,null],[131,1,null,0,0,null],[25,1,null,0.8,0,null],[2013,3,null,0,0,null],[69,1,null,0.6,0,null],[2549,2,null,0.3,0,null],[1068,4,null,0,0,null],[564,1,null,0.8,0,null],[262,1,null,0.4,0,null],[1669,3,null,0,0,null]],"src":"c3163"},
+  {"id":"e19459","kind":"c","no":"19459","date":"2026-12-09","win":2,"seats":[[564,3,null,0.6,0,null],[1068,2,null,0,0,null],[2549,1,null,0,0,null],[131,3,null,0,0,null],[2013,4,null,0.7,0,null],[1669,1,null,0.15,1,null],[25,1,null,0.5,0,null],[262,1,null,0.3,0,null],[1783,1,null,0.2,0,null],[69,1,null,0,0,null]],"src":"c3163"}
 ],
 "updated": "2026-12-09"
 }
