@@ -1,17 +1,57 @@
 // «Этот состав за одним столом»: игры, где сидело больше всего сегодняшних игроков, и кто в них как играл.
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Panel } from '../../components/Panel';
+import { fd } from '../../lib/format';
 import { name } from '../../lib/players';
 import type { RawData } from '../../lib/types';
-import type { Lineup } from '../lib/forecast';
+import type { Lineup, LineupEvening } from '../lib/forecast';
 import { rich } from '../lib/rich';
 import css from './Forecast.module.css';
 
 const P1 = (x: number) => Math.round(x * 100) + '%';
+/** Сколько вечеров показывать до «Показать все». */
+const EV_SHOW = 6;
+
+/** Кто из сегодняшнего состава был в отобранных играх: по вечерам — кого не было; ниже — кого нет ни в одной. */
+function Evenings({ D, ev, miss }: { D: RawData; ev: LineupEvening[]; miss: Lineup['miss'] }) {
+  const { t } = useTranslation();
+  const [all, setAll] = useState(false);
+  const list = all ? ev : ev.slice(0, EV_SHOW);
+  return (
+    <div className={css.evs}>
+      <h3>{t('Кто был в этих играх')}</h3>
+      <ul>
+        {list.map((e) => (
+          <li key={e.date + '|' + e.out.join('|')}>
+            <b>{fd(e.date)}</b> <span className="mut">· {t('{{count}} игр', { count: e.n })} ·</span>{' '}
+            {e.out.length ? (
+              <>
+                {t('не было:')} <span data-notr>{e.out.map((k) => name(D, k)).join(', ')}</span>
+              </>
+            ) : (
+              t('все в сборе')
+            )}
+          </li>
+        ))}
+      </ul>
+      {ev.length > EV_SHOW && (
+        <button type="button" className="btn sm ghost" onClick={() => setAll((x) => !x)}>
+          {all ? t('Свернуть') : t('Показать все ({{n}})', { n: ev.length })}
+        </button>
+      )}
+      {miss.length > 0 && (
+        <p>
+          {t('Нет ни в одной из этих игр:')} <b data-notr>{miss.map((k) => name(D, k)).join(', ')}</b>
+        </p>
+      )}
+    </div>
+  );
+}
 
 export function FcLineup({ D, lu }: { D: RawData; lu: Lineup }) {
   const { t } = useTranslation();
-  const { ks, L, NL, lv, GG, red, cr, rows } = lu;
+  const { ks, L, NL, lv, GG, red, cr, rows, ev, miss } = lu;
   const lvl = (
     <div className={css.lvls}>
       {lv.map(([l, n]) => (
@@ -76,6 +116,7 @@ export function FcLineup({ D, lu }: { D: RawData; lu: Lineup }) {
           </tbody>
         </table>
       </div>
+      <Evenings D={D} ev={ev} miss={miss} />
       <div className="summary">
         <p>
           {L === ks.length

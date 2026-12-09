@@ -91,6 +91,15 @@ describe.skipIf(!hasGolden('forecast'))('подготовка к игре', () =
     expect(line.querySelectorAll('tbody tr')).toHaveLength(lu.rows.length);
     const r0 = lu.rows[0]!;
     expect(line.querySelector('tbody tr td:nth-child(3)')).toHaveTextContent(`${Math.round((r0.w / r0.n) * 100)}% ${r0.w}/${r0.n}`);
+    // «Кто был в этих играх»: вечера (до 6, дальше «Показать все»), у каждого — кого не было
+    const evs = within(line as HTMLElement).getByText('Кто был в этих играх').parentElement!;
+    expect(within(evs).getAllByRole('listitem')).toHaveLength(Math.min(6, lu.ev.length));
+    expect(within(evs).getAllByRole('listitem')[0]).toHaveTextContent(lu.ev[0]!.date.split('-').reverse().join('.'));
+    if (lu.ev.length > 6) {
+      await userEvent.click(within(evs).getByRole('button', { name: `Показать все (${lu.ev.length})` }));
+      expect(within(evs).getAllByRole('listitem')).toHaveLength(lu.ev.length);
+      await userEvent.click(within(evs).getByRole('button', { name: 'Свернуть' }));
+    }
 
     const fx = fcFacts(A, keys)!;
     const facts = document.querySelector('#fcfacts')!;
@@ -159,15 +168,15 @@ describe.skipIf(!hasGolden('forecast'))('подготовка к игре', () =
     expect(within(list).queryByText((_, el) => el?.tagName === 'P' && el.textContent === txt)).toBeNull();
     expect(within(list).getAllByRole('listitem')).toHaveLength(Math.min(12, fx.out.length - 1));
     expect(facts).toHaveTextContent(`Нашёл ${fx.F.length - 1} необычных закономерностей`);
-    if (fx.out.length - 1 > 12) expect(screen.getByRole('button', { name: `Показать все (${fx.out.length - 1})` })).toBeInTheDocument();
-    else expect(screen.queryByRole('button', { name: /^Показать все/ })).toBeNull();
+    if (fx.out.length - 1 > 12) expect(within(facts).getByRole('button', { name: `Показать все (${fx.out.length - 1})` })).toBeInTheDocument();
+    else expect(within(facts).queryByRole('button', { name: /^Показать все/ })).toBeNull();
     // юбилей тоже скрывается, вместе с его строкой
     const jbl = facts.querySelector<HTMLElement>('[data-jubilees]')!;
     await user.click(within(jbl).getByRole('button', { name: 'Скрыть' }));
     expect(facts.querySelector('[data-jubilees]')).toBeNull();
     expect(facts).not.toHaveTextContent('юбилей');
     // скрыть всё — раздел пропадает, а не пишет «Ничего аномального»
-    const more = screen.queryByRole('button', { name: /^Показать все/ });
+    const more = within(facts).queryByRole('button', { name: /^Показать все/ });
     if (more) await user.click(more);
     for (const b of within(document.querySelector<HTMLElement>('[data-facts]')!).getAllByRole('button', { name: 'Скрыть' })) await user.click(b);
     expect(document.querySelector('#fcfacts')).toBeNull();

@@ -286,6 +286,30 @@
   }
 }
 
+/* «Кто был в этих играх» — под таблицей состава */
+
+.evs {
+  margin-top: 14px;
+  font-size: 14px;
+}
+
+.evs h3 {
+  font-size: 14px;
+  margin: 0 0 6px;
+}
+
+.evs ul {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 3px;
+}
+
+.evs p {
+  margin: 8px 0 0;
+}
+
 /* Уровни совпадения состава */
 
 .lvls {

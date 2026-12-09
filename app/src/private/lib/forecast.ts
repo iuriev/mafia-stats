@@ -699,6 +699,16 @@ export interface Lineup {
   red: number;
   cr: number;
   rows: LineupRow[];
+  /** Отобранные игры по вечерам (новые сверху): дата, игр, кого из сегодняшних не было за столом. */
+  ev: LineupEvening[];
+  /** Сегодняшние игроки, которых нет ни в одной отобранной игре. */
+  miss: PlayerKey[];
+}
+export interface LineupEvening {
+  date: string;
+  n: number;
+  /** Кого из сегодняшнего состава не было (в порядке ввода). */
+  out: PlayerKey[];
 }
 
 /** Игры, где за столом было много сегодняшних игроков; null — известных игроков меньше 4. */
@@ -748,7 +758,20 @@ export function fcLineup(A: Game[], keys: (PlayerKey | null)[]): Lineup | null {
     })
     .filter((r) => r.n)
     .sort((a, b) => b.w / b.n - a.w / a.n || b.n - a.n);
-  return { ks, L, NL, lv, GG, red, cr, rows };
+  // Вечера: одна дата и тот же набор отсутствующих — одна строка (за вечер состав за столом мог меняться).
+  const evm = new Map<string, LineupEvening>();
+  for (const g of GG) {
+    const here = new Set(g.seats.map((s) => s.k));
+    const out = ks.filter((k) => !here.has(k));
+    const id = g.date + '|' + out.map(String).join('|');
+    const e = evm.get(id);
+    if (e) e.n++;
+    else evm.set(id, { date: g.date, n: 1, out });
+  }
+  const ev = [...evm.values()].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.out.length - b.out.length));
+  const seen = new Set(rows.map((r) => r.k));
+  const miss = ks.filter((k) => !seen.has(k));
+  return { ks, L, NL, lv, GG, red, cr, rows, ev, miss };
 }
 
 /* ---------------- советы ---------------- */
