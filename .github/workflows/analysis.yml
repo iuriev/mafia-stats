@@ -35,7 +35,7 @@ jobs:
           n=$(ls data/analysis-queue/*.json 2>/dev/null | wc -l)
           echo "Игр в очереди: $n"
           echo "n=$n" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.q.outputs.n != '0'
         with:
           node-version: 22
