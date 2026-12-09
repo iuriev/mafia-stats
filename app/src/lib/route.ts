@@ -32,7 +32,7 @@ export const TITLES: Record<Tab, string> = {
   evening: 'Карточка вечера',
   seats: 'Рассадка',
   games: 'Игры',
-  nicks: 'Ники imafia ↔ fiim',
+  nicks: 'Ники игроков',
   forecast: 'Подготовка к игре',
   videos: 'Видео с играми',
   analysis: 'Разбор игры',

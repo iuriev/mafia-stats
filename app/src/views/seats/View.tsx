@@ -5,20 +5,20 @@ import { Bar } from '../../components/bits';
 import { ClipBars, ClipTable } from '../../components/Clip';
 import { Panel } from '../../components/Panel';
 import { pct, RN } from '../../lib/format';
-import { atSeat, heatBg, ROLES, seatRows, wn } from '../../lib/stats/seats';
+import { atSeat, bestIdx, heatBg, ROLES, seatRows, wn } from '../../lib/stats/seats';
 import type { MyGame } from '../../lib/types';
 import { useSel } from '../overview/useSel';
 import { SeatRank } from './SeatRank';
 import css from './Seats.module.css';
 
 /** Ячейка «Я в городе / Я в мафии»: полоса и процент. */
-function TeamCell({ list, color }: { list: MyGame[]; color: string }) {
+function TeamCell({ list, color, best }: { list: MyGame[]; color: string; best: boolean }) {
   const { n, w } = wn(list);
   if (!n) return <span className={css['tm-c'] + ' mut'}>—</span>;
   return (
-    <span className={css['tm-c']}>
+    <span className={css['tm-c'] + (best ? ' ' + css.best : '')} data-best={best ? '' : undefined}>
       <span className={css['tm-t']}>
-        <span style={{ width: (w * 100) / n + '%', background: color }}></span>
+        <span style={{ width: (w * 100) / n + '%', background: best ? 'var(--ok)' : color }}></span>
       </span>
       <span className={css['tm-v']}>
         <b>{pct(w, n)}</b>{' '}
@@ -54,14 +54,22 @@ export default function Seats() {
   const mx = Math.max(1, ...r.map((x) => x.n));
   const mk = Math.max(1, ...r.map((x) => x.k));
   const seat = (s: number) => `${t('Место')} ${s}`;
+  // лучшие места по проценту побед — зелёным
+  const best = bestIdx(r);
+  const at = r.map((x) => atSeat(M, x.s));
+  const city = at.map((a) => wn(a.filter((g) => g.role < 3)));
+  const maf = at.map((a) => wn(a.filter((g) => g.role >= 3)));
+  const bestC = bestIdx(city),
+    bestM = bestIdx(maf);
   return (
     <div className="grid">
       <Panel title="Мой процент побед по месту">
         <ClipBars>
-          {r.map((x) => (
-            <Bar key={x.s} name={seat(x.s)} v={x.n ? x.w / x.n : 0} max={1} txt={x.n ? `${pct(x.w, x.n)} · ${x.w}/${x.n}` : '—'} />
+          {r.map((x, i) => (
+            <Bar key={x.s} name={seat(x.s)} v={x.n ? x.w / x.n : 0} max={1} txt={x.n ? `${pct(x.w, x.n)} · ${x.w}/${x.n}` : '—'} best={best.has(i)} />
           ))}
         </ClipBars>
+        <p className="note">{t('Зелёным — три лучших места по проценту побед (места меньше чем с 5 играми не в счёт).')}</p>
       </Panel>
       <Panel title="Сколько раз я сидел на месте">
         <ClipBars>
@@ -85,13 +93,13 @@ export default function Seats() {
             <span>{t('Я в городе')}</span>
             <span>{t('Я в мафии')}</span>
           </div>
-          {r.map((x) => {
-            const a = atSeat(M, x.s);
+          {r.map((x, i) => {
+            const a = at[i]!;
             return (
               <div className={css['tm-r']} key={x.s}>
                 <span className={css['tm-s']}>{seat(x.s)}</span>
-                <TeamCell list={a.filter((g) => g.role < 3)} color="var(--red)" />
-                <TeamCell list={a.filter((g) => g.role >= 3)} color="var(--blk)" />
+                <TeamCell list={a.filter((g) => g.role < 3)} color="var(--red)" best={bestC.has(i)} />
+                <TeamCell list={a.filter((g) => g.role >= 3)} color="var(--blk)" best={bestM.has(i)} />
               </div>
             );
           })}

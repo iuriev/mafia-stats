@@ -65,10 +65,9 @@ export default function ForecastView(_: ViewProps) {
   const keys = rs?.keys;
   const fx = useMemo(() => (A && keys ? fcFacts(A, keys) : null), [A, keys]);
   const lu = useMemo(() => (A && keys ? fcLineup(A, keys) : null), [A, keys]);
-  // Юбилеи — по всем играм клуба (оба источника, без дублей), независимо от фильтров «Источник/Период».
-  const all = ctx && me != null ? selectGames(ctx.D, makeKey(ctx), { src: 'all', per: 'all' }, me).A : undefined;
+  // Юбилеи — как и всё на странице, по выборке фильтров «Источник» и «Период».
   const P = rs ? rs.keys.length + rs.newbies.length : 0;
-  const jb = useMemo(() => (all && keys ? fcJubilees(all, keys, { G: fgn, P, today: localToday() }) : []), [all, keys, fgn, P]);
+  const jb = useMemo(() => (A && keys ? fcJubilees(A, keys, { G: fgn, P, today: localToday() }) : []), [A, keys, fgn, P]);
   const selM = sel?.M;
   const tp = useMemo(() => (A && selM && keys && me != null ? fcTips(A, selM, keys, me) : null), [A, selM, keys, me]);
 

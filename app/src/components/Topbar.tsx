@@ -26,7 +26,7 @@ export function Topbar() {
   const pair = ctx && me != null && tab === 'compare' ? cmpPlayers(ctx, arg, me) : null;
   if (ctx && pair?.B != null) {
     // «Сравнение» пары: фильтры не действуют, слева не обязательно игрок сайта
-    sub = t('{{a}} и {{b}}: все игры imafia и fiim, без фильтров', { a: name(ctx.D, pair.A), b: name(ctx.D, pair.B) });
+    sub = t('{{a}} и {{b}}: все игры, без фильтра периода', { a: name(ctx.D, pair.A), b: name(ctx.D, pair.B) });
   } else if (ctx && me != null) {
     const { A, M } = selectGames(ctx.D, makeKey(ctx), { src, per }, me);
     const nm = name(ctx.D, me);

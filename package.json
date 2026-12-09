@@ -20,7 +20,9 @@
     "dev:ui": "vite",
     "deploy": "npm run build && wrangler deploy",
     "data:update": "node scripts/update-imafia.mjs",
-    "data:check": "node scripts/update-imafia.mjs --dry"
+    "data:check": "node scripts/update-imafia.mjs --dry",
+    "data:emotion": "node scripts/update-emotion.mjs",
+    "data:emotion:check": "node scripts/update-emotion.mjs --dry"
   },
   "engines": {
     "node": ">=22.12"

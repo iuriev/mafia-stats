@@ -79,7 +79,7 @@ test('#compare.<A>.<B>-<код>: любые два игрока, ⇄, ссылк
   // код игрока однозначен (ник может быть частью другого ника)
   await lopts.and(page.locator(`[data-code="${a}"]`)).click();
   await expect(page).toHaveURL(new RegExp(`#compare\\.${a}\\.${b}-p5686$`));
-  await expect(page.locator('#sub')).toHaveText(`${d.PL[a.slice(1)]} и ${d.PL[b.slice(1)]}: все игры imafia и fiim, без фильтров`);
+  await expect(page.locator('#sub')).toHaveText(`${d.PL[a.slice(1)]} и ${d.PL[b.slice(1)]}: все игры, без фильтра периода`);
   await expect(who(page)).toContainText('KHARKIV');
   // «Скопировать ссылку» даёт адрес с обоими (кнопка на мобильном — в меню)
   if (!mobile) {

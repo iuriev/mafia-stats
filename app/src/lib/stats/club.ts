@@ -1,7 +1,7 @@
 // «Игроки и рейтинг клуба»: все игроки по ролям, место первой жертвы, профиль игрока
 // (расчёт из club() в site/index.html).
 import { team } from '../format';
-import { name } from '../players';
+import { isGuest, name } from '../players';
 import type { Game, PlayerKey, RawData, Role } from '../types';
 import { sortBy } from './rivals';
 
@@ -86,6 +86,7 @@ export function club(D: Pick<RawData, 'PL'>, A: Game[], cmin: number, cs: string
     }
     const don = g.seats.find((s) => s.r === 4);
     for (const s of g.seats) {
+      if (isGuest(s.k)) continue; // гость emotion: за столом сидит, в список игроков не попадает
       const o = get(s.k);
       const won = +(team(s.r) === g.win);
       o.n++;
@@ -132,7 +133,7 @@ export interface ClubDetail {
 
 /** Профиль игрока клуба: топы для полос. */
 export function clubDetail(o: ClubAcc): ClubDetail {
-  const top = (m: Map<PlayerKey, number>) => [...m].sort((a, b) => b[1] - a[1]);
-  const mates = [...o.mate].filter(([, x]) => x[0] >= 5).sort((a, b) => b[1][1] / b[1][0] - a[1][1] / a[1][0]);
+  const top = (m: Map<PlayerKey, number>) => [...m].filter(([k]) => !isGuest(k)).sort((a, b) => b[1] - a[1]);
+  const mates = [...o.mate].filter(([k, x]) => x[0] >= 5 && !isGuest(k)).sort((a, b) => b[1][1] / b[1][0] - a[1][1] / a[1][0]);
   return { dv: top(o.dv), kb: top(o.kb), mates };
 }

@@ -1,18 +1,19 @@
-// «Ники imafia ↔ fiim» (только владельцу): связь ников fiim с аккаунтами imafia, ручные правки.
-// Перенос nicks() из site/private.js и обработчиков data-ns/ne/nd/nsk/nok/nr, #nfSeg, #nq (с задержкой 250 мс).
-import { useEffect, useMemo, useRef, useState } from 'react';
+// «Ники» (только владельцу): основа — игрок imafia, к нему привязываются ник fiim и игрок emotion.
+// Для каждого сайта — связанный ник или предложение похожего (подтвердить), выбор из списка, сброс правки.
+// Поиск — с задержкой 250 мс (#nq), фильтр — #nfSeg; открытый выбор — S.ne = '<сайт>:<uid>'.
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ClipTable } from '../../components/Clip';
 import { Panel } from '../../components/Panel';
 import { fd } from '../../lib/format';
-import { mapNick, name } from '../../lib/players';
-import type { NickOverrides } from '../../lib/types';
+import type { NickCtx, NickOverrides } from '../../lib/types';
 import { useData } from '../../stores/data';
 import { setS, useS } from '../../stores/settings';
 import type { ViewProps } from '../../views/registry';
 import { K } from '../lib/k';
-import { nextSort, nickFilter, nickKpis, nickRows, nickSort } from '../lib/nickTable';
+import { type LinkRow, type LinkSrc, LINK_SRCS, linkChoose, linkFilter, linkKpis, linkRows, ownKeys, srcApis } from '../lib/linkTable';
 import { applyOV, useNickSave } from './save';
+import css from './Nicks.module.css';
 
 /** Ярлыки способа связи: класс и подпись. */
 const TG: Record<string, [string, string]> = {
@@ -28,15 +29,111 @@ const FILTERS: [string, string][] = [
   ['linked', 'Связанные'],
   ['none', 'Не связанные'],
 ];
-const COLS: [string, string][] = [
-  ['n', 'Ник на fiim'],
-  ['g', 'Игр'],
-  ['p', 'Период'],
-  ['lg', 'Последняя игра'],
-  ['u', 'Аккаунт imafia'],
-  ['m', 'Как связан'],
-];
-const own = (o: object, k: string) => Object.hasOwn(o, k);
+const SITE: Record<LinkSrc, string> = { f: 'fiim', e: 'emotion' };
+const COL: Record<LinkSrc, string> = { f: K('Ник в fiim'), e: K('Ник в emotion') };
+
+/** Ячейка одного сайта: связь или предложение, кнопки; в режиме правки — выбор из списка. */
+function SideCell({ ctx, r, s, OV, edit }: { ctx: NickCtx; r: LinkRow; s: LinkSrc; OV: NickOverrides; edit: boolean }) {
+  const { t } = useTranslation();
+  const side = r[s];
+  const set = (next: NickOverrides) => void applyOV(next);
+  const tg = TG[side.m] ?? TG.none!;
+  const own = ownKeys(ctx, OV, r, s);
+  const lab = `${t(COL[s])}: ${r.n}`;
+  if (edit) {
+    const near = new Set(side.cands.map((c) => c.key));
+    return (
+      <div className={css.cell}>
+        <select
+          data-ns={s + ':' + r.u}
+          aria-label={lab}
+          value={side.linked[0]?.key ?? ''}
+          onChange={(e) => {
+            setS({ ne: null });
+            set(linkChoose(ctx, OV, r, s, e.target.value));
+          }}
+        >
+          <option value="">{t('— не связан —')}</option>
+          {side.cands.length > 0 && (
+            <optgroup label={t('Похожие')}>
+              {side.cands.map((c) => (
+                <option key={c.key} value={c.key}>
+                  {c.n} ({c.g})
+                </option>
+              ))}
+            </optgroup>
+          )}
+          <optgroup label={t('Все')}>
+            {srcApis(ctx)
+              [s].alts.filter((a) => !near.has(a.key))
+              .map((a) => (
+                <option key={a.key} value={a.key}>
+                  {a.n} ({a.g})
+                </option>
+              ))}
+          </optgroup>
+        </select>
+        <button type="button" className={css.lnk} data-nd="1" onClick={() => setS({ ne: null })}>
+          {t('Готово')}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className={css.cell}>
+      <div className={css.nick}>
+        {side.linked.length ? (
+          <span data-notr>
+            {side.linked.map((l, i) => (
+              <span key={l.key}>
+                {i > 0 && ', '}
+                {l.n} <span className="mut">({l.g})</span>
+              </span>
+            ))}
+          </span>
+        ) : side.sug ? (
+          <span data-notr className={css.sug}>
+            {side.sug.n} <span className="mut">({side.sug.g})</span>
+          </span>
+        ) : (
+          <span className="mut">—</span>
+        )}
+      </div>
+      <div className={css.meta}>
+        <span className={'tag ' + tg[0]}>{t(tg[1])}</span>
+        {side.sug && (
+          <button
+            type="button"
+            className={css.ok}
+            data-nok={side.sug.key}
+            aria-label={`${t('Подтвердить')}: ${side.sug.n} → ${r.n}`}
+            onClick={() => set(linkChoose(ctx, OV, r, s, side.sug!.key))}
+          >
+            ✓ {t('Подтвердить')}
+          </button>
+        )}
+        <button type="button" className={css.lnk} data-ne={s + ':' + r.u} aria-label={`${t('Изменить')} — ${lab}`} onClick={() => setS({ ne: s + ':' + r.u })}>
+          {t('Изменить')}
+        </button>
+        {own.length > 0 && (
+          <button
+            type="button"
+            className={css.lnk}
+            data-nr={s + ':' + r.u}
+            aria-label={`${t('Сбросить')} — ${lab}`}
+            onClick={() => {
+              const next = { ...OV };
+              for (const k of own) delete next[k];
+              set(next);
+            }}
+          >
+            {t('Сбросить')}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export default function NicksView(_: ViewProps) {
   const { t } = useTranslation();
@@ -45,44 +142,25 @@ export default function NicksView(_: ViewProps) {
   const nf = useS('nf');
   const nq = useS('nq');
   const ne = useS('ne');
-  const nsk = useS('nsk');
-  const nsd = useS('nsd');
   const msg = useNickSave((s) => s.msg);
   const [q, setQ] = useState(nq);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
+  if (!ctx) return null;
 
-  const D = ctx?.D;
-  const opts = useMemo(() => (D ? Object.entries(D.PL).sort((a, b) => a[1].localeCompare(b[1])) : []), [D]);
-  if (!ctx || !D) return null;
-  const rows = nickRows(ctx);
-  const L = nickFilter(ctx, rows, nf, nq, nsk, nsd);
-  const kp = nickKpis(rows);
-  const srt = nickSort(nsk, nsd);
-
-  const setOv = (next: NickOverrides) => void applyOV(next);
-  const without = (n: string) => {
-    const o = { ...OV };
-    delete o[n];
-    return o;
-  };
-  const choose = (n: string, val: string) => {
-    const v = val === '' ? null : +val;
-    const def = D.FM[n] ? D.FM[n][0] : null;
-    setS({ ne: null });
-    setOv(v === def ? without(n) : { ...OV, [n]: v });
-  };
+  const rows = linkRows(ctx);
+  const L = linkFilter(rows, nf, nq);
+  const kp = linkKpis(rows);
   const onQ = (v: string) => {
     setQ(v);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setS({ nq: v }), 250);
   };
-
   const kpis: [string, string][] = [
-    [String(kp.linked), t('ников fiim связано')],
-    [String(kp.linkedU), t('игроков imafia найдено')],
-    [String(kp.unl), t('ников только на fiim')],
-    [kp.seats + '/' + kp.seatsAll, t('мест в играх fiim связано')],
+    [String(kp.all), t('игроков imafia')],
+    [String(kp.f), t('связано с fiim')],
+    [String(kp.e), t('связано с emotion')],
+    [String(kp.check), t('проверить')],
   ];
 
   return (
@@ -98,7 +176,7 @@ export default function NicksView(_: ViewProps) {
       <Panel title={t('Сопоставление ников')} className="full">
         <p className="mut" style={{ marginTop: 0 }}>
           {t(
-            'Связь говорит, что ник на fiim и аккаунт на imafia — один человек. От неё зависит вся общая статистика. «Точно» — та же игра записана на обоих сайтах с одинаковой рассадкой и ролями. Правки сохраняются сразу и применяются ко всем вкладкам. Эту вкладку видишь и меняешь только ты как владелец страницы.',
+            'Основа — игрок imafia. К нему привязываются ник на fiim и игрок на emotion.games: связь говорит, что это один человек, и от неё зависит вся общая статистика. Если связи нет, сайт предлагает самый похожий ник — он не учитывается, пока ты его не подтвердишь. «Изменить» — выбрать вручную: сверху похожие ники, ниже все. Игрок emotion без связи — гость: в списки игроков он не попадает. Правки сохраняются сразу и применяются ко всем вкладкам.',
           )}
         </p>
         <div className="row">
@@ -114,98 +192,41 @@ export default function NicksView(_: ViewProps) {
             {t(msg)}
           </span>
         </div>
-        <ClipTable rows={L.length} expand={!!nq}>
+        <ClipTable rows={L.length} expand={!!nq} className={css.tbl}>
+          <colgroup>
+            <col className={css.cPl} />
+            <col />
+            <col />
+          </colgroup>
           <thead>
             <tr>
-              {COLS.map(([k, l]) => {
-                const on = srt.k === k;
-                return (
-                  <th
-                    key={k}
-                    data-nsk={k}
-                    style={{ cursor: 'pointer', userSelect: 'none' }}
-                    aria-sort={on ? (srt.d > 0 ? 'ascending' : 'descending') : 'none'}
-                    onClick={() => setS(nextSort(nsk, nsd, k))}
-                  >
-                    {t(l)}
-                    <span aria-hidden="true">{on ? (srt.d > 0 ? ' ↑' : ' ↓') : ''}</span>
-                  </th>
-                );
-              })}
-              <th></th>
+              <th>{t('Игрок imafia')}</th>
+              {LINK_SRCS.map((s) => (
+                <th key={s}>{t(COL[s])}</th>
+              ))}
             </tr>
           </thead>
           <tbody>
             {L.length ? (
-              L.map((r) => {
-                const tg = TG[r.m] ?? TG.none!;
-                const edit = ne === r.n;
-                return (
-                  <tr key={r.n}>
-                    <td>{r.n}</td>
-                    <td>{r.g}</td>
-                    <td>
-                      {r.first.slice(0, 7)} – {r.last.slice(0, 7)}
+              L.map((r) => (
+                <tr key={r.u} data-u={r.u}>
+                  <td>
+                    <b data-notr>{r.n}</b>
+                    <div className="mut">
+                      {t('{{count}} игр', { count: r.g })}
+                      {r.lg ? ` · ${fd(r.lg)}` : ''}
+                    </div>
+                  </td>
+                  {LINK_SRCS.map((s) => (
+                    <td key={s} data-site={SITE[s]}>
+                      <SideCell ctx={ctx} r={r} s={s} OV={OV} edit={ne === s + ':' + r.u} />
                     </td>
-                    <td>{r.lg ? fd(r.lg) : '—'}</td>
-                    <td>
-                      {edit ? (
-                        <select
-                          data-ns={r.n}
-                          aria-label={`${t('Аккаунт imafia для')} ${r.n}`}
-                          value={r.u == null ? '' : String(r.u)}
-                          onChange={(e) => choose(r.n, e.target.value)}
-                        >
-                          <option value="">{t('— не связан —')}</option>
-                          {opts.map(([id, n]) => (
-                            <option key={id} value={id}>
-                              {n}
-                            </option>
-                          ))}
-                        </select>
-                      ) : r.u != null ? (
-                        name(D, r.u)
-                      ) : (
-                        <span className="mut">—</span>
-                      )}
-                    </td>
-                    <td>
-                      <span className={'tag ' + tg[0]}>{t(tg[1])}</span>
-                    </td>
-                    <td>
-                      {edit ? (
-                        <button type="button" className="btn ghost sm" data-nd="1" onClick={() => setS({ ne: null })}>
-                          {t('Готово')}
-                        </button>
-                      ) : (
-                        <>
-                          {r.m === 'likely' && r.u != null && (
-                            <>
-                              <button type="button" className="btn sm" data-nok={r.n} onClick={() => setOv({ ...OV, [r.n]: mapNick(ctx, r.n) })}>
-                                {t('Подтвердить')}
-                              </button>{' '}
-                            </>
-                          )}
-                          <button type="button" className="btn ghost sm" data-ne={r.n} onClick={() => setS({ ne: r.n })}>
-                            {t('Изменить')}
-                          </button>
-                          {own(OV, r.n) && (
-                            <>
-                              {' '}
-                              <button type="button" className="btn ghost sm" data-nr={r.n} onClick={() => setOv(without(r.n))}>
-                                {t('Сбросить')}
-                              </button>
-                            </>
-                          )}
-                        </>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })
+                  ))}
+                </tr>
+              ))
             ) : (
               <tr>
-                <td colSpan={7} className="empty">
+                <td colSpan={3} className="empty">
                   {t('Ничего не найдено')}
                 </td>
               </tr>

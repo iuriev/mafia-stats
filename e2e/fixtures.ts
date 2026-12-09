@@ -116,6 +116,7 @@ export interface SiteData {
   PL: Record<string, string>;
   FN: string[];
   FM: Record<string, [number, string]>;
+  EP?: Record<string, string>;
   G: [number, string, string, number, string, number, [number, number, ...unknown[]][], number][];
   updated: string;
 }
@@ -125,8 +126,8 @@ export async function siteData(request: APIRequestContext): Promise<SiteData> {
   return cache;
 }
 
-/** Все ники (imafia и fiim) — их не переводят, поэтому они исключаются из проверки букв в «Укр». */
+/** Все ники (imafia, fiim и emotion) — их не переводят, поэтому они исключаются из проверки букв в «Укр». */
 export async function allNicks(request: APIRequestContext): Promise<string[]> {
   const d = await siteData(request);
-  return [...new Set([...Object.values(d.PL), ...d.FN])].sort((a, b) => b.length - a.length);
+  return [...new Set([...Object.values(d.PL), ...d.FN, ...Object.values(d.EP || {})])].filter(Boolean).sort((a, b) => b.length - a.length);
 }

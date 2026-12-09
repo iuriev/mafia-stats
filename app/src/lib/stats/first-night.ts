@@ -1,5 +1,6 @@
 // «Первая ночь»: кого убивают первым, когда я дон/в мафии, и кто из донов начинал с меня
 // (расчёт из firstNight() в site/index.html).
+import { isGuest } from '../players';
 import type { MyGame, PlayerKey } from '../types';
 
 /** Режим: только игры доном или все игры за мафию (S.fn). */
@@ -47,7 +48,7 @@ export function firstNight(M: MyGame[], fn: FnMode): FirstNight {
     cnt.set(v.k, (cnt.get(v.k) || 0) + 1);
     if (v.r === 2) sher++;
   }
-  const vs = [...cnt].sort((a, b) => b[1] - a[1]);
+  const vs = [...cnt].filter(([k]) => !isGuest(k)).sort((a, b) => b[1] - a[1]);
   const killed = M.filter((g) => g.fk && g.role < 3);
   const dk = new Map<PlayerKey, number>();
   for (const g of killed) {
@@ -64,8 +65,8 @@ export function firstNight(M: MyGame[], fn: FnMode): FirstNight {
     if (g.fk) o.k++;
     dv.set(d.k, o);
   }
-  const dvr = [...dv].filter(([, o]) => o.n >= 2).sort((a, b) => b[1].k - a[1].k || b[1].k / b[1].n - a[1].k / a[1].n);
+  const dvr = [...dv].filter(([k, o]) => o.n >= 2 && !isGuest(k)).sort((a, b) => b[1].k - a[1].k || b[1].k / b[1].n - a[1].k / a[1].n);
   const bms = killed.filter((g) => g.bm != null);
-  const dks = [...dk].sort((a, b) => b[1] - a[1]);
+  const dks = [...dk].filter(([k]) => !isGuest(k)).sort((a, b) => b[1] - a[1]);
   return { mine, vs, sher, none, killed, red, dks, dvr, bms };
 }

@@ -36,6 +36,18 @@ export function wn(list: Pick<MyGame, 'won'>[]): { n: number; w: number } {
   return { n: list.length, w: list.filter((g) => g.won).length };
 }
 
+/** Порог: место меньше чем с BEST_MIN играми в «лучшие» не попадает. */
+export const BEST_MIN = 5;
+/** Индексы лучших по проценту побед: top мест (равные с последним — тоже), только с n ≥ BEST_MIN;
+ *  если таких мест не больше top, подсвечивать нечего — пусто. */
+export function bestIdx(rows: { n: number; w: number }[], top = 3): Set<number> {
+  const ok = rows.map((r, i) => ({ i, p: r.w / r.n, n: r.n })).filter((r) => r.n >= BEST_MIN);
+  if (ok.length <= top) return new Set();
+  ok.sort((a, b) => b.p - a.p);
+  const cut = ok[top - 1]!.p;
+  return new Set(ok.filter((r) => r.p >= cut).map((r) => r.i));
+}
+
 /** Клетка тепловой карты «место × роль»: фон или null (меньше 3 игр — без заливки). */
 export function heatBg(w: number, n: number): string | null {
   if (n < 3) return null;

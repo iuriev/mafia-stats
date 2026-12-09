@@ -34,6 +34,11 @@ fieldset.seg {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
+/* Последний включённый источник выключить нельзя — кнопка неактивна, но выглядит включённой */
+.seg button.on:disabled {
+  cursor: default;
+}
+
 /* Сетка раздела и панели (Panel) */
 
 .grid {
@@ -113,6 +118,17 @@ fieldset.seg {
 
 .bar .f.g {
   background: var(--gold);
+}
+
+/* лучшая полоса (например, лучшие места по проценту побед): зелёная, подпись и значение — зелёным жирным */
+.bar.best .f {
+  background: var(--ok);
+}
+
+.bar.best .nm,
+.bar.best .v {
+  color: var(--ok);
+  font-weight: 800;
 }
 
 .bar .v {

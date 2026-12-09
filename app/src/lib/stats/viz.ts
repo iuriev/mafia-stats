@@ -1,6 +1,7 @@
 // Расчёты раздела «Визуализации» (перенос из site/index.html: hue, wedge, rolling, profile, partners,
 // drawTable/drawCal/drawRadar/netSummary/pairDetail — только числа, без разметки).
 import { avg, team } from '../format';
+import { isGuest } from '../players';
 import type { Game, MyGame, PlayerKey, Role } from '../types';
 
 /** Цвет по доле побед p при n играх: серый, если игр меньше min; иначе от красного (0) к зелёному (1). */
@@ -102,7 +103,7 @@ export function partners(M: MyGame[], me: PlayerKey): Partner[] {
   M.forEach((g) => {
     const mt = team(g.role);
     g.seats.forEach((x) => {
-      if (x.k === me) return;
+      if (x.k === me || isGuest(x.k)) return;
       const o = P.get(x.k) || { k: x.k, n: 0, sn: 0, sw: 0, on: 0, ow: 0 };
       o.n++;
       if (team(x.r) === mt) {

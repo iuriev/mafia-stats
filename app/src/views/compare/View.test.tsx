@@ -126,7 +126,7 @@ describe.skipIf(!hasGolden('compare'))('сравнение', () => {
     expect(document.querySelector('[data-who="pb"] b')).toHaveTextContent(PL[2554]!);
     expect(useSettings.getState().S.me).toBe(5686);
     expect(document.getElementById('whoName')).toHaveTextContent('KHARKIV');
-    expect(document.getElementById('sub')).toHaveTextContent(`Notsure и ${PL[2554]}: все игры imafia и fiim, без фильтров`);
+    expect(document.getElementById('sub')).toHaveTextContent(`Notsure и ${PL[2554]}: все игры, без фильтра периода`);
     // замена справа сохраняет левого
     const fcode = location.hash.match(/^#compare\.(f\d+)\./)![1];
     await user.click(screen.getByRole('button', { name: `Игрок справа: ${PL[2554]}` }));

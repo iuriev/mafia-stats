@@ -1,14 +1,11 @@
 // Фильтры: источник, язык, период. На десктопе — в шапке, на мобильном — на странице «Настройки».
 import { useTranslation } from 'react-i18next';
 import { setLang, type Lang } from '../i18n';
-import type { SrcFilter } from '../lib/types';
+import { srcSet, srcValue } from '../lib/select';
+import { SRC_NAME } from '../lib/format';
+import { type Src, SRCS } from '../lib/types';
 import { setS, useS } from '../stores/settings';
 
-const SRC: [SrcFilter, string][] = [
-  ['all', 'Всё'],
-  ['i', 'imafia'],
-  ['f', 'fiim'],
-];
 /** Подписи периодов (русский — ключ перевода; годы не переводятся). */
 export const PERIODS: [string, string][] = [
   ['all', 'За всё время'],
@@ -20,16 +17,31 @@ export const PERIODS: [string, string][] = [
 ];
 const tr = (t: (k: string) => string, s: string) => (/[А-Яа-яЁё]/.test(s) ? t(s) : s);
 
+/** Источники — несколько сразу: каждая кнопка включает и выключает свой источник; последний выключить нельзя. */
 export function SourceSeg() {
   const { t } = useTranslation();
-  const src = useS('src');
+  const set = srcSet(useS('src'));
+  const toggle = (v: Src) => {
+    const next = new Set(set);
+    if (next.has(v)) next.delete(v);
+    else next.add(v);
+    if (next.size) setS({ src: srcValue(next), glim: 40 });
+  };
   return (
     <div className="fgrp fset">
       <span className="flabel">{t('Источник')}</span>
-      <fieldset className="seg" id="srcSeg" aria-label={t('Источник данных')}>
-        {SRC.map(([v, l]) => (
-          <button key={v} type="button" data-v={v} className={src === v ? 'on' : undefined} onClick={() => setS({ src: v, glim: 40 })}>
-            {tr(t, l)}
+      <fieldset className="seg" id="srcSeg" aria-label={t('Источник данных')} title={t('Можно выбрать несколько')}>
+        {SRCS.map((v) => (
+          <button
+            key={v}
+            type="button"
+            data-v={v}
+            aria-pressed={set.has(v)}
+            disabled={set.has(v) && set.size === 1}
+            className={set.has(v) ? 'on' : undefined}
+            onClick={() => toggle(v)}
+          >
+            {SRC_NAME[v]}
           </button>
         ))}
       </fieldset>
@@ -99,7 +111,7 @@ export function FilterSummary() {
   const pl = PERIODS.find(([v]) => v === per && !/^\d{4}$/.test(v))?.[1];
   return (
     <small id="navSet">
-      <span>{src === 'all' ? t('Всё') : src === 'i' ? 'imafia' : 'fiim'}</span> · <span>{pl ? t(pl) : per}</span> ·{' '}
+      <span>{src === 'all' ? t('Всё') : [...srcSet(src)].map((x) => SRC_NAME[x]).join(' + ')}</span> · <span>{pl ? t(pl) : per}</span> ·{' '}
       <span data-notr>{i18n.language === 'uk' ? 'UA' : 'RU'}</span>
     </small>
   );

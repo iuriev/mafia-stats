@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
 import { setLang } from '../../i18n';
 import { code } from '../../lib/players';
-import type { RankRow, SeatRow } from '../../lib/stats/seats';
+import { bestIdx, type RankRow, type SeatRow } from '../../lib/stats/seats';
 import type { PlayerKey } from '../../lib/types';
 import { resetApp, stubFetch } from '../../test/app';
 import { fixture, golden, hasGolden } from '../../test/golden';
@@ -22,6 +22,9 @@ async function check(me: PlayerKey) {
   expect(vals('Мой процент побед по месту')).toEqual(g.r.map((x) => (x.n ? `${Math.round((x.w * 100) / x.n)}% · ${x.w}/${x.n}` : '—')));
   expect(vals('Сколько раз я сидел на месте')).toEqual(g.r.map((x) => `${x.n} · ч ${x.b} · ш ${x.sh}`));
   expect(vals('Меня убили первым, по месту')).toEqual(g.r.map((x) => `${x.k} из ${x.n}`));
+  // лучшие места по проценту побед подсвечены
+  const best = [...pan('Мой процент побед по месту').querySelectorAll('.bar')].flatMap((e, i) => (e.hasAttribute('data-best') ? [i] : []));
+  expect(best).toEqual([...bestIdx(g.r)].sort((a, b) => a - b));
   const rows = pan('Мой процент побед по месту и роли').querySelectorAll('tbody tr');
   expect(rows).toHaveLength(10);
   expect([...rows].map((tr) => (tr as HTMLTableRowElement).cells[1]!.textContent)).toEqual(

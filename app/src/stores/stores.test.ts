@@ -15,6 +15,17 @@ describe('mafS2', () => {
   });
   it('битый JSON — значения по умолчанию', () => {
     localStorage.setItem('mafS2', '{');
+    expect(loadSettings().src).toBe('if');
+  });
+  it('источник: по умолчанию imafia + fiim; старое сохранённое «Всё» (без srcv) — тоже imafia + fiim', () => {
+    localStorage.removeItem('mafS2');
+    expect(loadSettings()).toMatchObject({ src: 'if', srcv: 1 });
+    localStorage.setItem('mafS2', JSON.stringify({ src: 'all', per: '2026' }));
+    expect(loadSettings()).toMatchObject({ src: 'if', per: '2026', srcv: 1 });
+    localStorage.setItem('mafS2', JSON.stringify({ src: 'f' }));
+    expect(loadSettings().src).toBe('f');
+    // «Всё», выбранное уже с emotion, остаётся
+    localStorage.setItem('mafS2', JSON.stringify({ src: 'all', srcv: 1 }));
     expect(loadSettings().src).toBe('all');
   });
 });

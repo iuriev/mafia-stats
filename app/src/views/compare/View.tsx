@@ -1,6 +1,6 @@
 // «Сравнение»: два игрока бок о бок. Адрес #compare.<B>-<игрок сайта> (слева игрок сайта) или
 // #compare.<A>.<B>-<игрок сайта> — пара не меняет игрока сайта для других вкладок. Перенос compare()/cmpList() и
-// «⇄» из site/index.html; карточки игроков — кнопки выпадающих списков (PlayerSelect, как выбор игрока сайта). Все игры без фильтров бокового меню.
+// «⇄» из site/index.html; карточки игроков — кнопки выпадающих списков (PlayerSelect, как выбор игрока сайта). Все игры без фильтра периода, с фильтром источников.
 import { type ReactNode, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Panel } from '../../components/Panel';
@@ -12,6 +12,7 @@ import { buildHash, cmpArg } from '../../lib/route';
 import { CMP_ROLE, cmpMates, cmpMean, cmpPair, cmpPick, cmpSig, cmpStat, type CmpStat, type Pick2 } from '../../lib/stats/compare';
 import type { NickCtx, PlayerKey, Role } from '../../lib/types';
 import { useData } from '../../stores/data';
+import { useS } from '../../stores/settings';
 import type { ViewProps } from '../registry';
 import css from './Compare.module.css';
 
@@ -178,7 +179,8 @@ function Side({
   onPick: (k: PlayerKey) => void;
 }) {
   const { t } = useTranslation();
-  const first = useMemo(() => (mates ? cmpMates(ctx, skip, 8).map(([k]) => k) : undefined), [ctx, skip, mates]);
+  const src = useS('src');
+  const first = useMemo(() => (mates ? cmpMates(ctx, skip, 8, src).map(([k]) => k) : undefined), [ctx, skip, mates, src]);
   return (
     <PlayerSelect
       className={css.sel + (className ? ' ' + className : '')}
@@ -243,11 +245,12 @@ const go = (ctx: NickCtx, A: PlayerKey, B: PlayerKey, meCode: string) => navigat
 
 function Cards({ ctx, A, B, meCode }: { ctx: NickCtx; A: PlayerKey; B: PlayerKey; meCode: string }) {
   const { t } = useTranslation();
+  const src = useS('src');
   const { a, b, pa, pb, P } = useMemo(() => {
-    const a = cmpStat(ctx, A),
-      b = cmpStat(ctx, B);
-    return { a, b, pa: cmpPick(a), pb: cmpPick(b), P: cmpPair(ctx, A, B) };
-  }, [ctx, A, B]);
+    const a = cmpStat(ctx, A, src),
+      b = cmpStat(ctx, B, src);
+    return { a, b, pa: cmpPick(a), pb: cmpPick(b), P: cmpPair(ctx, A, B, src) };
+  }, [ctx, A, B, src]);
   const rl = (x: Pick2 | null | undefined) =>
     x ? (
       <>

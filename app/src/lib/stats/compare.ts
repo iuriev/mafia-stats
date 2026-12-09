@@ -1,8 +1,10 @@
 // Сравнение двух игроков (перенос cmpAll/cmpStat/cmpPair/cmpSig/cmpMean/cmpPick/cmpMates из site/index.html).
-// Считается по всем играм без фильтров бокового меню: imafia + fiim без дублей; кэш — на версию правок ников.
+// Считается по всем играм без фильтра периода, но с фильтром источников (дубли fiim и игры emotion без наших
+// игроков не считаются); кэш — на версию правок ников и источники.
 import { avg, team } from '../format';
-import { makeKey } from '../players';
-import type { NickCtx, PlayerKey, Role, Seat, Win } from '../types';
+import { emoOnlyGuests, isGuest, makeKey } from '../players';
+import { srcPass, srcSet } from '../select';
+import type { NickCtx, PlayerKey, Role, Seat, SrcFilter, Win } from '../types';
 
 export interface CmpGame {
   date: string;
@@ -10,19 +12,22 @@ export interface CmpGame {
   seats: Seat[];
 }
 
-const all = new WeakMap<NickCtx, CmpGame[]>();
-/** Все игры без фильтров (дубли fiim не считаются), по возрастанию даты; кэш на контекст ников. */
-export function cmpAll(c: NickCtx): CmpGame[] {
-  const hit = all.get(c);
+const all = new WeakMap<NickCtx, Map<SrcFilter, CmpGame[]>>();
+/** Все игры выбранных источников без фильтра периода, по возрастанию даты; кэш на контекст ников и источники. */
+export function cmpAll(c: NickCtx, src: SrcFilter = 'all'): CmpGame[] {
+  let bySrc = all.get(c);
+  if (!bySrc) all.set(c, (bySrc = new Map()));
+  const hit = bySrc.get(src);
   if (hit) return hit;
   const KEY = makeKey(c);
-  const A: CmpGame[] = c.D.G.filter((g) => !(g[1] === 'f' && g[7])).map((g) => ({
+  const set = srcSet(src);
+  const A: CmpGame[] = c.D.G.filter((g) => srcPass(set, g) && !emoOnlyGuests(g, KEY)).map((g) => ({
     date: g[4],
     win: g[5],
     seats: g[6].map((s) => ({ k: KEY(s[0]), r: s[1], pts: s[2], ex: s[3] || 0, fk: s[4], bm: s[5] })),
   }));
   A.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-  all.set(c, A);
+  bySrc.set(src, A);
   return A;
 }
 
@@ -53,7 +58,7 @@ export interface CmpStat {
 }
 
 /** Статистика игрока по всем играм. */
-export function cmpStat(c: NickCtx, k: PlayerKey): CmpStat {
+export function cmpStat(c: NickCtx, k: PlayerKey, src: SrcFilter = 'all'): CmpStat {
   // biome-ignore lint/correctness/noComponentHookFactories: R — не компонент, а заготовка счётчика {n, w}
   const R = (): NW => ({ n: 0, w: 0 });
   const o: CmpStat = {
@@ -69,7 +74,7 @@ export function cmpStat(c: NickCtx, k: PlayerKey): CmpStat {
     slot: Array.from({ length: 10 }, () => ({ n: 0, w: 0, rn: 0, fk: 0 })),
     last20: { n: 0, w: 0 },
   };
-  for (const g of cmpAll(c)) {
+  for (const g of cmpAll(c, src)) {
     const i = g.seats.findIndex((s) => s.k === k);
     if (i < 0) continue;
     const s = g.seats[i]!;
@@ -115,9 +120,9 @@ export interface CmpPair {
 }
 
 /** Пара: игры за одним столом, в одной команде, друг против друга. */
-export function cmpPair(c: NickCtx, a: PlayerKey, b: PlayerKey): CmpPair {
+export function cmpPair(c: NickCtx, a: PlayerKey, b: PlayerKey, src: SrcFilter = 'all'): CmpPair {
   const o: CmpPair = { n: 0, same: { n: 0, w: 0 }, opp: { n: 0, aw: 0, bw: 0 }, donA: 0, donB: 0 };
-  for (const g of cmpAll(c)) {
+  for (const g of cmpAll(c, src)) {
     const sa = g.seats.find((s) => s.k === a),
       sb = g.seats.find((s) => s.k === b);
     if (!sa || !sb) continue;
@@ -194,12 +199,12 @@ export function cmpPick(o: CmpStat): CmpPick {
   return { bestR: rs[0], worstR: rs.length > 1 ? rs.at(-1)! : null, bestS: ss[0], worstS: ss.length > 1 ? ss.at(-1)! : null, fkS: fs[0] };
 }
 
-/** Частые соседи по столу: [ключ, игр вместе], не больше lim. */
-export function cmpMates(c: NickCtx, k: PlayerKey, lim: number): [PlayerKey, number][] {
+/** Частые соседи по столу: [ключ, игр вместе], не больше lim (гости emotion не считаются). */
+export function cmpMates(c: NickCtx, k: PlayerKey, lim: number, src: SrcFilter = 'all'): [PlayerKey, number][] {
   const m = new Map<PlayerKey, number>();
-  for (const g of cmpAll(c)) {
+  for (const g of cmpAll(c, src)) {
     if (!g.seats.some((s) => s.k === k)) continue;
-    for (const s of g.seats) if (s.k !== k) m.set(s.k, (m.get(s.k) || 0) + 1);
+    for (const s of g.seats) if (s.k !== k && !isGuest(s.k)) m.set(s.k, (m.get(s.k) || 0) + 1);
   }
   return [...m].sort((a, b) => b[1] - a[1]).slice(0, lim);
 }

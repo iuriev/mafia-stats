@@ -1,6 +1,7 @@
 // Выборка игр по фильтрам (старый data() из site/index.html): A — игры клуба, M — игры игрока.
 import { team } from './format';
-import type { Game, MyGame, PlayerKey, RawData, Selection, SrcFilter } from './types';
+import { emoOnlyGuests, isGuest, makeKey } from './players';
+import { type Game, type MyGame, type NickCtx, type PlayerKey, type RawData, type RawGame, type Selection, type Src, type SrcFilter, SRCS } from './types';
 
 export interface Filters {
   src: SrcFilter;
@@ -21,6 +22,24 @@ export function periodRange(D: Pick<RawData, 'G'>, per: string): [string, string
   return [lo, hi];
 }
 
+/** Набор источников фильтра: 'all' (и пустой или битый) — все. */
+export function srcSet(src: SrcFilter): Set<Src> {
+  const s = new Set(SRCS.filter((x) => src !== 'all' && src.includes(x)));
+  return s.size ? s : new Set(SRCS);
+}
+
+/** Значение фильтра для набора источников: все — 'all', иначе буквы в порядке SRCS. */
+export function srcValue(s: Iterable<Src>): SrcFilter {
+  const set = new Set(s);
+  const v = SRCS.filter((x) => set.has(x)).join('');
+  return !v || v.length === SRCS.length ? 'all' : v;
+}
+
+/** Игра проходит фильтр источников: её источник выбран; дубль fiim не считается, если выбран и imafia. */
+export function srcPass(set: Set<Src>, g: RawGame): boolean {
+  return set.has(g[1]) && !(g[1] === 'f' && g[7] && set.has('i'));
+}
+
 const MAX = 12;
 const caches = new WeakMap<RawData, WeakMap<(p: number) => PlayerKey, Map<string, Selection>>>();
 
@@ -35,7 +54,8 @@ export function selectGames(D: RawData, keyFn: (p: number) => PlayerKey, f: Filt
   if (hit) return hit;
 
   const [lo, hi] = periodRange(D, f.per);
-  const A: Game[] = D.G.filter((g) => (f.src === 'all' ? !(g[1] === 'f' && g[7]) : g[1] === f.src) && g[4] >= lo && g[4] <= hi).map((g) => ({
+  const set = srcSet(f.src);
+  const A: Game[] = D.G.filter((g) => srcPass(set, g) && g[4] >= lo && g[4] <= hi && !emoOnlyGuests(g, keyFn)).map((g) => ({
     id: g[0],
     src: g[1],
     kind: g[2],
@@ -54,5 +74,20 @@ export function selectGames(D: RawData, keyFn: (p: number) => PlayerKey, f: Filt
   const r = { A, M };
   c.set(ck, r);
   if (c.size > MAX) c.delete(c.keys().next().value as string);
+  return r;
+}
+
+const rosters = new WeakMap<NickCtx, Map<string, [PlayerKey, number][]>>();
+/** Игроки с числом игр в выборке по фильтрам (без гостей emotion), по убыванию игр; кэш на контекст ников. */
+export function rosterBy(c: NickCtx, f: Filters): [PlayerKey, number][] {
+  let m = rosters.get(c);
+  if (!m) rosters.set(c, (m = new Map()));
+  const ck = f.src + '|' + f.per;
+  const hit = m.get(ck);
+  if (hit) return hit;
+  const cnt = new Map<PlayerKey, number>();
+  for (const g of selectGames(c.D, makeKey(c), f, c.D.ME).A) for (const s of g.seats) if (!isGuest(s.k)) cnt.set(s.k, (cnt.get(s.k) || 0) + 1);
+  const r = [...cnt].sort((a, b) => b[1] - a[1]);
+  m.set(ck, r);
   return r;
 }

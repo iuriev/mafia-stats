@@ -1,5 +1,5 @@
 // Нормализация ников и нечёткий поиск игрока (перенос normNick/lev/fcIndex/fcClean/fcMatch/whoHits из site/index.html).
-import { isF, mapNick, name, roster } from './players';
+import { isF, mapEmo, mapNick, name, roster } from './players';
 import type { NickCtx, PlayerKey } from './types';
 
 const TRL: Record<string, string> = {
@@ -85,14 +85,21 @@ export interface NickEntry {
 }
 
 const idx = new WeakMap<NickCtx, NickEntry[]>();
-/** Все написания всех игроков (ник imafia + связанные ники fiim); кэш на контекст. */
+/** Все написания всех игроков (ник imafia + связанные ники fiim и emotion); кэш на контекст. */
 export function fcIndex(c: NickCtx): NickEntry[] {
   const hit = idx.get(c);
   if (hit) return hit;
   const list: NickEntry[] = [];
+  // связанные ники emotion: uid → написания
+  const emo = new Map<PlayerKey, string[]>();
+  for (const [pid, n] of Object.entries(c.D.EP || {})) {
+    const u = n ? mapEmo(c, pid) : null;
+    if (u != null) emo.set(u, [...(emo.get(u) || []), n]);
+  }
   for (const [k, n] of roster(c).list) {
     const al = new Set([name(c.D, k)]);
     if (!isF(k)) for (const f of c.D.FN) if (mapNick(c, f) === k) al.add(f);
+    for (const e of emo.get(k) || []) al.add(e);
     for (const a of al)
       list.push({
         k,
@@ -157,12 +164,10 @@ export function fcMatch(c: NickCtx, q0: unknown): NickHit[] {
 }
 
 /** Поиск в выборе игрока: q — в нижнем регистре, без пробелов по краям. Сначала те, чьё имя начинается с q. */
-export function whoHits(c: NickCtx, q: string): [PlayerKey, number][] {
+export function whoHits(c: NickCtx, q: string, list: [PlayerKey, number][] = roster(c).list): [PlayerKey, number][] {
   const qn = normNick(q);
   const hit = new Set<PlayerKey>();
   for (const e of fcIndex(c)) if (e.raw.includes(q) || (qn.length >= 2 && e.nn.includes(qn))) hit.add(e.k);
   const st = (k: PlayerKey) => (name(c.D, k).toLowerCase().startsWith(q) ? 1 : 0);
-  return roster(c)
-    .list.filter(([k]) => hit.has(k))
-    .sort((a, b) => st(b[0]) - st(a[0]) || b[1] - a[1]);
+  return list.filter(([k]) => hit.has(k)).sort((a, b) => st(b[0]) - st(a[0]) || b[1] - a[1]);
 }

@@ -1,5 +1,6 @@
 // Настройки S: тот же объект и тот же JSON в localStorage mafS2, что и в старом site/index.html.
 // Чтение: Object.assign(defaults, saved), ne сбрасывается; неизвестные поля сохраняются как есть.
+// srcv — версия фильтра источников: без неё сохранённое 'all' — это старое «imafia + fiim».
 import { create } from 'zustand';
 import { DEFAULT_SETTINGS, type Settings } from '../lib/types';
 
@@ -8,8 +9,12 @@ const KEY = 'mafS2';
 export function loadSettings(): Settings {
   const S: Settings = { ...DEFAULT_SETTINGS, fpick: {} };
   try {
-    Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}'));
+    const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+    Object.assign(S, saved);
     S.ne = null;
+    // до emotion «Всё» значило imafia + fiim: сохранённое тогда 'all' остаётся imafia + fiim (emotion по умолчанию выключен)
+    if (saved && typeof saved === 'object' && !saved.srcv && S.src === 'all') S.src = 'if';
+    S.srcv = 1;
   } catch {
     /* битый JSON — значения по умолчанию */
   }

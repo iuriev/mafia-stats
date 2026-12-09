@@ -1,5 +1,6 @@
 // «Игры»: список игр игрока или клуба по фильтрам роль/итог/игрок (перенос games() из site/index.html).
 import { team } from '../format';
+import { isGuest } from '../players';
 import type { Game, MyGame, PlayerKey, Selection } from '../types';
 
 export interface GamesFilter {
@@ -40,7 +41,7 @@ export function gamesList(sel: Selection, f: GamesFilter): (Game | MyGame)[] {
 
 /** Игроки для выбора: все за столами выборки (кроме меня, если это мои игры), по имени. */
 export function gamePlayers(sel: Selection, all: boolean, me: PlayerKey, nameOf: (k: PlayerKey) => string): PlayerKey[] {
-  const ks = [...new Set((all ? sel.A : sel.M).flatMap((g) => g.seats.map((s) => s.k)))].filter((x) => all || x !== me);
+  const ks = [...new Set((all ? sel.A : sel.M).flatMap((g) => g.seats.map((s) => s.k)))].filter((x) => (all || x !== me) && !isGuest(x));
   return ks.sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
 }
 

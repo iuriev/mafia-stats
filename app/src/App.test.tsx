@@ -118,11 +118,24 @@ describe('оболочка', () => {
     const user = userEvent.setup();
     render(<App />);
     await screen.findByText(/^KHARKIV:/);
-    await user.click(screen.getByRole('button', { name: 'fiim' }));
+    // источники — несколько сразу: по умолчанию imafia и fiim, emotion выключен; выключаем imafia — остаётся fiim
+    for (const n of ['imafia', 'fiim']) expect(screen.getByRole('button', { name: n })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'emotion' })).toHaveAttribute('aria-pressed', 'false');
+    await user.click(screen.getByRole('button', { name: 'emotion' }));
+    expect(JSON.parse(localStorage.getItem('mafS2')!).src).toBe('all');
+    await user.click(screen.getByRole('button', { name: 'imafia' }));
+    expect(JSON.parse(localStorage.getItem('mafS2')!).src).toBe('fe');
+    await user.click(screen.getByRole('button', { name: 'emotion' }));
     await user.selectOptions(screen.getByLabelText('Период'), '2025');
     const saved = JSON.parse(localStorage.getItem('mafS2')!);
     expect(saved).toMatchObject({ src: 'f', per: '2025', glim: 40, sort: 'n', fpick: {} });
-    expect(screen.getByRole('button', { name: 'fiim' })).toHaveClass('on');
+    expect(screen.getByRole('button', { name: 'fiim' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'imafia' })).toHaveAttribute('aria-pressed', 'false');
+    // последний включённый источник выключить нельзя
+    expect(screen.getByRole('button', { name: 'fiim' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'imafia' }));
+    await user.click(screen.getByRole('button', { name: 'emotion' }));
+    expect(JSON.parse(localStorage.getItem('mafS2')!).src).toBe('all');
   });
 
   it('ошибка загрузки', async () => {
@@ -173,7 +186,7 @@ describe('владелец', () => {
 
   it('приватная вкладка по прямой ссылке ждёт приватный модуль и открывается', async () => {
     render(<App />);
-    expect(await screen.findByText('Ники imafia ↔ fiim', { selector: 'a' })).toBeInTheDocument();
+    expect(await screen.findByText('Ники игроков', { selector: 'a' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Выйти' })).toBeInTheDocument();
     expect(await screen.findByText('Сопоставление ников', { selector: 'h2' })).toBeInTheDocument();
     expect(location.hash).toBe('#nicks-p5686');

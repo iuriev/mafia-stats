@@ -38,5 +38,5 @@ await writeFile(
     '/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n',
 );
 console.log(
-  `dist/ готов: ${r.games} игр (imafia ${r.imafia}, fiim ${r.fiim}, дублей ${r.dups}); видео ${vids.videos}, игр с видео ${vids.games}, с речами ${vids.speeches}, с разбором ${vids.analysis}; ${ver.data}, ${ver.videos}, ${ver.vlist}; карточек вечеров ${og.n} (нарисовано ${og.made})`,
+  `dist/ готов: ${r.games} игр (imafia ${r.imafia}, fiim ${r.fiim}, emotion ${r.emotion}, дублей ${r.dups}); видео ${vids.videos}, игр с видео ${vids.games}, с речами ${vids.speeches}, с разбором ${vids.analysis}; ${ver.data}, ${ver.videos}, ${ver.vlist}; карточек вечеров ${og.n} (нарисовано ${og.made})`,
 );

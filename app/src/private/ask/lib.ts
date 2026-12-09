@@ -1,8 +1,9 @@
 // «Спросить»: данные для модели (toolData, речи по видео), строка игроков, системный текст и описание
 // инструмента run_analysis. Перенос toolData/askVideo/SYS/tools из site/private.js (send()).
 // Текст для модели — всегда по-русски и не через t(): он не переводится.
-import { RE } from '../../lib/format';
-import { name } from '../../lib/players';
+import { RE, SRC_NAME } from '../../lib/format';
+import { isGuest, name } from '../../lib/players';
+import { srcSet } from '../../lib/select';
 import type { VideoFull } from '../../lib/stats/videos';
 import type { Game, PlayerKey, RawData, SrcFilter } from '../../lib/types';
 
@@ -43,7 +44,7 @@ export interface ToolVideo {
 }
 export interface ToolGame extends ToolVideo {
   id: string;
-  source: 'imafia' | 'fiim';
+  source: 'imafia' | 'fiim' | 'emotion';
   kind: 'club' | 'tournament' | 'unrated';
   date: string;
   winner: 'red' | 'black' | 'draw';
@@ -85,7 +86,7 @@ export function askVideo(D: Pick<RawData, 'PL'>, g: Game, v: VideoFull | null): 
 export function toolData(D: Pick<RawData, 'PL'>, A: Game[], videoOf: VideoOf): ToolGame[] {
   return A.map((g) => ({
     id: g.id,
-    source: g.src === 'i' ? 'imafia' : 'fiim',
+    source: SRC_NAME[g.src] as ToolGame['source'],
     kind: g.src === 'f' ? (g.kind === 'n' ? 'unrated' : 'club') : g.kind === 't' ? 'tournament' : 'club',
     date: g.date,
     winner: g.win === 1 ? 'red' : g.win === 2 ? 'black' : 'draw',
@@ -106,7 +107,7 @@ export function toolData(D: Pick<RawData, 'PL'>, A: Game[], videoOf: VideoOf): T
 /** «id=ник (игр)» для игроков с 3+ играми в выборке, по убыванию числа игр. */
 export function rosterLine(D: Pick<RawData, 'PL'>, A: Game[]): string {
   const cnt = new Map<PlayerKey, number>();
-  for (const g of A) for (const s of g.seats) cnt.set(s.k, (cnt.get(s.k) || 0) + 1);
+  for (const g of A) for (const s of g.seats) if (!isGuest(s.k)) cnt.set(s.k, (cnt.get(s.k) || 0) + 1);
   return [...cnt]
     .filter(([, n]) => n >= 3)
     .sort((x, y) => y[1] - x[1])
@@ -127,7 +128,14 @@ export interface SysInput {
 
 /** Системный текст: идёт перед первым вопросом разговора. */
 export function sysText({ D, me, src, period, uk, A, TD }: SysInput): string {
-  return `Ты — аналитик спортивной мафии (правила ФИИМ, 10 игроков: 6 мирных, шериф, 2 мафии, дон). Вопросы задаются от лица игрока ${name(D, me)} (его id "${String(me)}"): «я», «мои игры» — это он. Данные — игры клуба Cappuccino Mafia Club с двух сайтов: imafia.org (с 14.08.2026) и fiim.world (сентябрь 2024 — август 2026), уже отфильтрованные приложением: источник = ${src === 'all' ? 'оба (дубли убраны)' : src === 'i' ? 'только imafia' : 'только fiim'}, период = ${period}. Всего ${TD.length} игр.
+  const set = srcSet(src);
+  const emo = TD.some((g) => g.source === 'emotion');
+  const base = set.has('i') && set.has('f') ? 'оба (дубли убраны)' : set.has('i') ? 'только imafia' : set.has('f') ? 'только fiim' : '';
+  const srcLine = emo ? [base, 'emotion.games'].filter(Boolean).join(' + ') : base;
+  const emoNote = emo
+    ? `\nЕщё есть игры наших игроков на emotion.games (source:'emotion'; kind 'tournament' — турниры, 'club' — вечера клубов Rocky Mafia Club и Mafia Universe). За их столами бывают гости — игроки, которых нет у нас; их player — 'e:<id emotion>'. Лучшего хода там нет (bestMove = null), доп. баллы — без турнирного коэффициента.`
+    : '';
+  return `Ты — аналитик спортивной мафии (правила ФИИМ, 10 игроков: 6 мирных, шериф, 2 мафии, дон). Вопросы задаются от лица игрока ${name(D, me)} (его id "${String(me)}"): «я», «мои игры» — это он. Данные — игры клуба Cappuccino Mafia Club с двух сайтов: imafia.org (с 14.08.2026) и fiim.world (сентябрь 2024 — август 2026), уже отфильтрованные приложением: источник = ${srcLine}, период = ${period}. Всего ${TD.length} игр.${emoNote}
 ${uk ? 'Отвечай по-украински' : 'Отвечай по-русски'}, коротко, с точными цифрами. Для любых подсчётов ОБЯЗАТЕЛЬНО вызывай инструмент run_analysis (тело JS-функции с аргументами games и ME, используй return). Не считай в уме. При ошибке исправь код и попробуй ещё (до 3 раз).
 games[i] = {id, source:'imafia'|'fiim', kind:'club'|'tournament'|'unrated', date:'YYYY-MM-DD', winner:'red'|'black'|'draw', seats:[{seat:1..10, player (id-строка; у игроков imafia — число строкой, у тех кто есть только на fiim — 'f:ник'), nick, role:'civilian'|'sheriff'|'mafia'|'don', team:'red'|'black', extra (доп. баллы), firstKilled (убит первой ночью), bestMove (угадано чёрных в лучшем ходе или null)}], video, speeches, outs}.
 Первую ночь отстреливает мафия, решение обычно за доном. В протоколах нет ни голосований, ни ночных выстрелов после первой ночи, ни проверок шерифа.

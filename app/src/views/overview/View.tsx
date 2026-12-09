@@ -4,7 +4,8 @@ import { ClipTable } from '../../components/Clip';
 import { gameTitle } from '../../components/bits';
 import { Panel } from '../../components/Panel';
 import { navigate } from '../../hooks/useRoute';
-import { fd, pct, RL, RN } from '../../lib/format';
+import { fd, pct, RL, RN, SRC_NAME } from '../../lib/format';
+import type { Src } from '../../lib/types';
 import { glimFor } from '../../lib/stats/games';
 import { overviewStats } from '../../lib/stats/overview';
 import { setS, useS } from '../../stores/settings';
@@ -80,7 +81,7 @@ export default function Overview() {
                 <tr key={k}>
                   <td>{y}</td>
                   <td>
-                    <span className="src">{s === 'i' ? 'imafia' : 'fiim'}</span>
+                    <span className="src">{SRC_NAME[s as Src]}</span>
                   </td>
                   <td>{n}</td>
                   <td>{pct(w, n)}</td>

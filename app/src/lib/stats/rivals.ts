@@ -1,6 +1,6 @@
 // «Соперники»: мои результаты с каждым игроком — вместе, против, доны (расчёт из rivals() в site/index.html).
 import { team } from '../format';
-import { name } from '../players';
+import { isGuest, name } from '../players';
 import type { MyGame, PlayerKey, RawData } from '../types';
 
 export interface RivalAcc {
@@ -53,7 +53,7 @@ export function rivals(D: Pick<RawData, 'PL'>, M: MyGame[], me: PlayerKey, rmin:
     const mt = team(g.role);
     const won = +g.won;
     for (const s of g.seats) {
-      if (s.k === me) continue;
+      if (s.k === me || isGuest(s.k)) continue;
       let o = P.get(s.k);
       if (!o) {
         o = { k: s.k, n: 0, sn: 0, sw: 0, on: 0, ow: 0, dn: 0, dk: 0, mn: 0, mk: 0, sh: 0, shk: 0, dw: 0, mw: 0, shw: 0 };

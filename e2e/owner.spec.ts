@@ -37,7 +37,7 @@ async function openPriv(page: Page, mobile: boolean, menu: string | RegExp, h1: 
 test('приватные вкладки есть в меню', async ({ page, mobile }) => {
   await page.goto('/#overview');
   await waitReady(page);
-  for (const n of ['Подготовка к игре', 'Спросить', /^Ники imafia/]) await expect(await menuLink(page, mobile, n)).toBeVisible();
+  for (const n of ['Подготовка к игре', 'Спросить', /^Ники игроков/]) await expect(await menuLink(page, mobile, n)).toBeVisible();
 });
 
 test('«Подготовка к игре»: список ников → прогноз', async ({ page, mobile, request }) => {
@@ -111,7 +111,7 @@ test("прогноз считается в Web Worker'е из dist/private/: в�
 });
 
 test('«Ники»: таблица сопоставления открывается (без сохранения)', async ({ page, mobile }) => {
-  await openPriv(page, mobile, /^Ники imafia/, /Ники imafia ↔ fiim/);
+  await openPriv(page, mobile, /^Ники игроков/, /Ники игроков/);
   await expect(main(page).getByRole('heading', { level: 2, name: 'Сопоставление ников' })).toBeVisible();
   await expect(main(page).getByRole('searchbox', { name: 'Поиск ника' })).toBeVisible();
   await expect(main(page).getByRole('table').first()).toBeVisible();

@@ -3,9 +3,11 @@
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { whoHits } from '../lib/nick';
-import { code, gamesOf, initial, isF, name, roster } from '../lib/players';
+import { code, initial, isF, name } from '../lib/players';
+import { rosterBy } from '../lib/select';
 import type { PlayerKey } from '../lib/types';
 import { useData } from '../stores/data';
+import { useS } from '../stores/settings';
 
 export interface PlayerSelectProps {
   /** Выбранный игрок; null — ещё не выбран (на кнопке — placeholder). */
@@ -47,6 +49,10 @@ export function PlayerSelect({
 }: PlayerSelectProps) {
   const { t } = useTranslation();
   const ctx = useData((s) => s.ctx);
+  // игроки и число игр — по фильтрам «Источник» и «Период», как и вся статистика
+  const src = useS('src');
+  const per = useS('per');
+  const L = useMemo(() => (ctx ? rosterBy(ctx, { src, per }) : []), [ctx, src, per]);
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [act, setAct] = useState(0);
@@ -60,13 +66,12 @@ export function PlayerSelect({
 
   const qq = q.trim().toLowerCase();
   const all = useMemo(() => {
-    const L = ctx ? roster(ctx).list : [];
     const ex = exclude == null ? L : L.filter(([k]) => k !== exclude);
     if (!first?.length) return ex;
     const top = new Set(first);
     return [...ex.filter(([k]) => top.has(k)).sort((a, b) => first.indexOf(a[0]) - first.indexOf(b[0])), ...ex.filter(([k]) => !top.has(k))];
-  }, [ctx, exclude, first]);
-  const hits = useMemo(() => (ctx && qq ? whoHits(ctx, qq).filter(([k]) => k !== exclude) : all), [ctx, qq, all, exclude]);
+  }, [L, exclude, first]);
+  const hits = useMemo(() => (ctx && qq ? whoHits(ctx, qq, L).filter(([k]) => k !== exclude) : all), [ctx, qq, all, exclude, L]);
   const items = hits.slice(0, 80);
   const a = act >= items.length ? 0 : act;
 
@@ -142,7 +147,9 @@ export function PlayerSelect({
                 {value != null ? nm(value) : placeholder}
               </b>
               <small id={id('whoMeta')}>
-                {ctx && value != null ? t('{{count}} игр всего', { count: gamesOf(ctx, value) }) + (isF(value) ? ' · ' + t('только fiim') : '') : ''}
+                {ctx && value != null
+                  ? t('{{count}} игр всего', { count: L.find(([x]) => x === value)?.[1] ?? 0 }) + (isF(value) ? ' · ' + t('только fiim') : '')
+                  : ''}
               </small>
             </span>
           </>

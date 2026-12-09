@@ -126,3 +126,9 @@ table.heat th:first-child {
     display: none;
   }
 }
+
+/* лучшие места (за город / за мафию): зелёные процент и подпись */
+.best .tm-v {
+  color: var(--ok);
+  font-weight: 800;
+}

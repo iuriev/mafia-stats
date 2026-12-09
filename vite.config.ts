@@ -170,7 +170,7 @@ export default defineConfig(({ command }) => ({
   test: {
     environment: 'jsdom',
     // + тесты сервера (worker/*.test.js: модули functions/ и маршруты Worker).
-    include: ['src/**/*.test.{ts,tsx}', '../worker/**/*.test.js'],
+    include: ['src/**/*.test.{ts,tsx}', '../worker/**/*.test.js', '../scripts/*.test.mjs'],
     setupFiles: ['src/test/setup.ts'],
     // CI (GitHub, 2 ядра, с покрытием) в разы медленнее Mac: тяжёлые тесты разделов не укладывались в 5 с.
     testTimeout: 30_000,

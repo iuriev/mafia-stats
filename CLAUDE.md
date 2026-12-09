@@ -6,8 +6,9 @@
 ## Проект
 
 Сайт статистики спортивной мафии клуба Cappuccino Mafia Club (Винница) для Ивана (ник KHARKIV,
-uid 5686 на imafia.org). Игры с imafia.org (с 14.08.2026, обновляются автоматически) и архив
-fiim.world (09.2024–08.2026, заморожен). Интерфейс на русском и украинском, мобильная версия.
+uid 5686 на imafia.org). Игры с imafia.org (с 14.08.2026, обновляются автоматически), архив
+fiim.world (09.2024–08.2026, заморожен) и игры наших игроков на emotion.games (турниры и вечера клубов 8 и 50,
+обновляются автоматически; в общей статистике игрока, не в отчётах по вечерам). Интерфейс на русском и украинском, мобильная версия.
 Публичные разделы (включая «Видео с играми» и «Разбор игры») видны всем; «Подготовка к игре», «Спросить»,
 «Ники» — только владельцу после входа.
 
@@ -35,15 +36,17 @@ fiim.world (09.2024–08.2026, заморожен). Интерфейс на ру
 | `functions/api/err.js`, `app/src/lib/errlog.ts` | ошибки JS посетителей → KV `NICKMAP` (`err:*`, 30 дней); смотреть владельцу — `GET /api/err`; тесты сервера — `worker/*.test.js` |
 | `data/imafia.json` | игры и ники imafia — **пишет только** `scripts/update-imafia.mjs` |
 | `data/fiim.json` | архив fiim — не менять без явной просьбы |
-| `data/nick-overrides.json` | ручные связи «ник fiim → uid imafia» (`null` = отвязать) |
+| `data/emotion.json` | игры emotion.games — **пишет только** `scripts/update-emotion.mjs` |
+| `data/nick-overrides.json` | ручные связи «ник fiim или `e:<profile_id>` emotion → uid imafia» (`null` = отвязать) |
 | `data/analysis.json` | разборы игр по видео — пишет только `scripts/videos/analysis.mjs` |
 | `data/transcripts/` | расшифровки игр (`<игра>.txt.gz`, субтитры YouTube + Whisper) — хранятся навсегда, не удалять |
-| `scripts/` | `build-site` (dist), `build-data` (data.json, дубли), `build-videos` (videos.json), `og-evening` (карточки вечеров `dist/og/evening/`), `data-version` (хэши данных для кэша), `check-site` (проверка dist), `smoke`, `screens`, `check-data-cache`, `update-imafia`, `legacy-golden` (эталоны), `videos/` |
-| `.github/workflows/` | `update-data.yml` — ежедневно 21:30, 23:00 и 03:17 UTC; `analysis.yml` — разбор игр из `data/analysis-queue/` через Claude API; `check.yml` — сборка, тесты и e2e на push |
+| `scripts/` | `build-site` (dist), `build-data` (data.json, дубли), `build-videos` (videos.json), `og-evening` (карточки вечеров `dist/og/evening/`), `data-version` (хэши данных для кэша), `check-site` (проверка dist), `smoke`, `screens`, `check-data-cache`, `update-imafia`, `update-emotion`, `legacy-golden` (эталоны), `videos/` |
+| `.github/workflows/` | `update-data.yml` — imafia и emotion ежедневно 21:30, 23:00 и 03:17 UTC; `analysis.yml` — разбор игр из `data/analysis-queue/` через Claude API; `check.yml` — сборка, тесты и e2e на push |
 
-Формат `dist/data.json`: `{PL:{uid:ник}, FN:[ники fiim], FM:{ник fiim:[uid,метод]}, FS, G:[игры], ME, OV, updated}`;
-игра — `[id, 'i'|'f', вид, номер, 'YYYY-MM-DD', 1 город|2 мафия|0 ничья, места, id_дубля|0]`;
-место — `[uid или -(индекс в FN+1), роль 1 мирный|2 шериф|3 мафия|4 дон, баллы, доп, убит_первым, лучший_ход]`.
+Формат `dist/data.json`: `{PL:{uid:ник}, FN:[ники fiim], FM:{ник fiim:[uid,метод]}, FS, EP:{id emotion:ник}, EM:{id:[uid,метод]}, ES, G:[игры], ME, OV, updated}`;
+игра — `[id, 'i'|'f'|'e', вид, номер, 'YYYY-MM-DD', 1 город|2 мафия|0 ничья, места, id_дубля|0]`;
+место — `[uid или -(индекс в FN+1) или -(1000000+id emotion), роль 1 мирный|2 шериф|3 мафия|4 дон, баллы, доп, убит_первым, лучший_ход]`.
+Игрок emotion без связи с нашими — «гость»: в списки игроков не попадает (`isGuest`), игры из одних гостей не считаются.
 
 ## Команды
 
@@ -59,6 +62,7 @@ npm run e2e          # Playwright; берёт запущенный :8788 или 
 npm run screens -- shoot <папка> / diff <до> <после>   # скриншоты всех вкладок и попиксельное сравнение
 npm run check:cache  # кэш данных у посетителя в браузере (при запущенном dev; временно меняет dist/)
 npm run data:check   # что нового на imafia, ничего не записывая
+npm run data:emotion # скачать игры emotion.games (data:emotion:check — только показать)
 ```
 
 ## Жёсткие правила
@@ -107,7 +111,7 @@ npm run data:check   # что нового на imafia, ничего не зап
   `@vitest/coverage-v8` обновлять вместе.
 - **Размер старта:** `check-site` держит предел gzip того, что посетитель качает до первой отрисовки
   (сейчас 110 КБ). Не поднимать без причины — тяжёлое грузить лениво (чанк вкладки, `import()`).
-- **`data/imafia.json` руками не править** — только `npm run data:update` или workflow. Игры никогда не удаляются.
+- **`data/imafia.json` и `data/emotion.json` руками не править** — только `npm run data:update`, `npm run data:emotion` или workflow. Игры никогда не удаляются.
   После изменения разбора — `npm run data:check`: все известные игры должны выйти «без изменений».
 - **Термины клуба:** номер за столом — «слот»; место в итоговой таблице вечера — «место».
   Красная команда — «город», чёрная — «мафия».

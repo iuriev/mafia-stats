@@ -120,10 +120,10 @@ describe.skipIf(!hasGolden('forecast'))('подготовка к игре', () =
     expect(tips.querySelectorAll('[data-tip] ol li').length).toBeGreaterThanOrEqual(10);
   });
 
-  it('юбилеи — сверху, метка «Юбилей», не зависят от фильтров страницы; «Укр»', async () => {
+  it('юбилеи — сверху, метка «Юбилей», по фильтрам страницы; «Укр»', async () => {
     // фильтры «только imafia» и «2026» — юбилеи всё равно по всем играм клуба
     await resetApp({ owner: true, hash: 'forecast-p5686' });
-    useSettings.getState().set({ fq: LIST, fgn: 6, src: 'i', per: '2026' });
+    useSettings.getState().set({ fq: LIST, fgn: 6, src: 'all', per: 'all' });
     stubFetch();
     render(<App />);
     await result();
@@ -147,6 +147,16 @@ describe.skipIf(!hasGolden('forecast'))('подготовка к игре', () =
     expect(items[0]!.firstElementChild).toHaveTextContent('Ювілей');
     expect(items[0]).toHaveTextContent('Перша ж сьогоднішня гра Еріх стане 200-ю в клубі.');
     expect(facts).toHaveTextContent('Сьогодні 1 ювілей.');
+
+    // другой период — юбилеи считаются по той же выборке, что и всё на странице
+    await act(() => setLang('ru'));
+    const { A: A2 } = selectGames(D, makeKey(ctx), { src: 'i', per: '2026' }, D.ME);
+    const jb2 = fcJubilees(A2, KEYS, { G: 6, P: 8, today: localToday() });
+    expect(jb2.map((f) => f.m)).not.toEqual([200]);
+    act(() => useSettings.getState().set({ src: 'i', per: '2026' }));
+    await result();
+    await waitFor(() => expect(facts.querySelectorAll('[data-fact="jb"]')).toHaveLength(jb2.length));
+    expect(facts).not.toHaveTextContent('станет 200-й в клубе');
   });
 
   it('«Скрыть» убирает карточку (и юбилей), счётчик — по видимым; после перезагрузки все снова на месте', async () => {

@@ -5,9 +5,9 @@ import { RL, RN } from '../lib/format';
 import type { Game, Role } from '../lib/types';
 
 /** Горизонтальная полоса (как bar() в старом коде). */
-export function Bar({ name, v, max, txt, cls = '' }: { name: ReactNode; v: number; max: number; txt: ReactNode; cls?: string }) {
+export function Bar({ name, v, max, txt, cls = '', best = false }: { name: ReactNode; v: number; max: number; txt: ReactNode; cls?: string; best?: boolean }) {
   return (
-    <div className="bar">
+    <div className={best ? 'bar best' : 'bar'} data-best={best ? '' : undefined}>
       <span className="nm">{name}</span>
       <span className="t">
         <span className={'f ' + cls} style={{ width: (max ? Math.max(2, (v * 100) / max) : 0) + '%' }}></span>
@@ -27,9 +27,11 @@ export function RoleBadge({ r }: { r: Role }) {
   );
 }
 
-/** Название игры: «fiim · игра N», «Турнир · игра N», «imafia · игра #N». */
+/** Название игры: «fiim · игра N», «emotion · турнир» / «emotion · вечер» (без номера — иначе на 390 px заголовок
+ *  переносится и карточка выше остальных), «Турнир · игра N», «imafia · игра #N». */
 export function gameTitle(t: (k: string) => string, g: Pick<Game, 'src' | 'kind' | 'no'>): string {
   if (g.src === 'f') return `${t('fiim · игра')} ${g.no}`;
+  if (g.src === 'e') return t(g.kind === 't' ? 'emotion · турнир' : 'emotion · вечер');
   if (g.kind === 't') return `${t('Турнир · игра')} ${g.no}`;
   return `${t('imafia · игра #')}${g.no}`;
 }

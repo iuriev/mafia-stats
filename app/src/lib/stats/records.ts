@@ -1,6 +1,7 @@
 // Рекорды и ачивки: личные рекорды каждого игрока за выборку, рекорды клуба (лучший из личных), ачивки с уровнями.
 // Хронология — дата, источник, номер игры (parseFloat). Вечер = источник + дата.
 import { team } from '../format';
+import { isGuest } from '../players';
 import type { Game, PlayerKey } from '../types';
 
 export type RecKey = 'winStreak' | 'sherStreak' | 'donStreak' | 'perfect' | 'weekStreak';
@@ -106,6 +107,7 @@ export function allStats(A: Game[]): Map<PlayerKey, PlayerStats> {
   for (const g of G) {
     const ev = g.src + g.date;
     for (const s of g.seats) {
+      if (isGuest(s.k)) continue;
       const a = get(s.k);
       if (a.ev !== ev) {
         closeEvening(a);

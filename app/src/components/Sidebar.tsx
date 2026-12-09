@@ -24,7 +24,7 @@ const ME_TABS: [Tab, string][] = [
 const PRIV_TABS: [Tab, string][] = [
   ['forecast', 'Подготовка к игре'],
   ['ask', 'Спросить'],
-  ['nicks', 'Ники imafia ↔ fiim'],
+  ['nicks', 'Ники игроков'],
 ];
 
 export function Sidebar({ onAuth }: { onAuth: () => void }) {
@@ -154,7 +154,7 @@ export function Sidebar({ onAuth }: { onAuth: () => void }) {
       </nav>
       <div className="navbg" id="navbg" aria-hidden="true" onClick={() => setNav(false)}></div>
       <div className="sidefoot" id="foot">
-        {D ? `${t('imafia.org и fiim.world · данные на')} ${fd(D.updated)}` : t('imafia.org и fiim.world')}
+        {D ? `${t('imafia.org, fiim.world и emotion.games · данные на')} ${fd(D.updated)}` : t('imafia.org, fiim.world и emotion.games')}
       </div>
     </aside>
   );
