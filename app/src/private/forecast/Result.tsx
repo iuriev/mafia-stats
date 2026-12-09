@@ -21,7 +21,7 @@ export function FcResult({ res, me, fgn }: { res: ResRow[]; me: PlayerKey; fgn: 
   return (
     <Panel title={t('Прогноз: кто какое место займёт')} className="full" id="fcres">
       <div className="tw">
-        <table className={css.fct}>
+        <table className={`${css.fct} ${css.res}`}>
           <thead>
             <tr>
               <th>{t('Место')}</th>
@@ -52,13 +52,13 @@ export function FcResult({ res, me, fgn }: { res: ResRow[]; me: PlayerKey; fgn: 
                   <td>
                     <b>{r.label}</b>
                     {r.isNew ? (
-                      <div className={css.warn}>{t('нет в базе — считаю как среднего игрока')}</div>
+                      <span className={`${css.sub} ${css.warn}`}>{t('нет в базе — считаю как среднего игрока')}</span>
                     ) : few ? (
-                      <div className={css.warn}>{t('мало игр ({{n}}) — прогноз грубый', { n: r.m.g })}</div>
+                      <span className={`${css.sub} ${css.warn}`}>{t('мало игр ({{n}}) — прогноз грубый', { n: r.m.g })}</span>
                     ) : (
-                      <div className="mut" style={{ fontSize: 12 }}>
+                      <span className={`${css.sub} mut`}>
                         {t('{{count}} игр', { count: r.m.g })} · {t('{{p}} побед', { p: pc(r.m.wr ?? 0) })}
-                      </div>
+                      </span>
                     )}
                   </td>
                   <td className={css.pts}>

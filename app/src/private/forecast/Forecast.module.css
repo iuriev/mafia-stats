@@ -234,6 +234,40 @@
   font-weight: 700;
 }
 
+/* Таблица прогноза — компактная, чтобы стол из 10 человек помещался в один экран: всё в строке одной линией */
+
+.res td {
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+
+.res .pl {
+  font-size: 17px;
+}
+
+.res .pts b {
+  font-size: 16px;
+}
+
+.res .rng {
+  display: inline;
+  margin-left: 6px;
+}
+
+.res .pbar {
+  height: 4px;
+  margin-top: 3px;
+}
+
+.res .pd i {
+  height: 16px;
+}
+
+.sub {
+  margin-left: 8px;
+  font-size: 12px;
+}
+
 /* Планшет и телефон (до 900 px) */
 
 @media (max-width: 900px) {
@@ -243,6 +277,12 @@
 
   .pd i {
     width: 10px;
+  }
+
+  /* на узком экране подпись под ником — отдельной строкой, иначе таблица шире экрана */
+  .sub {
+    display: block;
+    margin-left: 0;
   }
 }
 
