@@ -2,6 +2,7 @@
 // Запуск: node scripts/videos/map.mjs [--video ID] [--limit N] [--jobs 1] [--force] [--all — вместе с архивом fiim]
 // Готовые видео пропускаются; запись с "manual": true не трогается никогда (ручные исправления).
 import { execFile } from 'node:child_process';
+import { rmSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { join } from 'node:path';
 import { CACHE, ROOT, FROM, readJSON, writeJSON } from './lib.mjs';
@@ -83,6 +84,16 @@ export function fillGaps(out, samples, cands, _dur, { guess = true } = {}) {
   return out;
 }
 
+/**
+ * Запись свежего эфира ещё не готова: YouTube какое-то время после конца трансляции не отдаёт кадры
+ * (ни одного кадра или пустые, без единой надписи). Только для видео не старше двух дней — у старых
+ * пустые кадры значат «не наша раскладка», а не «ещё не готово».
+ */
+export function notReadyYet(samples, date, today = new Date().toISOString().slice(0, 10)) {
+  const blank = (s) => !s.top && !s.no && !(s.nicks ?? []).some(Boolean);
+  return !!date && date >= shift(today, -2) && samples.every(blank);
+}
+
 export async function mapVideo(v, games, { single = true } = {}) {
   const cands = games.filter((g) => g.date >= shift(v.date, -1) && g.date <= shift(v.date, 1));
   if (!cands.length) return { title: v.title, date: v.date, dur: v.dur, embed: true, games: [], note: 'нет игр на эту дату' };
@@ -90,7 +101,13 @@ export async function mapVideo(v, games, { single = true } = {}) {
   for (let t = 60; t < v.dur - 20; t += STEP) times.push(t);
   // Сначала редкие кадры: если ни один не похож на игру сайта (турнир, другой клуб) — дальше не смотрим.
   const probe = times.filter((_, i) => i % 4 === 0);
-  if (!(await sampleFrames(v.id, probe)).some((s) => labelSample(s, cands))) {
+  const probed = await sampleFrames(v.id, probe);
+  if (notReadyYet(probed, v.date)) {
+    // Не записывать «0 игр»: такое видео больше не разбиралось бы. Кэш пустых кадров — тоже долой.
+    rmSync(join(CACHE, v.id), { recursive: true, force: true });
+    throw new Error('запись эфира ещё не готова (кадры пустые) — разберу в следующий раз');
+  }
+  if (!probed.some((s) => labelSample(s, cands))) {
     return { title: v.title, date: v.date, dur: v.dur, embed: true, games: [], note: 'на кадрах нет игр сайта' };
   }
   const samples = await sampleFrames(v.id, times);

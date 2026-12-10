@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Разбор новых видео без участия Ивана: запускает /update-videos (сам коммитит и пушит речи и очередь разборов).
-# Запускается планировщиком macOS: ~/Library/LaunchAgents/com.iuriev.mafia-stats-videos.plist — в 01:30, 10:00
+# Запускается планировщиком macOS: ~/Library/LaunchAgents/com.iuriev.mafia-stats-videos.plist — в 23:00 (вечер игр), 10:00
 # и при входе после включения (если Mac был выключен, запуск по расписанию пропадает; после сна — догоняется).
 # Логи: ~/Library/Logs/mafia-stats/. При ошибке — уведомление macOS.
 set -u
