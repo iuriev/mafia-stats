@@ -35,6 +35,8 @@ await writeFile(
   resolve(dist, '_headers'),
   '/data.json\n  Cache-Control: public, max-age=300\n/videos.json\n  Cache-Control: public, max-age=300\n' +
     '/og/*\n  Cache-Control: public, max-age=300\n' +
+    // Версия данных: открытая вкладка спрашивает её при возврате и раз в 5 минут — всегда сверять с сервером.
+    '/version.json\n  Cache-Control: no-cache\n' +
     '/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n',
 );
 console.log(

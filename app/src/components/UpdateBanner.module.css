@@ -1,0 +1,20 @@
+/* Плашка «Есть новые игры — Обновить» (components/UpdateBanner.tsx): внизу по центру, поверх страницы. */
+.bar {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.16);
+  transform: translateX(-50%);
+}

@@ -3,7 +3,8 @@
 //  • приватные чанки собраны в dist/private/; база видео — публичная dist/videos.json;
 //  • ни один файл вне dist/private/ (кроме data.json и его копии) не содержит маркеров приватного кода;
 //  • версии данных (scripts/data-version.mjs): index.html ссылается на dist/assets/{data,videos}-<хэш>.json, хэш совпадает
-//    с содержимым, копии совпадают с /data.json и /videos.json, других копий нет, preload data — тот же адрес;
+//    с содержимым, копии совпадают с /data.json и /videos.json, других копий нет, preload data — тот же адрес,
+//    dist/version.json = window.__DATA__ (по нему открытая вкладка узнаёт, что данные обновились);
 //  • видео по частям: лёгкий список dist/assets/vlist-<хэш>.json (__DATA__.vlist) не больше VLIST_GZIP_LIMIT, каждый файл
 //    игры из списка есть в dist/assets/v/, хэш = содержимое = [речи, разбор] из /videos.json, лишних файлов нет;
 //  • у каждого вечера imafia есть карточка: dist/og/evening/<дата>-{ru,uk}.png и <дата>.json;
@@ -106,6 +107,8 @@ else {
   const preload = [...html.matchAll(/<link rel="preload" href="([^"]+)" as="fetch" crossorigin>/g)].map((m) => m[1]);
   if (preload.length !== 1 || preload[0] !== urls.data) bad.push(`preload data: ${preload.join(', ') || 'нет'} вместо ${urls.data}`);
   if (html.indexOf(dv[0]) > html.search(/<link[^>]*rel="stylesheet"/)) bad.push('window.__DATA__ стоит после стилей');
+  const ver = files.includes('version.json') ? await readFile(join(DIST, 'version.json'), 'utf8') : '';
+  if (ver !== dv[1]) bad.push(`version.json ${ver ? 'не совпадает с' : 'нет, а нужен как'} window.__DATA__`);
   if (bad.length) fail(`версии данных: ${bad.join('; ')}`);
   else pass(`версии данных: ${urls.data}, ${urls.videos} — хэш = содержимое = /data.json, /videos.json; preload data`);
   await checkVideoParts(urls.vlist);

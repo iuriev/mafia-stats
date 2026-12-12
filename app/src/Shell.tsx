@@ -6,6 +6,7 @@ import { LoginDialog, logout, type LoginHandle } from './components/LoginDialog'
 import { Toc, TocProvider } from './components/Panel';
 import { Sidebar } from './components/Sidebar';
 import { Topbar } from './components/Topbar';
+import { UpdateBanner } from './components/UpdateBanner';
 import { useRoute, useRouteEffects } from './hooks/useRoute';
 import { isPriv } from './lib/route';
 import { useData } from './stores/data';
@@ -76,6 +77,7 @@ export function Shell() {
         </div>
       </div>
       <LoginDialog ref={login} />
+      <UpdateBanner />
     </>
   );
 }

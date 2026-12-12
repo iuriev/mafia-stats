@@ -7,6 +7,7 @@
 // Видео ещё делится на части (splitVideos): лёгкий список dist/assets/vlist-<хэш>.json (адрес — __DATA__.vlist) и файлы игр
 // dist/assets/v/<id игры>-<хэш>.json с речами и разбором (хэш каждого — в списке). Посетитель «Видео с играми» качает список
 // и файлы только тех игр, что видит; полную базу — только «Спросить» и запасной путь (stores/videos.ts).
+// dist/version.json — те же адреса для проверки «на сайте новые данные» у открытой вкладки.
 // Повторный вызов (scripts/check-data-cache.mjs) удаляет прежние копии и заменяет вставку в index.html.
 import { createHash } from 'node:crypto';
 import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
@@ -59,5 +60,8 @@ export async function versionData(dist) {
   if (html.split(OWNER).length !== 2) throw new Error('data-version: в dist/index.html нет ровно одного флага владельца');
   html = html.replace(OWNER, OWNER + block);
   await writeFile(path, html);
+  // Те же адреса — отдельным маленьким файлом: открытая вкладка сверяет его со своими (components/UpdateBanner.tsx)
+  // и предлагает обновиться, когда данные на сайте новее. Отдаётся с no-cache (_headers в build-site.mjs).
+  await writeFile(join(dist, 'version.json'), JSON.stringify(urls));
   return urls;
 }
