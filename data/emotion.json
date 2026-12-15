@@ -465,7 +465,7 @@
   "1708": "Yoda",
   "1712": "Riddick",
   "1713": "Пін",
-  "1714": "Телейфон",
+  "1714": "Телеймон",
   "1715": "Флойд",
   "1716": "Кібернетик",
   "1721": "Cosmos",
@@ -1220,7 +1220,8 @@
   "c3166": "2026-12-10",
   "c3169": "2026-12-11",
   "c3171": "2026-12-12",
-  "c3172": "2026-12-13"
+  "c3172": "2026-12-13",
+  "c3175": "2026-12-15"
 },
 "games": [
   {"id":"e1016","kind":"c","no":"1016","date":"2024-05-17","win":1,"seats":[[261,1,null,0,0,null],[25,1,null,0,0,null],[44,1,null,0,1,null],[467,3,null,0,0,null],[262,1,null,0,0,null],[401,3,null,0,0,null],[46,1,null,0,0,null],[267,1,null,0,0,null],[69,4,null,0,0,null],[264,2,null,0,0,null]],"src":"c33"},
@@ -4632,7 +4633,11 @@
   {"id":"e19554","kind":"c","no":"19554","date":"2026-12-13","win":2,"seats":[[2389,1,null,0,0,null],[1784,1,null,-0.3,0,null],[2576,4,null,0,0,null],[2422,1,null,0,0,null],[2759,1,null,-0.5,1,null],[2571,1,null,0,0,null],[2768,3,null,0,0,null],[2757,1,null,0,0,null],[2173,2,null,0,0,null],[1778,3,null,0,0,null]],"src":"c3172"},
   {"id":"e19556","kind":"c","no":"19556","date":"2026-12-13","win":1,"seats":[[2576,3,null,0,0,null],[2422,1,null,0,0,null],[2759,2,null,0,0,null],[2768,1,null,0,0,null],[2389,1,null,0,0,null],[2594,1,null,0,0,null],[2571,1,null,0.35,1,null],[2285,3,null,0,0,null],[2769,1,null,0,0,null],[2757,4,null,0,0,null]],"src":"c3172"},
   {"id":"e19558","kind":"c","no":"19558","date":"2026-12-13","win":2,"seats":[[2768,1,null,-0.5,0,null],[2594,3,null,0,0,null],[2769,1,null,0,0,null],[2285,3,null,0,0,null],[2284,1,null,0,0,null],[2757,1,null,0,0,null],[2571,4,null,0,0,null],[2389,1,null,0.05,1,null],[2576,1,null,0,0,null],[2759,2,null,0,0,null]],"src":"c3172"},
-  {"id":"e19561","kind":"c","no":"19561","date":"2026-12-13","win":1,"seats":[[2571,1,null,0,0,null],[2284,1,null,-0.2,1,null],[2389,3,null,0,0,null],[2757,1,null,0,0,null],[2768,1,null,0,0,null],[2576,1,null,0,0,null],[2285,1,null,0,0,null],[2422,4,null,0,0,null],[2594,2,null,0,0,null],[2769,3,null,0,0,null]],"src":"c3172"}
+  {"id":"e19561","kind":"c","no":"19561","date":"2026-12-13","win":1,"seats":[[2571,1,null,0,0,null],[2284,1,null,-0.2,1,null],[2389,3,null,0,0,null],[2757,1,null,0,0,null],[2768,1,null,0,0,null],[2576,1,null,0,0,null],[2285,1,null,0,0,null],[2422,4,null,0,0,null],[2594,2,null,0,0,null],[2769,3,null,0,0,null]],"src":"c3172"},
+  {"id":"e19590","kind":"c","no":"19590","date":"2026-12-15","win":2,"seats":[[1561,2,null,0,0,null],[195,3,null,0.6,0,null],[94,4,null,0.8,0,null],[1370,1,null,-0.45,1,null],[1982,1,null,0.5,0,null],[31,1,null,0.3,0,null],[1418,3,null,0.2,0,null],[2173,1,null,0,0,null],[1924,1,null,0,0,null],[374,1,null,0,0,null]],"src":"c3175"},
+  {"id":"e19593","kind":"c","no":"19593","date":"2026-12-15","win":2,"seats":[[195,3,null,0.6,0,null],[31,1,null,0.6,0,null],[374,1,null,0,0,null],[1418,1,null,-0.05,1,null],[94,3,null,0.6,0,null],[1370,1,null,0.6,0,null],[1561,1,null,-0.3,0,null],[2173,1,null,0,0,null],[1982,4,null,0.3,0,null],[1924,2,null,0,0,null]],"src":"c3175"},
+  {"id":"e19597","kind":"c","no":"19597","date":"2026-12-15","win":1,"seats":[[1982,2,null,0.6,0,null],[1924,3,null,0,0,null],[1370,1,null,0.65,1,null],[31,3,null,0,0,null],[1561,4,null,0,0,null],[1418,1,null,0.3,0,null],[94,1,null,0.5,0,null],[2173,1,null,0.6,0,null],[374,1,null,0.6,0,null],[195,1,null,0.7,0,null]],"src":"c3175"},
+  {"id":"e19602","kind":"c","no":"19602","date":"2026-12-15","win":2,"seats":[[1924,2,null,0.3,0,null],[374,1,null,0.8,0,null],[1418,1,null,-0.6,0,null],[31,1,null,0,0,null],[1370,3,null,0.7,0,null],[195,1,null,0.1,1,null],[1982,4,null,0.7,0,null],[2173,3,null,0.7,0,null],[94,1,null,0,0,null],[1561,1,null,0,0,null]],"src":"c3175"}
 ],
-"updated": "2026-12-13"
+"updated": "2026-12-15"
 }
