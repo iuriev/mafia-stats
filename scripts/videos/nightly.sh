@@ -49,8 +49,24 @@ trap 'rmdir "$LOCK"' EXIT
   else
     echo "не удалось запустить обновление imafia — разбираю видео с текущими данными"
   fi
+  # Агент читает чужой текст (субтитры YouTube) и пушит в прод, поэтому ему разрешены только шаги /update-videos:
+  # режим dontAsk отклоняет всё, чего нет в списке (и в permissions.allow из .claude/settings.json), без вопроса.
+  # Новый шаг в .claude/commands/update-videos.md — добавить сюда, иначе ночью он будет отклонён.
+  ALLOW=(
+    'Bash(node scripts/videos/list.mjs)'
+    'Bash(node scripts/videos/map.mjs)'
+    'Bash(node scripts/videos/speeches.mjs --jobs 3)'
+    'Bash(npm run check)'
+    'Bash(git status*)'
+    'Bash(git diff*)'
+    'Bash(git log*)'
+    'Bash(git add data/*)'
+    'Bash(git commit *)'
+    'Bash(git pull --rebase*)'
+    'Bash(git push origin main)'
+  )
   # caffeinate: не дать Mac уснуть посреди разбора.
-  caffeinate -i claude -p "/update-videos" --model sonnet --dangerously-skip-permissions
+  caffeinate -i claude -p "/update-videos" --model sonnet --permission-mode dontAsk --allowedTools "${ALLOW[@]}"
   code=$?
   echo "== $(date '+%F %T') конец, код $code"
   if [ $code -ne 0 ]; then notify "Разбор видео упал (код $code) — смотри $LOG"; fi
