@@ -75,7 +75,8 @@ trap 'rmdir "$LOCK"' EXIT
     'Bash(git push origin main)'
   )
   # caffeinate: не дать Mac уснуть посреди разбора.
-  caffeinate -i claude -p "/update-videos" --model sonnet --permission-mode dontAsk --allowedTools "${ALLOW[@]}"
+  # Пределы на случай зацикливания: 12 часов (самые долгие успешные запуски — около 8) и 10 долларов на запуск.
+  caffeinate -i timeout -k 60 12h claude -p "/update-videos" --model sonnet --max-budget-usd 10 --permission-mode dontAsk --allowedTools "${ALLOW[@]}"
   code=$?
   echo "== $(date '+%F %T') конец, код $code"
   if [ $code -ne 0 ]; then notify "Разбор видео упал (код $code) — смотри $LOG"; fi
