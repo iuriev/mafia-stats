@@ -28,6 +28,15 @@ trap 'rmdir "$LOCK"' EXIT
 
 {
   echo "== $(date '+%F %T') старт"
+  # Обычный вход gh на этом Mac — только чтение (токен для агентов). Писать может лишь эта задача: отдельный токен
+  # одного репозитория (Contents и Actions — запись) лежит в связке ключей macOS, запись «mafia-stats-nightly».
+  # gh берёт GH_TOKEN сам, git push — через него же (gh auth setup-git).
+  if ! GH_TOKEN=$(security find-generic-password -s mafia-stats-nightly -w 2>/dev/null) || [ -z "$GH_TOKEN" ]; then
+    echo "нет токена mafia-stats-nightly в связке ключей"
+    notify "Нет токена mafia-stats-nightly в связке ключей — смотри $LOG"
+    exit 1
+  fi
+  export GH_TOKEN
   # Сразу после включения сеть бывает ещё не готова — ждём до 5 минут.
   for i in {1..10}; do git pull --rebase --autostash -q origin main && break; sleep 30; done
   if [ $i -eq 10 ] && ! git pull --rebase --autostash -q origin main; then
