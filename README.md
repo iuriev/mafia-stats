@@ -94,11 +94,21 @@ functions/             те же серверные функции в форма
 ```bash
 npm install
 cp .dev.vars.example .dev.vars   # впиши пароль (и ключ Anthropic, если нужен «Спросить»)
+npm run vars:save && rm .dev.vars  # macOS: значения уходят в связку ключей, в папке их не остаётся (см. ниже)
 npm run dev                      # сборка + Worker на http://localhost:8788 — как на проде
 npm run dev:ui                   # Vite на http://localhost:5173 с горячей перезагрузкой (рядом с npm run dev:
                                  #   /api, /data.json, /videos.json идут на :8788)
 npm run deploy                   # собрать и задеплоить вручную (нужен npx wrangler login)
 ```
+
+**Секреты не в папке (macOS).** Файл `.dev.vars` читает любая программа, запущенная в проекте, в том числе агент.
+`npm run vars:save` кладёт его содержимое в связку ключей одной записью `mafia-stats-dev-vars`; после этого файл
+удаляют, а `npm run dev`, `npm run smoke` и `npm run e2e` берут значения из связки (`scripts/dev-vars.mjs`). На каждое
+чтение нужен отпечаток (Touch ID): его спрашивает программа из `scripts/dev-vars-touchid.swift`, которую `vars:save`
+собирает сам (нужны Xcode Command Line Tools). Окно «security wants to use…» с паролем значит, что запись читает
+чужая программа: нажать Deny. Поправить значения:
+`npm run vars:restore`, правка, `npm run vars:save`, `rm .dev.vars`. Пока файл `.dev.vars` на месте, всё работает
+по-старому, из него.
 
 Node ≥ 22.12 (`.node-version`).
 
