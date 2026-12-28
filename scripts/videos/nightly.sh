@@ -69,6 +69,9 @@ trap 'rmdir "$LOCK"' EXIT
     'Bash(git status*)'
     'Bash(git diff*)'
     'Bash(git log*)'
+    # Без новых видео list.mjs меняет в videos.json только дату обновления — агент её откатывает.
+    'Bash(git checkout -- data/videos.json)'
+    'Bash(git restore data/videos.json)'
     'Bash(git add data/*)'
     'Bash(git commit *)'
     'Bash(git pull --rebase*)'
