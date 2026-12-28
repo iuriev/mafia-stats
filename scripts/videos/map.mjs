@@ -94,6 +94,19 @@ export function notReadyYet(samples, date, today = new Date().toISOString().slic
   return !!date && date >= shift(today, -2) && samples.every(blank);
 }
 
+const RETRY_DAYS = 14;
+
+/**
+ * Разобрать готовое видео ещё раз? Только два временных случая: трансляция шла (длина 0) или игр этого вечера
+ * ещё не было на сайте. Второй — лишь пока видео свежее: игры доезжают на imafia за часы, а турнир, которого
+ * на сайте нет вовсе (16.08.2026), иначе брался бы заново при каждом запуске и переписывал дату обновления базы.
+ */
+export function shouldRetry(old, today = new Date().toISOString().slice(0, 10)) {
+  if (!old) return false;
+  if (old.note === 'короткое видео' && !old.dur) return true;
+  return old.note === 'нет игр на эту дату' && !!old.date && old.date >= shift(today, -RETRY_DAYS);
+}
+
 export async function mapVideo(v, games, { single = true } = {}) {
   const cands = games.filter((g) => g.date >= shift(v.date, -1) && g.date <= shift(v.date, 1));
   if (!cands.length) return { title: v.title, date: v.date, dur: v.dur, embed: true, games: [], note: 'нет игр на эту дату' };
@@ -148,8 +161,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const v of channel) {
     if (only && v.id !== only) continue;
     const old = db.videos[v.id];
-    // Повторить: трансляция шла (длина 0) или игр этого вечера ещё не было на сайте — оба случая временные.
-    const retry = old && ((old.note === 'короткое видео' && !old.dur) || old.note === 'нет игр на эту дату');
+    const retry = shouldRetry(old);
     if (old?.manual || (old && !force && !retry)) continue;
     if (v.date && v.date < FROM && !all) continue; // архив fiim не разбираем
     if (v.date && !v.dur) {
