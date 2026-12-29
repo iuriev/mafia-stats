@@ -97,7 +97,8 @@ cp .dev.vars.example .dev.vars   # впиши пароль (и ключ Anthropi
 npm run vars:save && rm .dev.vars  # macOS: значения уходят в связку ключей, в папке их не остаётся (см. ниже)
 npm run dev                      # сборка + Worker на http://localhost:8788 — как на проде
 npm run dev:ui                   # Vite на http://localhost:5173 с горячей перезагрузкой (рядом с npm run dev:
-                                 #   /api, /data.json, /videos.json идут на :8788)
+                                 #   /api, /data.json, /videos.json идут на :8788); порт занят — ошибка,
+                                 #   из другой папки (worktree) — UI_PORT=5174 npm run dev:ui
 npm run deploy                   # собрать и задеплоить вручную (нужен npx wrangler login)
 ```
 

@@ -55,7 +55,7 @@ npm run check        # lint + сборка + typecheck + vitest + check-site (п
 npm run lint         # Biome: линтер + проверка форматирования (biome.jsonc)
 npm run format       # Biome: отформатировать всё
 npm run dev          # сборка + локальный Worker на :8788 (нужен .dev.vars, см. .dev.vars.example)
-npm run dev:ui       # Vite на :5173 с горячей перезагрузкой; /api, /data.json, /videos.json — с :8788
+npm run dev:ui       # Vite на :5173 с горячей перезагрузкой; /api, /data.json, /videos.json — с :8788. Порт занят — ошибка; из другой папки (worktree) — UI_PORT=5174 npm run dev:ui
 npm run coverage     # Vitest с покрытием и порогами (их проверяет и npm run check); отчёт — coverage/index.html
 npm run smoke        # проверки запущенного сайта; можно передать адрес: node scripts/smoke.mjs <url>
 npm run e2e          # Playwright; берёт запущенный :8788 или поднимает npm run dev

@@ -164,7 +164,10 @@ export default defineConfig(({ command }) => ({
     rolldownOptions: { output: { entryFileNames: jsName, chunkFileNames: jsName } },
   },
   server: {
-    port: 5173,
+    // Порт занят — ошибка, а не соседний порт: иначе по привычному адресу откроется интерфейс другой сессии.
+    // Из другой папки (worktree): UI_PORT=5174 npm run dev:ui; в той же папке второй экземпляр не пускает сам Vite.
+    port: Number(process.env.UI_PORT || 5173),
+    strictPort: true,
     proxy: { '/api': 'http://localhost:8788', '/data.json': 'http://localhost:8788', '/videos.json': 'http://localhost:8788' },
   },
   test: {
