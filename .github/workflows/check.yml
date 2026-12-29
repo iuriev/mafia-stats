@@ -71,7 +71,17 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      # Сервер Playwright иногда отдаёт браузер (~200 МБ) минутами, а от e2e зависит деплой. Ключ — версия Playwright.
+      - name: Версия Playwright
+        id: pw
+        run: echo "version=$(node -p 'require("@playwright/test/package.json").version')" >> "$GITHUB_OUTPUT"
+      - name: Кэш браузера
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - name: Браузер (из кэша не скачивается) и системные библиотеки
+        run: npx playwright install --with-deps chromium
       - name: Playwright (сайт собирает npm run dev; тесты владельца пропускаются — пароля в CI нет)
         run: npm run e2e
 
