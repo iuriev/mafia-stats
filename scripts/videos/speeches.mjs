@@ -51,15 +51,40 @@ export function askCli(prompt, model = process.env.SPEECH_CLI_MODEL || 'opus') {
   });
 }
 
-export async function askApi(prompt, model = API_MODEL, maxTokens = 8000) {
+/** Запрос к Claude API. maxTokens — предел на весь ответ вместе с размышлениями модели (Sonnet 5.5 размышляет по
+ *  умолчанию): мал — на текст может ничего не остаться. Платим за написанное, а не за предел. Ответ — потоком: без него
+ *  fetch обрывает запрос, который молчит дольше 5 минут. */
+export async function askApi(prompt, model = API_MODEL, maxTokens = 64000) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model, max_tokens: maxTokens, messages: [{ role: 'user', content: prompt }] }),
+    body: JSON.stringify({ model, max_tokens: maxTokens, stream: true, messages: [{ role: 'user', content: prompt }] }),
   });
   if (!r.ok) throw new Error(`API ${r.status}: ${(await r.text()).slice(0, 300)}`);
-  const j = await r.json();
-  return j.content.map((c) => c.text || '').join('');
+  let text = '',
+    stop = null,
+    used = 0,
+    buf = '';
+  const line = (l) => {
+    if (!l.startsWith('data:')) return;
+    const e = JSON.parse(l.slice(5));
+    if (e.type === 'content_block_delta' && e.delta.type === 'text_delta') text += e.delta.text;
+    else if (e.type === 'message_delta') {
+      stop = e.delta.stop_reason ?? stop;
+      used = e.usage?.output_tokens ?? used;
+    } else if (e.type === 'error') throw new Error(`API ${e.error?.type}: ${e.error?.message}`);
+  };
+  const dec = new TextDecoder();
+  for await (const chunk of r.body) {
+    const lines = (buf + dec.decode(chunk, { stream: true })).split('\n');
+    buf = lines.pop();
+    lines.forEach(line);
+  }
+  line(buf);
+  // Повторять такой запрос бессмысленно: упрётся в тот же предел и будет оплачен ещё раз.
+  if (stop === 'max_tokens') throw Object.assign(new Error(`ответ не поместился в ${maxTokens} токенов (текста ${text.length} знаков)`), { final: true });
+  if (stop !== 'end_turn') throw new Error(`ответ оборван: ${stop ?? 'соединение закрылось'} (токенов ${used}, текста ${text.length} знаков)`);
+  return text;
 }
 
 export function parseAnswer(text) {
@@ -98,6 +123,7 @@ export async function gameSpeeches(seg, game, prev = 0) {
     } catch (e) {
       lastErr = e;
       if (LIMIT_RE.test(e.message)) throw Object.assign(e, { limit: true });
+      if (e.final) throw e;
       await new Promise((r) => setTimeout(r, 30000));
     }
   }

@@ -97,11 +97,12 @@ export async function analyseGame(gid, seg, g, speeches, { model, api }, onTrans
   let lastErr;
   for (let k = 0; k < 2; k++) {
     try {
-      const text = api ? await askApi(prompt, process.env.ANALYSIS_MODEL || 'claude-sonnet-5-5', 16000) : await askCli(prompt, model);
+      const text = api ? await askApi(prompt, process.env.ANALYSIS_MODEL || 'claude-sonnet-5-5') : await askCli(prompt, model);
       return validateAnalysis(parseObject(text), seg.a, seg.b);
     } catch (e) {
       lastErr = e;
       if (LIMIT_RE.test(e.message)) throw Object.assign(e, { limit: true });
+      if (e.final) throw e;
       await new Promise((r) => setTimeout(r, 30000));
     }
   }
