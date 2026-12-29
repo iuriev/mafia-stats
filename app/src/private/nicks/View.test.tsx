@@ -1,6 +1,6 @@
 // «Ники»: плитки, фильтр, поиск (с задержкой), «Изменить» → выбор → OV, «Сбросить», «Подтвердить» предложения,
 // статус сохранения, сброс кэшей выборок после правки; гонка /api/nickmap и загрузки приватного модуля.
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -54,7 +54,10 @@ describe('ники: игрок imafia ↔ fiim и emotion', () => {
     await userEvent.click(within(document.querySelector<HTMLElement>('#nfSeg')!).getByText('Все'));
     expect(useSettings.getState().S.nf).toBe('all');
     expect(names()).toHaveLength(rows.length);
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Поиск ника' }), 'ка');
+    // Два ввода подряд без пауз (не userEvent.type): на медленном CI между буквами проходило больше 250 мс задержки.
+    const search = screen.getByRole('searchbox', { name: 'Поиск ника' });
+    fireEvent.change(search, { target: { value: 'к' } });
+    fireEvent.change(search, { target: { value: 'ка' } });
     expect(useSettings.getState().S.nq).toBe('');
     await waitFor(() => expect(useSettings.getState().S.nq).toBe('ка'));
     expect(names()).toEqual(linkFilter(rows, 'all', 'ка').map((r) => r.n));

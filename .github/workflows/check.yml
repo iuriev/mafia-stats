@@ -4,9 +4,14 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Коммиты бота (данные, разборы) сами push-проверку не запускают — её вызывают update-data.yml и analysis.yml.
+  workflow_dispatch:
 
+# То же, что npm run check + npm run e2e, но отдельными задачами: на странице запуска видно, что именно упало.
+# Добавили шаг в npm run check — добавьте его и сюда.
 jobs:
-  build:
+  lint:
+    name: Линтер и типы
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -16,12 +21,56 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Сборка, типы, тесты, проверка dist
-        run: npm run check
-      - name: Браузер для e2e
-        run: npx playwright install --with-deps chromium
-      - name: E2E (Playwright; тесты владельца пропускаются — пароля в CI нет)
-        run: npm run e2e
-      - name: Синтаксис функций и приложения
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Синтаксис функций и скриптов
         run: |
           for f in worker/index.js functions/_middleware.js functions/_lib/*.js functions/api/*.js scripts/*.mjs; do node --check "$f"; done
+
+  unit:
+    name: Тесты
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Тесты разбора видео (node:test)
+        run: npm run test:videos
+      - name: Vitest с порогами покрытия
+        if: ${{ !cancelled() }}
+        run: npm run coverage
+
+  build:
+    name: Сборка
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Проверка dist (приватное в публичном, размер старта)
+        run: node scripts/check-site.mjs
+
+  e2e:
+    name: E2E в браузере
+    needs: [lint, unit, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Playwright (сайт собирает npm run dev; тесты владельца пропускаются — пароля в CI нет)
+        run: npm run e2e

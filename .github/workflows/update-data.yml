@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  actions: write  # запустить check.yml после push
 
 concurrency:
   group: update-data
@@ -42,6 +43,8 @@ jobs:
         run: node scripts/build-site.mjs
       - name: Закоммитить изменения
         if: ${{ !inputs.dry }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if git diff --quiet -- data/; then echo "Новых игр нет"; exit 0; fi
           git config user.name "mafia-stats bot"
@@ -49,3 +52,5 @@ jobs:
           git add data/
           git commit -m "Данные: обновление $(date -u +%Y-%m-%d)"
           git push
+          # push от GITHUB_TOKEN не запускает check.yml — запускаем сами, чтобы новые данные тоже проверялись
+          gh workflow run check.yml --ref main

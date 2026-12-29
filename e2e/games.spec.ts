@@ -44,7 +44,9 @@ test('переход к самой старой игре из «Вечер за 
   await expect(last).toBeInViewport();
 });
 
-/** «Показать ещё» с 40 до 240 (порог 200): прокрутка не сбрасывается, карточка в окне остаётся на месте. */
+/** «Показать ещё» с 40 до 240 (порог 200): прокрутка не сбрасывается, карточка в окне остаётся на месте.
+ *  Проверяется место карточки на экране, а не scrollY: ряды бывают разной высоты, и список сам сдвигает scrollY
+ *  на разницу с оценкой, чтобы карточка не двигалась. */
 async function crossThreshold(page: Page): Promise<void> {
   const more = main(page).getByRole('button', { name: /^Показать ещё \d+$/ });
   // до 200 — обычная сетка: все карточки в DOM (Ctrl+F находит любую)
@@ -56,16 +58,15 @@ async function crossThreshold(page: Page): Promise<void> {
   await more.scrollIntoViewIfNeeded();
   const before = await page.evaluate(() => {
     const vis = [...document.querySelectorAll('main article')].find((e) => e.getBoundingClientRect().top > 0)!;
-    return { y: scrollY, id: vis.id, top: vis.getBoundingClientRect().top };
+    return { id: vis.id, top: vis.getBoundingClientRect().top };
   });
   await more.click(); // 240 — окно
   await expect(main(page).getByText('показано 240 из', { exact: false })).toBeVisible();
   await expect.poll(async () => cards(page).count()).toBeLessThan(60);
   await page.waitForTimeout(300); // отложенная прокрутка к игре (если бы была) успела бы сработать
-  const after = await page.evaluate((id) => ({ y: scrollY, top: document.getElementById(id)?.getBoundingClientRect().top ?? null }), before.id);
-  expect(Math.abs(after.y - before.y)).toBeLessThan(5);
-  expect(after.top, 'карточка, что была в окне, осталась на месте').not.toBeNull();
-  expect(Math.abs(after.top! - before.top)).toBeLessThan(5);
+  const after = await page.evaluate((id) => document.getElementById(id)?.getBoundingClientRect().top ?? null, before.id);
+  expect(after, 'карточка, что была в окне, осталась на месте').not.toBeNull();
+  expect(Math.abs(after! - before.top)).toBeLessThan(5);
 }
 
 test('«Показать ещё» через порог: прокрутка не сбрасывается, карточка остаётся на месте', async ({ page }) => {
