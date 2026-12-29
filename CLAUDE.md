@@ -13,7 +13,7 @@ fiim.world (09.2024–08.2026, заморожен) и игры наших игр
 «Ники» — только владельцу после входа.
 
 Прод: https://mafia-stats.ivan-iuriev.workers.dev — Cloudflare Worker (`wrangler.jsonc`), Workers Builds
-собирает и деплоит каждый push в `main`.
+собирает и деплоит ветку `production`; её двигает `check.yml` (задача «Деплой») после зелёных проверок `main`.
 
 ## Где что лежит
 
@@ -67,9 +67,10 @@ npm run data:emotion # скачать игры emotion.games (data:emotion:check
 
 ## Жёсткие правила
 
-- **Коммит и push — только когда Иван попросил.** Покажи, что изменилось, и жди. Push в `main` сразу
-  уходит в прод. Ветку без просьбы не создавать.
-- **Деплой только через push** (Workers Builds). `wrangler deploy` руками не запускать.
+- **Коммит и push — только когда Иван попросил.** Покажи, что изменилось, и жди. Push в `main`
+  уходит в прод, как только пройдёт `check.yml` (3–5 минут). Ветку без просьбы не создавать.
+- **Деплой только через push в `main`** (`check.yml` → ветка `production` → Workers Builds). `wrangler deploy` руками
+  не запускать, в `production` руками не пушить. CI красный — прод остаётся на прошлой версии.
 - **Секреты только в Cloudflare** (`OWNER_PASSWORD`, `ANTHROPIC_API_KEY` — тип Secret). Никогда не класть их
   в код, `wrangler.jsonc` (`vars`), README или коммит. `.dev.vars` в git не попадает — не читать его без нужды.
   Обычные переменные из панели стираются при следующем деплое — только Secret.

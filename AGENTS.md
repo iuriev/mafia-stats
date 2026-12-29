@@ -10,4 +10,4 @@
 - сервер — `worker/index.js` + `functions/`;
 - данные — `data/`, их меняют только скрипты;
 - перед сдачей: `npm run check`, затем `npm run dev`, `npm run smoke` и `npm run e2e`;
-- коммит и push — только по просьбе: push в `main` сразу деплоит прод.
+- коммит и push — только по просьбе: push в `main` после зелёного `check.yml` деплоит прод.

@@ -1,5 +1,5 @@
 // Настройки Cloudflare Worker. Деплой: npm run build && npx wrangler deploy
-// (Workers Builds делает это сам на каждый push в main).
+// (Workers Builds делает это сам для ветки production: её двигает check.yml после зелёных проверок main).
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "mafia-stats",

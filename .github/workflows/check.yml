@@ -74,3 +74,25 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Playwright (сайт собирает npm run dev; тесты владельца пропускаются — пароля в CI нет)
         run: npm run e2e
+
+  # Прод: Cloudflare Workers Builds собирает и выливает ветку production. Сюда попадает только коммит main, прошедший
+  # все проверки. Руками в production не пушить. Результат выливки — проверка «Workers Builds» у коммита.
+  deploy:
+    name: Деплой
+    needs: [e2e]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Передать проверенный коммит в ветку production
+        run: |
+          # Проверка более нового коммита могла закончиться раньше — назад прод не откатываем.
+          if git merge-base --is-ancestor "$GITHUB_SHA" origin/production; then
+            echo "::notice::В production уже этот коммит или новее"; exit 0
+          fi
+          git push origin "$GITHUB_SHA:refs/heads/production"
