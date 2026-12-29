@@ -1,11 +1,12 @@
 // E2E-проверки сайта в браузере (@playwright/test, только chromium): посетитель и владелец, 1280 и 390 px, «Укр».
 // Запуск: npm run e2e. Сервер: если :8788 уже отвечает — используется он, иначе поднимается `npm run dev`.
+// Из другой папки (worktree) — DEV_PORT=8789 npm run e2e: иначе проверится сервер той папки, что заняла :8788.
 // Другой адрес: E2E_URL=https://… npm run e2e (сервер тогда не запускается).
 // Владелец: пароль из OWNER_PASSWORD или .dev.vars (как scripts/smoke.mjs); без пароля owner-тесты пропускаются.
 import { defineConfig } from '@playwright/test';
 import type { E2EOptions } from './e2e/fixtures';
 
-const URL = (process.env.E2E_URL || 'http://localhost:8788').replace(/\/$/, '');
+const URL = (process.env.E2E_URL || `http://localhost:${process.env.DEV_PORT || 8788}`).replace(/\/$/, '');
 
 export default defineConfig<E2EOptions>({
   testDir: 'e2e',

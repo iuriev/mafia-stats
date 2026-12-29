@@ -8,6 +8,8 @@ import { createHash } from 'node:crypto';
 import { dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// Адрес локального Worker (npm run dev); другой порт — DEV_PORT.
+const WORKER_URL = `http://localhost:${process.env.DEV_PORT || 8788}`;
 const here = dirname(fileURLToPath(import.meta.url));
 const APP = resolve(here, 'app');
 const PRIVATE_DIR = resolve(APP, 'src/private') + sep;
@@ -168,7 +170,7 @@ export default defineConfig(({ command }) => ({
     // Из другой папки (worktree): UI_PORT=5174 npm run dev:ui; в той же папке второй экземпляр не пускает сам Vite.
     port: Number(process.env.UI_PORT || 5173),
     strictPort: true,
-    proxy: { '/api': 'http://localhost:8788', '/data.json': 'http://localhost:8788', '/videos.json': 'http://localhost:8788' },
+    proxy: { '/api': WORKER_URL, '/data.json': WORKER_URL, '/videos.json': WORKER_URL },
   },
   test: {
     environment: 'jsdom',

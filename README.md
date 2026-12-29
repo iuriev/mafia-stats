@@ -95,7 +95,9 @@ functions/             те же серверные функции в форма
 npm install
 cp .dev.vars.example .dev.vars   # впиши пароль (и ключ Anthropic, если нужен «Спросить»)
 npm run vars:save && rm .dev.vars  # macOS: значения уходят в связку ключей, в папке их не остаётся (см. ниже)
-npm run dev                      # сборка + Worker на http://localhost:8788 — как на проде
+npm run dev                      # сборка + Worker на http://localhost:8788 — как на проде;
+                                 #   порт занят — ошибка; из другой папки (worktree) — DEV_PORT=8789 npm run dev,
+                                 #   та же переменная для dev:ui, smoke, e2e, screens и check:cache
 npm run dev:ui                   # Vite на http://localhost:5173 с горячей перезагрузкой (рядом с npm run dev:
                                  #   /api, /data.json, /videos.json идут на :8788); порт занят — ошибка,
                                  #   из другой папки (worktree) — UI_PORT=5174 npm run dev:ui
@@ -124,7 +126,7 @@ Node ≥ 22.12 (`.node-version`).
 - `npm run coverage` — Vitest с покрытием (v8): сводка в консоли, HTML-отчёт в `coverage/index.html` (в git не попадает). Пороги — в `vite.config.ts` (`test.coverage.thresholds`): общие и повышенные для расчётов `app/src/lib/**`, `app/src/private/lib/**`; ниже порога — `npm run check` и CI падают. Не считаются тесты, `app/src/test/**`, `main.tsx`, `*.d.ts`, `*.worker.ts`. Добавили тесты и покрытие выросло — поднимите пороги.
 - **Перед коммитом** ([lefthook](https://lefthook.dev), `lefthook.yml`): Biome по файлам коммита (без исправления), `tsc` (приложение и e2e) и Vitest только по тестам, связанным с файлами из коммита (`vitest related`; тесты переводов — всегда), без сборки, `dist/` и e2e. Обычно 2–6 с (правка общего модуля вроде `lib/format.ts` тянет большую часть тестов, правка `vite.config.ts` — все, ~8 с); коммит без кода — мгновенно. Хуки ставятся сами при `npm install`/`npm ci` (при `CI=true` — нет; вручную — `npx lefthook install`). Проверяется рабочая копия, поэтому чужие несохранённые правки в той же папке тоже могут уронить хук. Обойти один раз: `LEFTHOOK=0 git commit …` (или `git commit --no-verify`); запустить вручную: `npx lefthook run pre-commit`.
 - **Dependabot** (`.github/dependabot.yml`): по понедельникам в 09:00 по Киеву PR в `main` для npm и GitHub Actions. Минорные и патчи — одним PR на группу (React-экосистема, Vite/Vitest/TypeScript, Playwright, прочие dev, прочие prod, Actions), мажорные — отдельными PR; не больше 5 открытых PR на экосистему. Каждый PR проходит `check.yml`; сливать вручную, после зелёной проверки.
-- `npm run e2e` — Playwright (chromium): все вкладки, посетитель и владелец, 1280 и 390 px, «Укр». Берёт уже запущенный `:8788` или сам поднимает `npm run dev`; другой адрес — `E2E_URL=<адрес> npm run e2e`. Пароль владельца — из `OWNER_PASSWORD` или `.dev.vars`, без него тесты владельца пропускаются.
+- `npm run e2e` — Playwright (chromium): все вкладки, посетитель и владелец, 1280 и 390 px, «Укр». Берёт уже запущенный `:8788` (другой порт — `DEV_PORT`) или сам поднимает `npm run dev`; другой адрес — `E2E_URL=<адрес> npm run e2e`. Пароль владельца — из `OWNER_PASSWORD` или `.dev.vars`, без него тесты владельца пропускаются.
 - `npm run smoke` — проверить запущенный сайт: вход, закрытость приватной части, данные (`node scripts/smoke.mjs <адрес>` — любой адрес, например прод).
 - `npm run screens -- shoot <папка>` / `npm run screens -- diff <до> <после>` — скриншоты всех вкладок (1280 и 390 px, светлая и тёмная тема, посетитель и владелец) и попиксельное сравнение — когда вид не должен измениться.
 - `npm run check:cache` — кэш данных у посетителя в браузере (см. выше).

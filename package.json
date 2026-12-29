@@ -17,7 +17,7 @@
     "check:cache": "node scripts/check-data-cache.mjs",
     "e2e": "node scripts/dev-vars.mjs run playwright test",
     "screens": "node scripts/screens.mjs",
-    "dev": "npm run build && node scripts/dev-vars.mjs run --clean wrangler dev --port 8788",
+    "dev": "npm run build && node scripts/dev-vars.mjs run --clean wrangler dev --port ${DEV_PORT:-8788}",
     "vars:save": "node scripts/dev-vars.mjs save",
     "vars:restore": "node scripts/dev-vars.mjs restore",
     "dev:ui": "vite",

@@ -54,11 +54,11 @@ fiim.world (09.2024–08.2026, заморожен) и игры наших игр
 npm run check        # lint + сборка + typecheck + vitest + check-site (приватное в публичном, размер старта)
 npm run lint         # Biome: линтер + проверка форматирования (biome.jsonc)
 npm run format       # Biome: отформатировать всё
-npm run dev          # сборка + локальный Worker на :8788 (нужен .dev.vars, см. .dev.vars.example)
+npm run dev          # сборка + локальный Worker на :8788 (нужен .dev.vars, см. .dev.vars.example). Порт занят — ошибка; из другой папки (worktree) — DEV_PORT=8789, та же переменная для dev:ui, smoke, e2e, screens, check:cache
 npm run dev:ui       # Vite на :5173 с горячей перезагрузкой; /api, /data.json, /videos.json — с :8788. Порт занят — ошибка; из другой папки (worktree) — UI_PORT=5174 npm run dev:ui
 npm run coverage     # Vitest с покрытием и порогами (их проверяет и npm run check); отчёт — coverage/index.html
 npm run smoke        # проверки запущенного сайта; можно передать адрес: node scripts/smoke.mjs <url>
-npm run e2e          # Playwright; берёт запущенный :8788 или поднимает npm run dev
+npm run e2e          # Playwright; берёт запущенный :8788 (или DEV_PORT) либо поднимает npm run dev; из worktree — всегда со своим DEV_PORT
 npm run screens -- shoot <папка> / diff <до> <после>   # скриншоты всех вкладок и попиксельное сравнение
 npm run check:cache  # кэш данных у посетителя в браузере (при запущенном dev; временно меняет dist/)
 npm run data:check   # что нового на imafia, ничего не записывая

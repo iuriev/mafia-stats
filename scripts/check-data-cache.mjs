@@ -5,14 +5,14 @@
 //     а видео (не менялось: список vlist и файлы игр /assets/v/) остаётся с теми же адресами и из кэша;
 //     полная база видео (__DATA__.videos) на «Видео с играми» не качается вовсе;
 //  3. в конце dist возвращается к исходным данным (адреса должны совпасть с начальными — хэш стабилен).
-// Нужен запущенный сервер, отдающий dist/ (npm run dev, :8788). Меняет dist/ на время проверки — не запускать
+// Нужен запущенный сервер, отдающий dist/ (npm run dev, :8788 или DEV_PORT). Меняет dist/ на время проверки — не запускать
 // параллельно с e2e/smoke. Запуск: npm run build && node scripts/check-data-cache.mjs [адрес]
 import { resolve } from 'node:path';
 import { chromium } from '@playwright/test';
 import { buildData } from './build-data.mjs';
 import { versionData } from './data-version.mjs';
 
-const BASE = (process.argv[2] || 'http://localhost:8788').replace(/\/$/, '');
+const BASE = (process.argv[2] || `http://localhost:${process.env.DEV_PORT || 8788}`).replace(/\/$/, '');
 const DIST = resolve(import.meta.dirname, '../dist');
 const TEST_DATE = '2099-12-31';
 

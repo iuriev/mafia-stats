@@ -45,7 +45,7 @@ async function ownerPassword() {
 
 async function shoot() {
   const { chromium } = await import('@playwright/test');
-  const BASE = (flag('--url') || process.env.E2E_URL || 'http://localhost:8788').replace(/\/$/, '');
+  const BASE = (flag('--url') || process.env.E2E_URL || `http://localhost:${process.env.DEV_PORT || 8788}`).replace(/\/$/, '');
   const only = flag('--only');
   const out = rest[0];
   if (!out) throw new Error('не указана папка для скриншотов');

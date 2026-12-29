@@ -1,9 +1,9 @@
 // Проверка работающего сайта: публичная часть, закрытость приватной, вход, данные.
-// Запуск: node scripts/smoke.mjs [адрес]   (по умолчанию http://localhost:8788 — `npm run dev`)
+// Запуск: node scripts/smoke.mjs [адрес]   (по умолчанию http://localhost:8788 — `npm run dev`; другой порт — DEV_PORT)
 // Пароль берётся из OWNER_PASSWORD или .dev.vars; без пароля проверки входа пропускаются.
 import { readFile } from 'node:fs/promises';
 
-const BASE = (process.argv[2] || 'http://localhost:8788').replace(/\/$/, '');
+const BASE = (process.argv[2] || `http://localhost:${process.env.DEV_PORT || 8788}`).replace(/\/$/, '');
 let password = process.env.OWNER_PASSWORD;
 if (!password) {
   try {
