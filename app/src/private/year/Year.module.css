@@ -1,0 +1,387 @@
+/* «Как прошёл год». Победа — зелёная заливка, поражение — пустая клетка: различие видно и без цвета. */
+
+.hero {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+
+.sum {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.sum p {
+  margin: 0;
+}
+
+.huge {
+  flex: none;
+  font-size: clamp(72px, 13vw, 148px);
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+
+.lead {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+/* Лента года */
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: var(--mut);
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend .cell {
+  width: 13px;
+  height: 13px;
+}
+
+.tape {
+  display: grid;
+  gap: 8px;
+}
+
+.month {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 150px;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.evs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+}
+
+.ev {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.cell {
+  display: block;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1.5px solid color-mix(in srgb, var(--ink) 32%, transparent);
+  border-radius: 5px;
+  background: none;
+}
+
+button.cell {
+  cursor: pointer;
+}
+
+button.cell:hover {
+  border-color: var(--ink);
+}
+
+.win {
+  background: var(--ok);
+  border-color: var(--ok);
+}
+
+.draw {
+  background: linear-gradient(var(--mut), var(--mut)) center / 100% 3px no-repeat;
+}
+
+.nth {
+  box-shadow:
+    0 0 0 1.5px var(--pan),
+    0 0 0 3.5px var(--gold);
+}
+
+.score {
+  color: var(--mut);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.score em {
+  margin-left: 8px;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.score em.good,
+.good {
+  color: var(--ok);
+}
+
+.bad {
+  color: var(--red);
+}
+
+.fact {
+  margin: 16px 0 0;
+}
+
+/* Пики */
+
+.peaks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 18px;
+}
+
+.peak {
+  display: grid;
+  justify-items: start;
+}
+
+.big {
+  display: block;
+  font-size: clamp(32px, 4.4vw, 48px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.what {
+  display: block;
+  font-size: 14px;
+  color: var(--mut);
+}
+
+.date {
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  color: var(--mut);
+  text-align: left;
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+
+.date:hover {
+  color: var(--ink);
+}
+
+/* Роли: прошлый год → этот */
+
+.roles {
+  display: grid;
+  gap: 16px;
+}
+
+.role {
+  --c: var(--ink);
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) 190px;
+  align-items: center;
+  gap: 16px;
+}
+
+.up {
+  --c: var(--ok);
+}
+
+.down {
+  --c: var(--red);
+}
+
+.rname {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.track {
+  position: relative;
+  height: 2px;
+  margin: 8px;
+  background: var(--line);
+}
+
+.link {
+  position: absolute;
+  top: -2px;
+  height: 6px;
+  background: color-mix(in srgb, var(--c) 30%, var(--pan));
+}
+
+.was,
+.now {
+  position: absolute;
+  top: 1px;
+  width: 16px;
+  height: 16px;
+  border: 3px solid var(--c);
+  border-radius: 50%;
+  background: var(--pan);
+  transform: translate(-50%, -50%);
+}
+
+.now {
+  background: var(--c);
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+}
+
+.dnow {
+  background: var(--ink);
+}
+
+.dwas {
+  background: none;
+}
+
+.rval {
+  color: var(--c);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.rval b {
+  font-size: 20px;
+}
+
+.rval small {
+  margin-left: 8px;
+  font-size: 13px;
+  color: var(--mut);
+}
+
+.old {
+  color: var(--mut);
+}
+
+/* Люди и эфир: без видео «Люди года» — во всю ширину */
+
+.half:last-child {
+  grid-column: 1 / -1;
+}
+
+.more {
+  color: inherit;
+}
+
+.person a,
+.fresh a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.person a:hover,
+.fresh a:hover {
+  text-decoration: underline;
+}
+
+.share {
+  display: block;
+  height: 10px;
+  margin: 10px 0 6px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  overflow: hidden;
+}
+
+.share i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+}
+
+.fresh {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.fresh p {
+  margin: 0 0 6px;
+}
+
+.fresh ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 700;
+}
+
+.fresh ul span {
+  font-weight: 400;
+}
+
+.mid {
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.air {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.talk {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 900px) {
+  .month {
+    grid-template-columns: 30px minmax(0, 1fr) max-content;
+  }
+
+  .score em {
+    display: block;
+    margin: 0;
+  }
+}
+
+@media (max-width: 700px) {
+  .sum {
+    gap: 16px;
+  }
+
+  .month {
+    gap: 8px;
+    font-size: 13px;
+  }
+
+  .peaks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .role {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 6px 12px;
+  }
+
+  .track {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}

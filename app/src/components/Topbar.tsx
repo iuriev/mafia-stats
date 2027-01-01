@@ -27,6 +27,8 @@ export function Topbar() {
   if (ctx && pair?.B != null) {
     // «Сравнение» пары: фильтры не действуют, слева не обязательно игрок сайта
     sub = t('{{a}} и {{b}}: все игры, без фильтра периода', { a: name(ctx.D, pair.A), b: name(ctx.D, pair.B) });
+  } else if (ctx && me != null && tab === 'year') {
+    sub = `${name(ctx.D, me)}: ${t('итоги года, фильтр периода здесь не действует')}`;
   } else if (ctx && me != null) {
     const { A, M } = selectGames(ctx.D, makeKey(ctx), { src, per }, me);
     const nm = name(ctx.D, me);

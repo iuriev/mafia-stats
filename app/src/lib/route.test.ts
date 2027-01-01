@@ -47,7 +47,7 @@ describe('resolveTab', () => {
     expect(resolveTab(parseHash('#settings-p1'), { owner: false, mobile: true }).tab).toBe('settings');
   });
   it('приватные вкладки без владельца → overview', () => {
-    for (const t of ['forecast', 'ask', 'nicks']) {
+    for (const t of ['year', 'forecast', 'ask', 'nicks']) {
       expect(resolveTab(parseHash(`#${t}.x-p1`), pub)).toEqual({ tab: 'overview', arg: '' });
       expect(resolveTab(parseHash(`#${t}.x-p1`), { owner: true, mobile: false })).toEqual({ tab: t, arg: 'x' });
     }

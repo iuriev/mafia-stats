@@ -22,6 +22,7 @@ const ME_TABS: [Tab, string][] = [
   ['videos', 'Видео с играми'],
 ];
 const PRIV_TABS: [Tab, string][] = [
+  ['year', 'Как прошёл год'],
   ['forecast', 'Подготовка к игре'],
   ['ask', 'Спросить'],
   ['nicks', 'Ники игроков'],

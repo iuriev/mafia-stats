@@ -7,14 +7,16 @@ import { ru as ruBase } from '../i18n';
 import { uk as ukBase } from '../i18n/uk';
 import { fixture, hasGolden } from '../test/golden';
 import ukAsk from './ask/uk.json';
+import ruYear from './year/ru.json';
+import ukYear from './year/uk.json';
 import ruPriv from './ru.json';
 import ukPriv from './uk.json';
 
 const DIR = resolve(__dirname);
-/** Приватные словари: «Подготовка к игре» и «Ники» (uk.json/ru.json), «Спросить» (ask/uk.json). */
-const UK_PRIV: Record<string, string> = { ...ukPriv, ...ukAsk };
+/** Приватные словари: «Подготовка к игре» и «Ники» (uk.json/ru.json), «Спросить» (ask/uk.json), «Как прошёл год» (year/). */
+const UK_PRIV: Record<string, string> = { ...ukPriv, ...ukAsk, ...ukYear };
 const UK: Record<string, string> = { ...(ukBase as Record<string, string>), ...UK_PRIV };
-const RU: Record<string, string> = { ...(ruBase as Record<string, string>), ...ruPriv };
+const RU: Record<string, string> = { ...(ruBase as Record<string, string>), ...ruPriv, ...ruYear };
 const FORMS = ['one', 'few', 'many', 'other'];
 
 function files(dir: string): string[] {
@@ -84,7 +86,9 @@ describe('приватный перевод', () => {
   it.skipIf(!hasGolden('roster'))('ни один ключ не совпадает с ником игрока', () => {
     const D = fixture();
     const nicks = new Set([...Object.values(D.PL), ...D.FN].map((n) => n.trim()));
-    const hit = [...Object.keys(UK_PRIV), ...Object.keys(ruPriv)].filter((k) => nicks.has(k.trim()) || nicks.has(k.replace(/_(one|few|many|other)$/, '')));
+    const hit = [...Object.keys(UK_PRIV), ...Object.keys(ruPriv), ...Object.keys(ruYear)].filter(
+      (k) => nicks.has(k.trim()) || nicks.has(k.replace(/_(one|few|many|other)$/, '')),
+    );
     expect(hit).toEqual([]);
   });
 });

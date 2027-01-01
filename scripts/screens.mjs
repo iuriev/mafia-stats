@@ -146,7 +146,7 @@ async function shoot() {
 
           const tabs = ['overview', 'first-night', 'rivals', 'compare', 'seats', 'games', 'viz', 'videos', 'club', 'evening'];
           if (mobile) tabs.push('settings');
-          if (role === 'owner') tabs.push('forecast', 'nicks', 'ask');
+          if (role === 'owner') tabs.push('year', 'forecast', 'nicks', 'ask');
           for (const t of tabs) {
             await open(t);
             // «Карточка вечера»: дождаться картинки вечера

@@ -37,7 +37,22 @@ async function openPriv(page: Page, mobile: boolean, menu: string | RegExp, h1: 
 test('приватные вкладки есть в меню', async ({ page, mobile }) => {
   await page.goto('/#overview');
   await waitReady(page);
-  for (const n of ['Подготовка к игре', 'Спросить', /^Ники игроков/]) await expect(await menuLink(page, mobile, n)).toBeVisible();
+  for (const n of ['Как прошёл год', 'Подготовка к игре', 'Спросить', /^Ники игроков/]) await expect(await menuLink(page, mobile, n)).toBeVisible();
+});
+
+test('«Как прошёл год»: итоги, выбор года, клетка открывает игру', async ({ page, mobile }) => {
+  await openPriv(page, mobile, 'Как прошёл год', 'Как прошёл год');
+  for (const h of ['Весь год по играм', 'Пики года', 'Победы на каждой роли', 'Люди года', 'В эфире'])
+    await expect(main(page).getByRole('heading', { name: h })).toBeVisible();
+  await expect(main(page).getByText('длились речи')).toBeVisible();
+  await expectNoHScroll(page);
+  await main(page).getByRole('button', { name: '2025' }).click();
+  await expect(page).toHaveURL(/#year\.2025-p5686$/);
+  await expectNoHScroll(page);
+  await main(page)
+    .getByRole('button', { name: /100-я игра$/ })
+    .click();
+  await expect(title(page)).toHaveText('Игры');
 });
 
 test('«Подготовка к игре»: список ников → прогноз', async ({ page, mobile, request }) => {

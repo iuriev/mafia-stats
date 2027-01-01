@@ -178,9 +178,9 @@ test.describe('приватная часть закрыта', () => {
   test('приватных вкладок нет в меню, адрес приватной вкладки ведёт на «Обзор»', async ({ page, mobile }) => {
     await openTab(page, PUBLIC_TABS[0]!);
     if (mobile) await burger(page).click();
-    for (const n of ['Подготовка к игре', 'Спросить', /^Ники/]) await expect(page.getByRole('link', { name: n })).toHaveCount(0);
+    for (const n of ['Как прошёл год', 'Подготовка к игре', 'Спросить', /^Ники/]) await expect(page.getByRole('link', { name: n })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Войти' })).toBeVisible();
-    for (const t of ['forecast', 'ask', 'nicks']) {
+    for (const t of ['year', 'forecast', 'ask', 'nicks']) {
       await page.goto('/#' + t);
       await expect(title(page)).toHaveText('Обзор');
       await expect(page).toHaveURL(/#overview-p\d+$/);

@@ -16,7 +16,7 @@ export const PUBLIC_TABS = [
   'settings',
 ] as const;
 /** Вкладки только для владельца («Видео с играми» и «Разбор игры» — публичные). */
-export const PRIV = ['forecast', 'ask', 'nicks'] as const;
+export const PRIV = ['year', 'forecast', 'ask', 'nicks'] as const;
 export const TABS: readonly string[] = [...PUBLIC_TABS, ...PRIV];
 export type Tab = (typeof PUBLIC_TABS)[number] | (typeof PRIV)[number];
 
@@ -33,6 +33,7 @@ export const TITLES: Record<Tab, string> = {
   seats: 'Рассадка',
   games: 'Игры',
   nicks: 'Ники игроков',
+  year: 'Как прошёл год',
   forecast: 'Подготовка к игре',
   videos: 'Видео с играми',
   analysis: 'Разбор игры',

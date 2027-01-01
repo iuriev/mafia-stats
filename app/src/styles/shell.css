@@ -20,6 +20,18 @@
   gap: 18px;
 }
 
+/* Меню выше экрана (у владельца на невысоком мониторе) — прокручивается само */
+@media (min-width: 901px) {
+  .side {
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .side > * {
+    flex-shrink: 0;
+  }
+}
+
 .brand {
   font-weight: 800;
   font-size: 19px;
